@@ -1,16 +1,19 @@
-//! `gruenspan-build`: from `design.json` to a checked board, `layout.json` and `verdict.json`.
+//! `gruenspan-build`: from `design.json` to a checked board, `layout.json`, `verdict.json` and the files to order it by.
 use gruenspan::design::Design;
 use gruenspan_board::board::{Routed, footprints};
 use gruenspan_board::verdict::Outcome;
 use gruenspan_build::{Options, build};
+use gruenspan_fab::clear;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 const USAGE: &str = "\
 gruenspan-build design.json [--footprints folder] [--out folder] [--anew] [--tries n]
-    places, routes, fills and judges; writes layout.json and verdict.json
+    places, routes, fills, prints and judges; writes layout.json and verdict.json, and into fab/ what is needed to order
+    the board: Gerbers, parts list, placement, drawings. Of a board that failed there are no such files
     --footprints  parts/footprints beside the design if left out
-    --out         where the two files go; beside the design if left out
+    --out         where all this goes; beside the design if left out
     --anew        does not begin from the layout.json that is there
     --tries       placements that are made and routed at most (24)
 ends with 0: passed, 1: failed, 2: something was not checked, 3: no board was made";
@@ -51,9 +54,20 @@ fn run() -> Result<Outcome, String> {
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
     write(&layout, built.routed.to_json())?;
     write(&verdict, said + "\n")?;
+    let (fab, state) = (out.join("fab"), built.verdict.state);
+    let made = match state {
+        Outcome::Failed => BTreeMap::new(),
+        _ => gruenspan_fab::files(&design, &built.routed.spots, &built.layout)?,
+    };
+    let done = if made.is_empty() { clear(&design, &fab) } else { gruenspan_fab::write(&design, &made, &fab) };
+    done.map_err(|e| format!("{}: {e}", fab.display()))?;
     print!("{}", built.verdict);
     built.notes.iter().for_each(|n| println!("note: {n}"));
-    Ok(built.verdict.state)
+    match made.len() {
+        0 => println!("no files to order it by, as it failed"),
+        n => println!("{n} files to order it by in {}", fab.display()),
+    }
+    Ok(state)
 }
 
 fn main() -> ExitCode {

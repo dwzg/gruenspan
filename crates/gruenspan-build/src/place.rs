@@ -5,12 +5,13 @@
 //! placer counts lengths and knows nothing of tracks: whether a placement can be routed, routing it shows.
 use crate::cover::{cover, moved, round_two};
 use crate::{side_by_side, spots_of, stub};
-use gruenspan::design::{Design, Requirement, Side, Spot, Text};
+use gruenspan::design::{Design, Requirement, Side, Spot};
 use gruenspan_board::board::{Footprints, Routed, draw, edge_lines};
 use gruenspan_board::check::check;
 use gruenspan_board::footprint::Margins;
 use gruenspan_board::layout::Layout;
-use gruenspan_board::shape::{Bounds, Point, Shape, closed, turned};
+use gruenspan_board::shape::{Bounds, Point, Shape, closed};
+use gruenspan_board::silk::placed;
 use gruenspan_board::verdict::{Answer, State, answers};
 use gruenspan_route::place::{Keep, Net, Part, Problem, Shape as Form, Tether, place as solve};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -166,28 +167,6 @@ fn strips(design: &Design, name: &str, forms: &Forms, [w, h]: [f64; 2]) -> Vec<V
     vec![vec![[0.0, 0.0, deep, h], [w - deep, 0.0, w, h], [0.0, 0.0, w, deep], [0.0, h - deep, w, h]]]
 }
 
-/// The box round a text with a place of its own. (Letters are at most as wide as two thirds of their height.)
-fn text_box(design: &Design, t: &Text, at: Point) -> Bounds {
-    let (size, pen) = (t.size.unwrap_or(design.silk.size), t.line.unwrap_or(design.silk.line));
-    // a letter is 4 wide and 6 high, 8 with what hangs below the line, and the next one begins at 6
-    let unit = size / 6.0;
-    let low = if t.text.contains(['g', 'j', 'p', 'q', 'y', ',', ';', 'µ']) { 5.0 } else { 3.0 } * unit;
-    let wide = (6.0 * t.text.chars().count() as f64 - 2.0).max(0.0) * unit;
-    let x0 = match t.align.as_str() {
-        "left" => 0.0,
-        "right" => -wide,
-        _ => -wide / 2.0,
-    };
-    let x = if t.side == Side::Back { [-x0 - wide, -x0] } else { [x0, x0 + wide] };
-    let corners = [[x[0], -3.0 * unit], [x[1], -3.0 * unit], [x[1], low], [x[0], low]];
-    let more = pen / 2.0 + design.silk.gap;
-    let corner = |c: Point| {
-        let [a, b] = turned(c, t.turn);
-        [at[0] + a - more, at[1] + b - more, at[0] + a + more, at[1] + b + more]
-    };
-    corners.into_iter().map(corner).reduce(round_two).expect("four corners")
-}
-
 /// A requirement as far as places alone can meet it: a way through copper is longer than the straight one.
 fn apart(r: &Requirement) -> Requirement {
     if r.kind == "path" {
@@ -296,10 +275,9 @@ pub fn problem(design: &Design, prints: &Footprints, wish: &Wish) -> Result<(Pro
             cover(&Shape::polygon(&a.area), BAND).into_iter().for_each(|b| keep(b, &sides));
         }
     }
-    for t in &design.texts {
-        if let Some(at) = t.at {
-            keep(text_box(design, t, at), letter(t.side));
-        }
+    for (t, shape) in placed(design) {
+        let ([x0, y0, x1, y1], gap) = (shape.bounds(), design.silk.gap);
+        keep([x0 - gap, y0 - gap, x1 + gap, y1 + gap], letter(t.side));
     }
     out.keeps.iter_mut().for_each(|k| k.rect = moved(k.rect, [-x0, -y0]));
     if !out.tethers.is_empty() {

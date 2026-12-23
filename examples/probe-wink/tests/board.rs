@@ -1,6 +1,6 @@
 //! The finished board against the design, and the same board broken in ways a checker has to find.
 use gruenspan::design::Design;
-use gruenspan_board::board::{Footprints, Routed, draw, footprints, problems};
+use gruenspan_board::board::{Footprints, Routed, draw, finished, footprints, problems};
 use gruenspan_board::layout::CopperKind;
 use gruenspan_board::pour::filled;
 use gruenspan_board::shape::Shape;
@@ -27,8 +27,7 @@ fn board() -> Board {
 
 impl Board {
     fn judged(&self) -> Verdict {
-        let layout = filled(draw(&self.design, &self.prints, &self.routed).unwrap());
-        judge(&layout, Some(&self.design))
+        judge(&finished(&self.design, &self.prints, &self.routed).unwrap().0, Some(&self.design))
     }
 }
 
@@ -51,6 +50,7 @@ fn the_finished_board_keeps_every_rule() {
     assert_eq!(problems(&b.design, &b.prints), [""; 0]);
     let v = b.judged();
     assert_eq!(v.state, Outcome::Passed, "{v}");
+    assert!(!v.report.unchecked.iter().any(|u| u == "silkscreen"));
     assert!(v.answers.len() == b.design.requirements.len() && v.answers.iter().all(|a| a.state == State::Met));
 }
 
@@ -64,6 +64,7 @@ fn a_broken_board_does_not_pass() {
     has(after(|b| b.routed.spots.get_mut("K1").unwrap().at[0] += 60.0), "edge");
     has(after(|b| b.design.edge.size = b.design.edge.size.map(|s| [s[0] - 1.0, s[1]])), "edge");
     has(after(|b| b.design.fills.clear()), "open");
+    has(after(|b| b.design.texts.iter_mut().for_each(|t| t.size = Some(4.0))), "silkscreen");
 }
 
 /// The checker does not take the fills' word for anything: one a little too large, and one beside its place.

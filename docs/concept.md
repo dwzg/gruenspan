@@ -45,7 +45,7 @@ A state is never better than what is known: *met*, *met by unchecked numbers*, *
 | Router and placer | here, without the KiCad reader | |
 | Reading footprints, pours, checker | in Rust, written anew (`gruenspan-board`) | |
 | The build around placer and router | in Rust, written anew (`gruenspan-build`) | |
-| Print, Gerber, assembly files | in Leiterbahn, by `design.json` | step 2 |
+| Print, Gerber, assembly files | in Rust, written anew (`gruenspan-board`, `gruenspan-fab`) | |
 | Work inside KiCad, skills and agents for it | stays in Leiterbahn | |
 
 ## The way there
@@ -62,6 +62,9 @@ A state is never better than what is known: *met*, *met by unchecked numbers*, *
    *The build is done (2026-12-23):* placer and router get the same problems as from Leiterbahn on 513 changed copies of the
    finished boards, but for two where two slivers of a fill have the same size and either may count as the larger. Of 24 placements of probe-wink 6
    come out with nothing wrong, from Leiterbahn 5, and its checker passes the board that gruenspan makes from nothing.
+   *Print, Gerber and assembly files are done (2026-12-23):* on 57 of 58 changed boards every file draws the same as Leiterbahn's
+   to 0.003 mm, once ties between equally good places for a text are broken alike; on the last one a text beside a round pad
+   goes elsewhere. With that a board needs no Python any more.
 3. **Numbers with sources**: each with document and page. *Go on if* probe-wink's report lists none to be looked up.
 4. **A second board** from the same blocks. *Go on if* at least half of it is used without a change. *Otherwise* the blocks are cut
    wrongly, or the idea does not pay.

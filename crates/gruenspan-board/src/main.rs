@@ -1,8 +1,7 @@
 //! `gruenspan-board`: what is wrong with a design, whether a finished board is right, and footprints from KiCad.
 use gruenspan::design::Design;
-use gruenspan_board::board::{Routed, draw, footprints, problems};
+use gruenspan_board::board::{Routed, finished, footprints, problems};
 use gruenspan_board::kicad::take;
-use gruenspan_board::pour::filled;
 use gruenspan_board::verdict::{Outcome, judge};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -72,7 +71,7 @@ fn run() -> Result<bool, String> {
                 return Err(wrong.join("\n"));
             }
             let routed = read(routed, Routed::from_json)?;
-            let layout = filled(draw(&design, &prints, &routed).map_err(|w| w.join("\n"))?);
+            let (layout, _) = finished(&design, &prints, &routed).map_err(|w| w.join("\n"))?;
             let verdict = judge(&layout, Some(&design));
             if a.json {
                 println!("{}", serde_json::to_string_pretty(&verdict).map_err(|e| e.to_string())?);

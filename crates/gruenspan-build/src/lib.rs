@@ -1,4 +1,4 @@
-//! From a design to a checked board: place, route, fill, judge.
+//! From a design to a checked board: place, route, fill, print, judge.
 //!
 //! The solvers propose and the verdict decides. Several placements are tried and routed until one has nothing wrong with
 //! it; if none has, the best one is kept and what is wrong with it is said. What an earlier build made stays where the
@@ -21,11 +21,13 @@ pub mod place;
 pub mod route;
 
 use gruenspan::design::Design;
-use gruenspan_board::board::{Footprints, Routed, draw, problems};
+use gruenspan_board::board::{Footprints, Routed, draw, finished, problems};
 use gruenspan_board::check::check;
 use gruenspan_board::layout::Layout;
 use gruenspan_board::shape::dist;
+use gruenspan_board::silk::print;
 use gruenspan_board::verdict::{State, Verdict, answers, judge};
+use gruenspan_fab::assembly::numberless;
 use place::{Placed, Spots, place};
 use route::{Job, VIA, Ways};
 use std::collections::{BTreeMap, BTreeSet};
@@ -42,7 +44,7 @@ const TRIES: u64 = 24;
 pub struct Built {
     /// Places, tracks and vias: what is kept as `layout.json`.
     pub routed: Routed,
-    /// The board as geometry, with its fills.
+    /// The board as geometry, with its fills and print.
     pub layout: Layout,
     pub verdict: Verdict,
     /// What is not wrong and still worth knowing.
@@ -154,12 +156,16 @@ impl Build<'_> {
         for net in design.nets.values_mut() {
             net.pads.retain(|p| spots.contains_key(stub(p, '.')));
         }
+        design.texts.retain(|t| t.at.is_some());
         let routed = Routed { spots: spots.clone(), ..Routed::new(&design.name) };
-        draw(&design, self.job.prints, &routed).map_err(|w| w.join("\n"))
+        let mut layout = draw(&design, self.job.prints, &routed).map_err(|w| w.join("\n"))?;
+        print(&design, self.job.prints, spots, &mut layout);
+        Ok(layout)
     }
 
-    /// Tracks narrower than their net is meant to have, and pairs, which the router does not know.
-    fn notes(&self, routed: &Routed) -> Vec<String> {
+    /// Tracks narrower than their net is meant to have, pairs, which the router does not know, and what print and parts
+    /// list lack. `unnamed`: the references without a place.
+    fn notes(&self, routed: &Routed, unnamed: &[String]) -> Vec<String> {
         let design = self.job.design;
         let mut thin: BTreeMap<&str, (usize, f64, f64)> = BTreeMap::new();
         for t in &routed.tracks {
@@ -175,7 +181,13 @@ impl Build<'_> {
         let pairs = design.pairs.iter().map(|p| {
             format!("{} and {} are a pair and were routed as two single nets: look at them", p.nets.0, p.nets.1)
         });
-        narrow.chain(pairs).collect()
+        let (numberless, field) = (numberless(design), &design.assembly.number);
+        let print = (!unnamed.is_empty()).then(|| {
+            format!("no room to print the references (the assembly drawing has them): {}", unnamed.join(", "))
+        });
+        let list = (!numberless.is_empty())
+            .then(|| format!("not in the parts list, as they have no field {field}: {}", numberless.join(", ")));
+        narrow.chain(pairs).chain(print).chain(list).collect()
     }
 
     fn judged(&self, mut routed: Routed, ways: Ways, tell: &(dyn Fn(&str) + Sync)) -> Result<Built, String> {
@@ -183,7 +195,7 @@ impl Build<'_> {
         job.route(&mut routed, ways)?;
         // (the order a later build reads: the same board, the same file)
         let routed = Routed::from_json(&routed.to_json())?;
-        let layout = job.drawn(&routed)?;
+        let (layout, unnamed) = finished(job.design, job.prints, &routed).map_err(|w| w.join("\n"))?;
         let verdict = judge(&layout, Some(job.design));
         let text = verdict.to_string();
         let lacks: Vec<&str> =
@@ -193,7 +205,7 @@ impl Build<'_> {
             n if n > 3 => format!("{} and {} more", lacks[..3].join("; "), n - 3),
             _ => lacks.join("; "),
         });
-        let notes = self.notes(&routed);
+        let notes = self.notes(&routed, &unnamed);
         Ok(Built { routed, layout, verdict, notes })
     }
 
@@ -279,7 +291,7 @@ impl Build<'_> {
         if p.wrong == 0 {
             return self.judged(routed, ways, &|text| self.say(&format!("placement {}: {text}", p.seed)));
         }
-        let layout = self.job.drawn(&routed)?;
+        let (layout, _) = finished(self.job.design, self.job.prints, &routed).map_err(|w| w.join("\n"))?;
         let verdict = judge(&layout, Some(self.job.design));
         let why = "not routed: the parts do not fit. More room, the back side, or a fixed place for a part that hangs \
                    over the edge can help";

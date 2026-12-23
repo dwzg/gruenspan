@@ -40,11 +40,11 @@ Early. The interfaces will change.
 
 - **Works:** describing circuits, the numbers, the simulation, the design file. [`examples/probe-wink`](examples/probe-wink) is a
   real board described this way.
-- **Works:** making the board: placing, routing, filling and judging, until every layout rule and requirement is *met* or it is
-  said which one is not ([`gruenspan-build`](crates/gruenspan-build)). For probe-wink that takes one to four minutes from nothing,
+- **Works:** making the board: placing, routing, filling, printing and judging, until every layout rule and requirement is *met*
+  or it is said which one is not ([`gruenspan-build`](crates/gruenspan-build)). For probe-wink that takes one to four minutes from nothing,
   and seconds after a small change.
-- **Not here yet:** print, Gerber and the files for the assembler. They are still Python in
-  [Leiterbahn](https://github.com/dwzg/leiterbahn), which reads gruenspan's `design.json` and `layout.json`.
+- **Works:** the files to order it by: Gerber X2 and drill files, parts list, placement file and a drawing of each side
+  ([`gruenspan-fab`](crates/gruenspan-fab)). No board has been made from them yet: look at them before you order.
 - **Not to be trusted yet:** most numbers in `gruenspan-parts` have not been held against a datasheet. They are marked in the
   code, and a report says which claims rest on them.
 
@@ -65,13 +65,8 @@ To make the example's board, or look at the one that is there:
 ```
 cd examples/probe-wink
 cargo run --release -p gruenspan-build -- design.json            # keeps of layout.json what still fits; --anew: nothing
+                                                                 # the files to order it by are in fab/
 cargo run --release -p gruenspan-board -- judge design.json layout.json --footprints parts/footprints
-```
-
-For the files a manufacturer needs, with Leiterbahn installed:
-
-```
-python -m leiterbahn build design.json
 ```
 
 ## The crates
@@ -80,8 +75,9 @@ python -m leiterbahn build design.json
 |---|---|
 | `gruenspan` | The framework: quantities, parts, blocks, circuits, checks, simulation, the design file |
 | `gruenspan-parts` | Parts and circuits that know of no board |
-| `gruenspan-board` | Footprints, the finished board as geometry, the filling, and the checker |
+| `gruenspan-board` | Footprints, the finished board as geometry, the filling, the print, and the checker |
 | `gruenspan-route` | Placer and router, taken over from Leiterbahn |
+| `gruenspan-fab` | Gerber, drill files, parts list, placement, drawings |
 | `gruenspan-build` | From a design to a checked board, with all of the above |
 
 MIT. The probe-wink circuit is [CERN-OHL-P-2.0](https://github.com/dwzg/probe-wink), and most footprints in its example come from

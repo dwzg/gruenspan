@@ -69,6 +69,9 @@ fn it_writes_a_board_and_says_by_its_code_how_good_that_is() {
     let (layout, verdict) = (file("layout.json"), file("verdict.json"));
     assert_eq!(serde_json::from_str::<serde_json::Value>(&verdict).unwrap()["state"], "passed");
 
+    let fab = |name: &str| folder.join("fab").join(name).exists();
+    assert!(fab("small-gerbers.zip") && fab("small-F_Cu.gbr") && fab("small-assembly-front.svg"));
+
     // begun from what is there, or anew: the same board
     assert_eq!(run(&folder, &d, &[]).status.code(), Some(0));
     assert_eq!(file("layout.json"), layout);
@@ -78,9 +81,11 @@ fn it_writes_a_board_and_says_by_its_code_how_good_that_is() {
     // something no check can tell is no pass, something wrong is a failure
     d.requirements = vec![asked("other", "", None)];
     assert_eq!(run(&folder, &d, &[]).status.code(), Some(2));
+    assert!(fab("small-F_Cu.gbr"));
     d.requirements = vec![asked("length", "X", Some(0.01))];
     assert_eq!(run(&folder, &d, &["--tries", "1"]).status.code(), Some(1));
     assert!(file("verdict.json").contains("\"failed\""));
+    assert!(!fab("small-F_Cu.gbr") && !fab("small-gerbers.zip")); // nobody may order that by mistake
 
     // a design that is not whole: said, and nothing is touched
     let layout = file("layout.json");

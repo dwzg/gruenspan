@@ -9,7 +9,7 @@ One module for each pop-up headlamp of a Ford Probe: a relay swaps the retractor
 | `names.json` | which part has which reference; kept, like a lock file |
 | `design.json` | written by `cargo run -p probe-wink` |
 | `parts/footprints/` | the footprints |
-| `layout.json` | the finished board: places, tracks, vias. Made by Leiterbahn, kept by `gruenspan-build` |
+| `layout.json` | the finished board: places, tracks, vias. Made by Leiterbahn, kept by `gruenspan-build`, which puts the files to order it by in `fab/` |
 | `tests/numbers.rs` | the numbers, and mistakes they have to find |
 | `tests/behaviour.rs` | the same in ngspice |
 | `tests/board.rs` | the finished board, and broken ones the checker must not pass |

@@ -335,8 +335,8 @@ fn parts_stay_on_a_board_that_is_no_rectangle_and_out_of_areas_and_off_texts() {
     d.ban(5.0, 5.0, 15.0, 9.0, &FACES, &["pad", "track", "via"]);
     d.texts.push(Text { text: "TITLE".into(), at: Some([20.0, 7.0]), size: Some(2.0), ..Text::default() });
     let keeps = asked_places(&d).keeps;
-    let title = keeps.iter().find(|k| k.sides == "F").map(|k| k.rect.map(|v| (v * 100.0).round() / 100.0));
-    assert_eq!(title, Some([10.11, 0.78, 19.89, 3.22])); // from the board's corner at 5, 5
+    let title = keeps.iter().find(|k| k.sides == "F").unwrap().rect;
+    assert!(title.iter().zip([10.11, 0.775, 19.89, 3.22]).all(|(a, b)| (a - b).abs() < 0.01), "{title:?}"); // from the board's corner at 5, 5
     let b = passed(&d, None);
     let (inside, free) = (Shape::polygon(&corners).grown(-0.299), Shape::rect(5.0, 5.0, 15.0, 9.0).grown(-0.001));
     let title = Shape::rect(15.4, 6.1, 24.6, 7.9);

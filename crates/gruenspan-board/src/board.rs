@@ -1,7 +1,9 @@
 //! From a design and what placer and router made of it to the board as geometry.
 use crate::footprint::{Footprint, Margins, surround};
 use crate::layout::{CopperKind, Keepout, Layout, Pour, Rules};
+use crate::pour::filled;
 use crate::shape::{Point, Shape, arc, closed};
+use crate::silk::{print, unknown};
 use gruenspan::design::{Design, Edge, Requirement, Side, Spot};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -249,6 +251,13 @@ pub fn draw(design: &Design, prints: &Footprints, routed: &Routed) -> Result<Lay
     Ok(layout)
 }
 
+/// The finished board with its fills and its print, and the references there was no room to print.
+pub fn finished(design: &Design, prints: &Footprints, routed: &Routed) -> Result<(Layout, Vec<String>), Vec<String>> {
+    let mut layout = filled(draw(design, prints, routed)?);
+    let unnamed = print(design, prints, &routed.spots, &mut layout);
+    Ok((layout, unnamed))
+}
+
 fn ban(name: &str) -> Option<CopperKind> {
     match name {
         "track" => Some(CopperKind::Track),
@@ -298,8 +307,7 @@ fn clean(name: &str) -> String {
     name.replace("~{", "").replace('}', "")
 }
 
-/// Everything that is wrong with a design by itself, held against its footprints. (Whether there are letters for its
-/// texts is not looked at yet: that comes with the print.)
+/// Everything that is wrong with a design by itself, held against its footprints.
 pub fn problems(design: &Design, prints: &Footprints) -> Vec<String> {
     let mut wrong = vec![];
     // the type of the pin at each pad, for the parts that can be judged
@@ -309,6 +317,7 @@ pub fn problems(design: &Design, prints: &Footprints) -> Vec<String> {
         if name.is_empty() || name.contains(|c: char| c == '.' || c.is_whitespace()) {
             wrong.push(format!("{at}: a reference has neither dots nor spaces"));
         }
+        wrong.extend(letters(&at, name));
         let no_kind = !part.kind.is_empty() && kind.is_none();
         if no_kind {
             wrong.push(format!("{at}.kind: there is no kind {}{}", part.kind, like(&part.kind, design.kinds.keys())));
@@ -411,6 +420,7 @@ pub fn problems(design: &Design, prints: &Footprints) -> Vec<String> {
         if t.text.trim().is_empty() {
             wrong.push(format!("{at}: it says nothing"));
         }
+        wrong.extend(letters(&at, &t.text));
     }
     for name in design.assembly.turns.keys().filter(|n| !design.parts.values().any(|p| p.footprint == **n)) {
         wrong.push(format!("assembly.turns: no part has the footprint {name}"));
@@ -427,6 +437,12 @@ pub fn problems(design: &Design, prints: &Footprints) -> Vec<String> {
         wrong.extend(pads.iter().filter_map(|p| exists(p, &at).err()));
     }
     wrong
+}
+
+/// What cannot be printed of a text.
+fn letters(at: &str, text: &str) -> Option<String> {
+    let none: Vec<String> = unknown(text).into_iter().map(String::from).collect();
+    (!none.is_empty()).then(|| format!("{at}: there are no letters for {}", none.join(" ")))
 }
 
 fn limits(d: &Design, wrong: &mut Vec<String>) {
