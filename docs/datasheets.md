@@ -21,6 +21,13 @@ with the part. A maker may have a newer revision.
 | 2N7002 (C8545) | JSCJ, J, September 2016 | [lcsc.com](https://www.lcsc.com/product-detail/C8545.html) |
 | SN65HVD233DR (C61643) | TI, SLLS557H, November 2018 | [ti.com](https://www.ti.com/lit/pdf/slls557h) |
 | NUP2105LT1G (C14486) | onsemi, NUP2105L/D, Rev. 13 | [onsemi.com](https://www.onsemi.com/download/data-sheet/pdf/nup2105l-d.pdf) |
+| AO3400A (C20917) | AOS, Rev 3, December 2011 | [lcsc.com](https://www.lcsc.com/product-detail/C20917.html) |
+| AO3401A (C15127) | AOS, Rev 3.1, December 2023 | [lcsc.com](https://www.lcsc.com/product-detail/C15127.html) |
+| IRLML0060TRPBF | Infineon, 20 December 2016 | [infineon.com](https://www.infineon.com/dgdl/irlml0060pbf.pdf?fileId=5546d462533600a401535664b7fb25ee) |
+| DMP6023LE-13 | Diodes, DS37199 Rev. 3 - 2 | [diodes.com](https://www.diodes.com/assets/Datasheets/DMP6023LE.pdf) |
+| AP2112K-3.3TRG1 (C51118) | Diodes, DS39724 Rev. 2 - 2 | [lcsc.com](https://www.lcsc.com/product-detail/C51118.html) |
+| RT9080-33GJ5 (C841192) | Richtek, DS9080-05, June 2017 | [lcsc.com](https://www.lcsc.com/product-detail/C841192.html) |
+| SS34 (C8678) | MDD, SS32 thru SS3200, Rev. 2024A5 | [lcsc.com](https://www.lcsc.com/product-detail/C8678.html) |
 | SWPA5040S220MT (C68434) | Sunlord, SWPA series, 1 April 2019 | [szlcsc.com](https://atta.szlcsc.com/upload/public/pdf/source/20260722/2E1AF3DDC73E718387934E6B7AB7AF01.pdf) |
 
 ## What was different from what we had
@@ -45,10 +52,14 @@ most: there the coil may be past its limit for a moment. TI itself recommends a 
 - **Logic levels** from one part to the next are not compared. On `can-node` the transceiver promises 2.4 V for a high with 4 mA
   taken from it, and the ESP32-C3 asks for 0.75 of its supply, 2.48 V. It takes next to no current, so the real level is higher, but no
   number here says so.
-- **Voltage and power of resistors** are not checked, but for the power of the termination in `CanBus`: 150 V for UNI-ROYAL's 0805 (page 5 of its datasheet).
+- **The voltage of resistors** is not checked: 150 V for UNI-ROYAL's 0805 (page 5 of its datasheet). Their heat is, in the simulation.
+- **Numbers for ordering** (LCSC) are missing for most surge stoppers, the 5.6 V zener, the IRLML0060 and the DMP6023LE.
+- **What the relay stands** in currents and heat nobody has entered yet; the simulation says so.
+- **How a linear regulator limits its current**, and how fast it follows a load: the model gives up to twice what it carries for good, at once.
 - **The gate threshold of the 2N7002** is given at 25 degrees only.
 - **The inductance of the relay's coil** (0.5 H) is a guess: the datasheet has none. The simulation uses it, the numbers do not.
-- **The models for the simulation** of diodes, transistors and LED are our own and have not been held against the curves.
+- **The models for the simulation** are our own. MOSFETs, zeners, surge stoppers and regulators are held against single numbers of their datasheets
+  (`gruenspan-parts/tests/models.rs`), diodes, NPN and LED against nothing. None is held against the curves.
 - **The LMR16006 in the simulation:** its soft start of 2 ms is read off a figure (page 15, figure 12), and it stops below 4 V, where the real one
   goes on until about 3.5 V. How long the ESP32-C3 takes to boot (30 ms) is a guess in can-node's tests.
 - **Rules of thumb:** 0.8 as the converter's efficiency, half the gain of a transistor that is cold and saturated.

@@ -1,7 +1,7 @@
 //! A circuit while it is being put together, and what follows from it.
 use crate::design::{Component, Design, Kind, Net, Requirement, Side, Spot};
 use crate::names::Names;
-use crate::part::{Part, Pin, PinInfo, Pins, Rating};
+use crate::part::{Limit, Part, Pin, PinInfo, Pins, Rating};
 use crate::quantity::{Amps, Quantity, Unit, Volts, amps, volts};
 use crate::report::{Claim, Report};
 use crate::rule::{Rule, What};
@@ -96,7 +96,7 @@ pub trait Block {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub(crate) struct PartId(usize);
+pub(crate) struct PartId(pub(crate) usize);
 
 /// A part in a circuit. Its pins are its fields: `ic.vin`.
 #[derive(Debug)]
@@ -143,7 +143,7 @@ pub struct PartInfo {
     pub modelled: bool,
     component: Component,
     table: &'static [PinInfo],
-    pins: Vec<Pin>,
+    pub(crate) pins: Vec<Pin>,
     pub(crate) spice: Box<dyn Fn(&mut Deck)>,
 }
 
@@ -225,7 +225,8 @@ pub struct Circuit {
     known: Vec<(Node, Volts)>,
     between: Vec<(Node, Node, Volts)>,
     machine: Option<(Side, String)>,
-    ratings: Vec<(String, Rating)>,
+    pub(crate) ratings: Vec<(String, Rating)>,
+    pub(crate) limits: Vec<(PartId, Limit)>,
     claims: Vec<Claim>,
     rules: Vec<Stated>,
     lines: BTreeMap<Node, Lines>,
@@ -291,6 +292,7 @@ impl Circuit {
             made[made.len() - 1]
         });
         self.ratings.extend(part.ratings(&pins).into_iter().map(|r| (path.clone(), r)));
+        self.limits.extend(part.limits(&pins).into_iter().map(|l| (id, l)));
         let part = Rc::new(part);
         let short = std::any::type_name::<P>().split('<').next().unwrap_or_default();
         let component = Component {
@@ -399,6 +401,10 @@ impl Circuit {
         Node(n)
     }
 
+    pub(crate) fn has(&self, n: Node) -> bool {
+        (n.0 as usize) < self.nodes.len()
+    }
+
     pub(crate) fn ground_net(&self) -> Option<Node> {
         self.ground.map(|g| self.root(g))
     }
@@ -430,7 +436,7 @@ impl Circuit {
     }
 
     /// What a net is called, or else what supplies it, or else where it is.
-    fn title(&self, root: Node) -> &str {
+    pub(crate) fn title(&self, root: Node) -> &str {
         let named = self.lines.iter().filter(|(n, _)| self.root(**n) == root).find_map(|(_, l)| l.name.as_deref());
         let source =
             self.sources.iter().find(|s| self.root(s.0) == root).map(|s| self.nodes[s.0.0 as usize].path.as_str());
@@ -501,7 +507,7 @@ impl Circuit {
         Report { claims }
     }
 
-    fn field(&self, pin: Pin) -> &str {
+    pub(crate) fn field(&self, pin: Pin) -> &str {
         self.nodes[pin.0 as usize].pin.expect("pins are nodes of parts").1.field
     }
 

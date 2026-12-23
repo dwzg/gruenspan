@@ -29,10 +29,22 @@ impl Block for CoilDriver {
 | | |
 |---|---|
 | **Numbers** | Does each supply suit all that hang on it? Does each part stand what it sees, tolerances included? In milliseconds, before any layout |
-| **Behaviour** | The same circuit in ngspice, as ordinary `cargo test` |
+| **Behaviour** | The same circuit in ngspice, as ordinary `cargo test`: in the middle of all tolerances and at their ends. Does each part outlive the currents, voltages and heat it sees? |
 | **The board** | Parts, nets and layout rules as `design.json`, for placer, router and checker |
 
 Some mistakes do not even compile: a pin the part does not have, amperes added to volts, a part without a footprint.
+
+A simulation is a test bench around the circuit, and `stands` holds every part against what its datasheet says it takes:
+
+```rust
+let sim = Sim::new(&c)
+    .drive_behind(p.lead, Wave::pulse(16.0, 60.0, 17e-3, 19e-3, 1e-5), ohms(2.0))   // a surge
+    .draw(p.logic, Wave::Steady(0.28));
+let runs = sim.corners(5, seconds(32e-3), seconds(5e-6))?;                          // middle, lows, highs, and 5 mixed
+let report = stands(&runs, (25e-3, 32e-3));                                         // that stretch goes on for ever
+assert!(report.ok(), "{report}");                                                   // {report:#} lists what is met as well
+assert!(runs.iter().all(|t| t.of(p.logic).between(12e-3, 32e-3).min() > 3.0));
+```
 
 ## Where it stands
 

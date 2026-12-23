@@ -20,14 +20,25 @@ pub struct DividerPorts {
 impl Divider {
     /// The one whose upper resistor from the E24 row comes nearest: `times` is top over out.
     pub fn giving(times: f64, low: f64) -> Self {
+        let wanted = low * (times - 1.0);
+        let all = Self::e24();
+        let high = all.min_by(|a, b| (a - wanted).abs().total_cmp(&(b - wanted).abs())).unwrap_or(wanted);
+        Divider { high: high.round(), low }
+    }
+
+    /// The smallest from the E24 row that brings all of `from` under the most of `to`, by the tolerances.
+    pub fn below(from: Volts, to: Volts, low: f64) -> Self {
+        let fits = |d: &Divider| (from.most() / d.times()).hi <= to.hi;
+        let all = Self::e24().map(|high| Divider { high: high.round(), low });
+        all.into_iter().find(fits).unwrap_or(Divider { high: 1e7, low })
+    }
+
+    fn e24() -> impl Iterator<Item = f64> {
         const E24: [f64; 24] = [
             1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8,
             7.5, 8.2, 9.1,
         ];
-        let wanted = low * (times - 1.0);
-        let all = (0..7).flat_map(|e| E24.map(|m| m * 10f64.powi(e)));
-        let high = all.min_by(|a, b| (a - wanted).abs().total_cmp(&(b - wanted).abs())).unwrap_or(wanted);
-        Divider { high: high.round(), low }
+        (0..7).flat_map(|e| E24.map(|m| m * 10f64.powi(e)))
     }
 
     /// What the voltage at `out` is to be multiplied by for that at `top`.
@@ -50,9 +61,29 @@ impl Block for Divider {
     }
 }
 
-/// Reverse diode, surge stopper and bulk capacitor behind the lead from a car's battery.
+/// Reverse diode, surge stopper and bulk capacitor behind the lead from a battery.
+///
+/// ```
+/// use gruenspan::prelude::*;
+/// use gruenspan_parts::*;
+/// let truck = CarInput {
+///     stopper: Tvs::SMCJ33A,
+///     bulk: Capacitor::ceramic(4.7e-6, 100.0),
+///     ..CarInput::new(volts(18.0).to(32.0))
+/// };
+/// ```
 pub struct CarInput {
     pub battery: Volts,
+    /// It has to pass the battery, and what it leaves of a surge is what the rest has to stand.
+    pub stopper: Tvs,
+    pub bulk: Capacitor,
+}
+
+impl CarInput {
+    /// For a car with 12 V. The stopper passes 24 V for good: somebody will start it from a truck.
+    pub fn new(battery: Volts) -> Self {
+        CarInput { battery, stopper: Tvs::SMCJ30A, bulk: Capacitor::electrolytic(22e-6, 63.0) }
+    }
 }
 
 pub struct CarInputPorts {
@@ -62,7 +93,7 @@ pub struct CarInputPorts {
     /// What the rail has: a diode less than the battery.
     pub gives: Volts,
     pub reverse: Placed<M7>,
-    pub surge: Placed<Smcj30a>,
+    pub surge: Placed<Tvs>,
     pub bulk: Placed<Capacitor>,
 }
 
@@ -73,14 +104,14 @@ impl Block for CarInput {
         let gives = self.battery - M7::DROP;
         let (lead, gnd) = (c.node("lead"), c.node("gnd"));
         let rail = c.source("rail", gives, M7::CARRIES);
-        let (reverse, surge) = (c.part("reverse", M7), c.part("surge", Smcj30a));
-        let bulk = c.part("bulk", Capacitor::electrolytic(22e-6, 63.0));
+        let (reverse, surge) = (c.part("reverse", M7), c.part("surge", self.stopper));
+        let bulk = c.part("bulk", self.bulk.clone());
         c.join((lead, reverse.anode));
         c.join((rail, reverse.cathode, surge.cathode, bulk.a));
         c.join((gnd, surge.anode, bulk.b));
         c.volts(lead, self.battery);
-        c.claim("the surge stopper lets pass", self.battery, Smcj30a::PASSES);
-        c.claim("the bulk capacitor sees in a surge", Smcj30a::CLAMPS, bulk.part().stands);
+        c.claim("the surge stopper lets pass", self.battery, self.stopper.passes);
+        c.claim("the bulk capacitor sees in a surge", self.stopper.clamps(), bulk.part().stands);
         let why = "the surge goes through the diode to the TVS before it reaches the rest";
         c.require(path(surge.cathode, reverse.cathode, 12.0), why);
         let first = "the surge meets the TVS before anything else on the rail";
@@ -159,6 +190,17 @@ pub struct LineSense {
     /// What a line may have that is not live.
     pub dead: Volts,
     pub logic: Volts,
+    /// From the line to a gate that switches at 1.0 to 2.5 V.
+    pub divider: Divider,
+}
+
+impl LineSense {
+    /// With a divider that switches halfway between dead and live, as ratios go. Whether that is good enough, the claim tells.
+    pub fn new(live: Volts, dead: Volts, logic: Volts) -> Self {
+        let threshold = Nmos2n7002::THRESHOLD;
+        let halfway = (live.lo * dead.hi.max(0.1)).sqrt() / (threshold.lo * threshold.hi).sqrt();
+        LineSense { live, dead, logic, divider: Divider::giving(halfway, 220e3) }
+    }
 }
 
 pub struct LineSensePorts {
@@ -175,7 +217,7 @@ impl Block for LineSense {
     fn build(&self, c: &mut Circuit) -> LineSensePorts {
         let (line, gate, out) = (c.node("line"), c.node("gate"), c.node("out"));
         let (logic, gnd) = (c.node("logic"), c.node("gnd"));
-        let divider = Divider { high: 330e3, low: 220e3 };
+        let divider = self.divider;
         let d = c.block("divider", &divider);
         let filter = c.part("filter", Capacitor::small());
         let clamp = c.part("clamp", Zener12);
@@ -201,6 +243,14 @@ impl Block for LineSense {
 pub struct SupplySense {
     pub rail: Volts,
     pub adc: Volts,
+    pub divider: Divider,
+}
+
+impl SupplySense {
+    /// With the divider that uses the most of what the ADC takes.
+    pub fn new(rail: Volts, adc: Volts) -> Self {
+        SupplySense { rail, adc, divider: Divider::below(rail, adc, 68e3) }
+    }
 }
 
 pub struct SupplySensePorts {
@@ -217,7 +267,7 @@ impl Block for SupplySense {
 
     fn build(&self, c: &mut Circuit) -> SupplySensePorts {
         let (rail, out, gnd) = (c.node("rail"), c.node("out"), c.node("gnd"));
-        let divider = Divider { high: 1e6, low: 68e3 };
+        let divider = self.divider;
         let d = c.block("divider", &divider);
         let filter = c.part("filter", Capacitor::small());
         c.join((rail, d.top));
@@ -235,9 +285,11 @@ impl Block for SupplySense {
 
 const ESP: &str = "Espressif, ESP32-C3 hardware design guidelines, schematic checklist";
 
-/// An ESP32-C3 module with what it needs to start, and a light.
+/// An ESP32-C3 module with what it needs to start.
 pub struct Controller {
     pub supply: Volts,
+    /// A light at IO7.
+    pub light: bool,
 }
 
 pub struct ControllerPorts {
@@ -247,7 +299,7 @@ pub struct ControllerPorts {
     pub en: Node,
     /// Low while it starts: it waits for a program.
     pub boot: Node,
-    /// High: it shines.
+    /// IO7. With a light: it shines while this is high.
     pub led: Node,
 }
 
@@ -262,15 +314,19 @@ impl Block for Controller {
         let bulk = c.part("bulk", Capacitor::ceramic(10e-6, 25.0));
         let (wait, pull_en) = (c.part("wait", Capacitor::ceramic(1e-6, 50.0)), c.part("pull_en", Resistor::new(10e3)));
         let [strap2, strap8, strap9] = ["strap2", "strap8", "strap9"].map(|n| c.part(n, Resistor::new(10e3)));
-        let (led, led_r) = (c.part("led", RedLed), c.part("led_r", Resistor::new(1e3)));
         c.join((supply, ic.v33, small.a, bulk.a, pull_en.a, [strap2.a, strap8.a, strap9.a]));
         c.join((en, ic.en, pull_en.b, wait.a));
         c.join((boot, ic.io9, strap9.b));
         c.join((ic.io2, strap2.b));
         c.join((ic.io8, strap8.b));
-        c.join((ic.io7, led_r.a));
-        c.join((led_r.b, led.anode));
-        c.join((gnd, ic.gnd, led.cathode, small.b, bulk.b, wait.b));
+        c.join((gnd, ic.gnd, small.b, bulk.b, wait.b));
+        if self.light {
+            let (led, led_r) = (c.part("led", RedLed), c.part("led_r", Resistor::new(1e3)));
+            c.join((ic.io7, led_r.a));
+            c.join((led_r.b, led.anode));
+            c.join((gnd, led.cathode));
+            c.volts(led.anode, volts(0.0).with(self.supply));
+        }
         c.volts(en, volts(0.0).with(self.supply));
         c.require(path(small.a, ic.v33, 4.0), &format!("{ESP}: 100 nF at the supply pin"));
         c.require(path(bulk.a, ic.v33, 7.0), &format!("{ESP}: 10 uF at the supply pin"));

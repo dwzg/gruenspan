@@ -1,0 +1,191 @@
+//! The models against the numbers of their datasheets.
+use gruenspan::prelude::*;
+use gruenspan::sim::{Sim, Traces, Wave, stands};
+use gruenspan_parts::*;
+
+/// The voltage from `from` to `to` in each run, once it has settled, with so many volts at some nets.
+fn settled(c: &Circuit, drive: &[(Node, f64)], from: Node, to: Node) -> Vec<f64> {
+    let sim = drive.iter().fold(Sim::new(c), |s, (n, v)| s.drive(*n, Wave::step(0.0, *v, 0.0, 1e-4)));
+    let runs = sim.corners(6, seconds(20e-3), seconds(2e-5)).unwrap();
+    runs.iter().map(|t| t.across(from, to).between(18e-3, 20e-3).mean()).collect()
+}
+
+fn all_within(seen: &[f64], lo: f64, hi: f64, what: &str) {
+    assert!(seen.iter().all(|v| (lo..=hi).contains(v)), "{what}: {seen:?}, not all in {lo} to {hi}");
+}
+
+/// Its source at ground (N) or at 10 V (P), so many volts at the gate from there, and a resistor from the drain to the other.
+fn switch<P: Part>(part: P, pins: fn(&P::Pins) -> [Pin; 3], p_channel: bool, gate: f64, load: f64) -> Vec<f64> {
+    let mut c = Circuit::new();
+    let (q, r) = (c.part("q", part), c.part("r", Resistor { ohms: ohms(load) }));
+    let [g, s, d] = pins(&q);
+    let gnd = c.node("gnd");
+    c.ground(gnd);
+    c.join((d, r.a));
+    let (supply, sign) = if p_channel {
+        c.join((r.b, gnd));
+        (s, 10.0 - gate)
+    } else {
+        c.join((s, gnd));
+        (r.b, gate)
+    };
+    settled(&c, &[(supply.into(), 10.0), (g.into(), sign)], s.into(), d.into()).iter().map(|v| v.abs()).collect()
+}
+
+#[test]
+fn a_mosfet_is_on_and_off_where_its_datasheet_says() {
+    fn small(p: &NmosPins) -> [Pin; 3] {
+        [p.gate, p.source, p.drain]
+    }
+    fn power(p: &PowerFetPins) -> [Pin; 3] {
+        [p.gate, p.source, p.drain]
+    }
+    macro_rules! holds {
+        ($($part:ident $pins:ident $p:literal $load:literal;)*) => {$(
+            let fet = $part::FET;
+            let on = switch($part, $pins, $p, fet.on_at.mid(), $load);
+            let ohms: Vec<f64> = on.iter().map(|v| v / ((10.0 - v) / $load)).collect();
+            // (1.1: at its lowest gate voltage the channel is a bit more than a resistor)
+            all_within(&ohms, fet.on.lo * 0.95, fet.on.hi * 1.1, concat!(stringify!($part), ", ohms while on"));
+            let off = switch($part, $pins, $p, fet.threshold.lo * 0.9, 1e4);
+            all_within(&off, 9.9, 10.1, concat!(stringify!($part), ", volts while off"));
+        )*};
+    }
+    holds! {
+        Nmos2n7002 small false 200.0;
+        NmosAo3400a small false 10.0;
+        NmosIrlml0060 small false 10.0;
+        PmosAo3401a small true 10.0;
+        PmosDmp6023le power true 10.0;
+    }
+}
+
+/// So many volts through a resistor from cathode to anode.
+fn stopped<P: Part>(part: P, pins: fn(&P::Pins) -> [Pin; 2], volts: f64, load: f64) -> Vec<f64> {
+    let mut c = Circuit::new();
+    let (d, r) = (c.part("d", part), c.part("r", Resistor { ohms: ohms(load) }));
+    let [k, a] = pins(&d);
+    c.join((r.b, k));
+    c.ground(a);
+    settled(&c, &[(r.a.into(), volts)], k.into(), a.into())
+}
+
+#[test]
+fn a_surge_stopper_leaves_what_its_datasheet_says() {
+    let pins: fn(&TvsPins) -> [Pin; 2] = |p| [p.cathode, p.anode];
+    for tvs in [Tvs::SMCJ18A, Tvs::SMCJ33A, Tvs::SMCJ18CA] {
+        // so that it takes its most when it leaves its most
+        let load = (100.0 - tvs.leaves.hi) / tvs.takes.hi;
+        let seen = stopped(tvs, pins, 100.0, load);
+        all_within(&seen, tvs.breaks.lo, tvs.leaves.hi + 1.5, "in a surge");
+        assert!(seen.iter().any(|v| *v > tvs.leaves.hi - 1.5), "{seen:?}: none near {}", tvs.leaves);
+        let quiet = stopped(tvs, pins, tvs.passes.hi, 1e3);
+        all_within(&quiet, tvs.passes.hi - 0.1, tvs.passes.hi + 0.1, "what it passes");
+        let backwards = stopped(tvs, pins, -tvs.passes.hi, 1e3);
+        let (lo, hi) = if tvs.both_ways { (-tvs.passes.hi - 0.1, -tvs.passes.hi + 0.1) } else { (-1.2, -0.3) };
+        all_within(&backwards, lo, hi, "the wrong way round");
+    }
+}
+
+#[test]
+fn a_zener_is_right_at_5_ma() {
+    let pins: fn(&DiodePins) -> [Pin; 2] = |p| [p.cathode, p.anode];
+    all_within(&stopped(Zener12, pins, 22.0, 2e3), 11.4, 12.9, "12 V");
+    all_within(&stopped(Zener5v6, pins, 15.6, 2e3), 5.2, 6.3, "5.6 V");
+}
+
+fn regulated(ic: Ldo, input: f64, load: f64) -> Vec<f64> {
+    let mut c = Circuit::new();
+    let from = volts(input);
+    let supply = c.block("supply", &LowDrop { wanted: Wanted { volts: 3.3, amps: amps(0.3), from }, ic, bulk: None });
+    let r = c.part("r", Resistor { ohms: ohms(load) });
+    c.join((supply.vout, r.a));
+    c.join((supply.gnd, r.b));
+    c.ground(supply.gnd);
+    settled(&c, &[(supply.vin, input)], supply.vout, supply.gnd)
+}
+
+#[test]
+fn a_regulator_gives_its_voltage_and_loses_its_dropout() {
+    for ic in [Ldo::AP2112K_33, Ldo::RT9080_33] {
+        all_within(&regulated(ic, 5.0, 33.0), ic.gives.lo - 0.01, ic.gives.hi + 0.01, "with 5 V");
+        // 10 ohm on some 3 V: 0.3 A, so it loses 0.3 times `least`
+        let short = regulated(ic, 3.2, 10.0);
+        all_within(&short, 3.2 - 0.32 * ic.least.hi, 3.2 - 0.29 * ic.least.lo, "with too little");
+    }
+}
+
+#[test]
+fn the_numbers_find_a_regulator_that_gets_too_little_or_too_hot() {
+    let failed = |from: Volts, drawn: f64| {
+        let mut c = Circuit::new();
+        let wanted = Wanted { volts: 3.3, amps: amps(drawn), from };
+        let p = c.block("x", &LowDrop { wanted, ic: Ldo::RT9080_33, bulk: None });
+        let battery = c.source("battery", from, amps(2.0));
+        c.join((battery, p.vin));
+        c.ground(p.gnd);
+        c.check().failed().map(|f| f.to_string()).collect::<Vec<_>>()
+    };
+    assert_eq!(failed(volts(3.8).to(4.2), 0.3), [""; 0]);
+    let low = failed(volts(3.3).to(4.2), 0.3);
+    assert!(low.len() == 1 && low[0].contains("has at its input"), "{low:?}");
+    let hot = failed(volts(5.0).to(5.4), 0.3);
+    assert!(hot.len() == 1 && hot[0].contains("turns into heat"), "{hot:?}");
+}
+
+/// The converter with its SHDN on nothing, as its datasheet allows (page 11, 8.3.4).
+#[test]
+fn a_converter_runs_with_shutdown_left_open() {
+    let mut c = Circuit::new();
+    let ic = c.part("ic", Lmr16006x);
+    let (coil, diode) = (c.part("coil", Coil22u), c.part("diode", SchottkyPmeg10010));
+    let (cin, boot) = (c.part("cin", Capacitor::ceramic(2.2e-6, 100.0)), c.part("boot", Capacitor::small()));
+    let cout = c.part("cout", Capacitor::ceramic(22e-6, 25.0));
+    let d = c.block("divider", &Divider { high: 330e3, low: 100e3 });
+    c.join((ic.vin, cin.a));
+    c.join((ic.sw, coil.a, diode.cathode, boot.b));
+    c.join((ic.cb, boot.a));
+    c.join((coil.b, cout.a, d.top));
+    c.join((ic.fb, d.out));
+    c.join((ic.gnd, diode.anode, cin.b, cout.b, d.gnd));
+    c.open([ic.shutdown]);
+    c.ground(ic.gnd);
+    all_within(&settled(&c, &[(ic.vin.into(), 24.0)], coil.b.into(), ic.gnd.into()), 3.15, 3.45, "3.3 V");
+}
+
+fn truck(input: &CarInput) -> gruenspan::Report {
+    let mut c = Circuit::new();
+    let p = c.block("input", input);
+    c.ground(p.gnd);
+    let load = c.part("load", Resistor { ohms: ohms(10e3) });
+    c.join((p.rail, load.a));
+    c.join((p.gnd, load.b));
+    // 100 V behind 2 ohm for a millisecond
+    let points = vec![(0.0, 0.0), (1e-3, 32.0), (20e-3, 32.0), (20.01e-3, 100.0), (21e-3, 100.0), (21.01e-3, 32.0)];
+    let sim = Sim::new(&c).drive_behind(p.lead, Wave::Points(points), ohms(2.0));
+    let runs: Vec<Traces> = sim.corners(4, seconds(40e-3), seconds(2e-5)).unwrap();
+    stands(&runs, (30e-3, 40e-3))
+}
+
+#[test]
+fn an_input_for_a_truck_outlives_its_surge_and_one_for_a_car_does_not() {
+    let fits = CarInput {
+        stopper: Tvs::SMCJ33A,
+        bulk: Capacitor::ceramic(4.7e-6, 100.0),
+        ..CarInput::new(volts(18.0).to(32.0))
+    };
+    let report = truck(&fits);
+    assert!(report.ok(), "{report:#}");
+    let weak = CarInput { bulk: Capacitor::ceramic(4.7e-6, 50.0), ..fits };
+    let said: Vec<_> = truck(&weak).failed().map(|f| f.to_string()).collect();
+    assert!(said.len() == 1 && said[0].contains("input.bulk: sees from a to b"), "{said:?}");
+}
+
+#[test]
+fn a_divider_for_an_adc_uses_what_it_takes_and_no_more() {
+    for top in [4.2, 16.0, 32.0] {
+        let d = Divider::below(volts(0.0).to(top), Esp32C3::ADC, 68e3);
+        let most = (volts(top) / d.times()).hi;
+        assert!((2.1..=2.5).contains(&most), "{top} V: {most} V from {d:?}");
+    }
+}

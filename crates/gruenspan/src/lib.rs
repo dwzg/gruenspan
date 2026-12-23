@@ -5,7 +5,7 @@
 //! the board around it, and how it behaves. A [`Circuit`] collects that, and from it come
 //!
 //! - [`Circuit::check`]: whether the numbers work out, before there is any layout;
-//! - [`sim::Sim`]: whether it does what it should, in ngspice;
+//! - [`sim::Sim`]: whether it does what it should, in ngspice, and [`sim::stands`]: whether each part outlives it;
 //! - [`Circuit::design`]: the board as it is meant to be, a [`design::Design`], for placer, router and checker.
 //!
 //! ```
@@ -62,7 +62,7 @@ pub mod sim;
 
 pub use circuit::{Block, Circuit, Node, Nodes, PartInfo, Placed};
 pub use names::Names;
-pub use part::{Part, Pin, PinInfo, PinKind, Pins, Rating};
+pub use part::{Limit, Part, Pin, PinInfo, PinKind, Pins, Rating};
 pub use quantity::{
     Amp, Amps, Basis, Farad, Farads, Henries, Henry, Number, Ohm, Ohms, Quantity, Ratio, Second, Seconds, Unit, Volt,
     Volts, Watt, Watts, amps, farads, henries, ohms, ratio, seconds, volts, watts,
@@ -73,9 +73,9 @@ pub use report::{Claim, Report, State};
 pub mod prelude {
     pub use crate::design::Side;
     pub use crate::rule::{behind, clear, edge, gap, length, near, other, past, path, side, width};
-    pub use crate::sim::{Deck, Spice};
+    pub use crate::sim::{Corner, Deck, Spice};
     pub use crate::{
-        Amps, Block, Circuit, Farads, Henries, Node, Ohms, Part, Pin, Placed, Quantity, Rating, Ratio, Seconds, Volts,
-        Watts, amps, farads, henries, ohms, pins, ratio, seconds, volts, watts,
+        Amps, Block, Circuit, Farads, Henries, Limit, Node, Ohms, Part, Pin, Placed, Quantity, Rating, Ratio, Seconds,
+        Volts, Watts, amps, farads, henries, ohms, pins, ratio, seconds, volts, watts,
     };
 }

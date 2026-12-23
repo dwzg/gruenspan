@@ -103,17 +103,25 @@ impl Block for ProbeWink {
     type Ports = Ports;
 
     fn build(&self, c: &mut Circuit) -> Ports {
-        let input = c.block("input", &CarInput { battery: BATTERY });
+        let input = c.block("input", &CarInput::new(BATTERY));
         let wanted = Wanted { volts: self.logic, amps: Esp32C3::DRAWS, from: input.gives };
         let converter = c.block("converter", &*(self.supply)(wanted));
-        let mcu = c.block("mcu", &Controller { supply: converter.gives });
+        let mcu = c.block("mcu", &Controller { supply: converter.gives, light: true });
         let guard = "the firmware switches it on only from 10.0 to 11.9 V up, by temperature";
         let driver =
             CoilDriver { supply: input.gives, logic: converter.gives, guarded_by: Some(guard), flyback: self.flyback };
         let swap = c.block("swap", &driver);
-        let sense = LineSense { live: BATTERY, dead: volts(0.0).to(1.4), logic: converter.gives };
+        let sense = LineSense {
+            live: BATTERY,
+            dead: volts(0.0).to(1.4),
+            logic: converter.gives,
+            divider: Divider { high: 330e3, low: 220e3 },
+        };
         let (up, down) = (c.block("up", &sense), c.block("down", &sense));
-        let level = c.block("level", &SupplySense { rail: input.gives, adc: Esp32C3::ADC });
+        let level = c.block(
+            "level",
+            &SupplySense { rail: input.gives, adc: Esp32C3::ADC, divider: Divider { high: 1e6, low: 68e3 } },
+        );
 
         let (lead, clip) = (c.part("lead", Lead), c.part("clip", Clip));
         let right = c.part("is_right", SolderJumper("RH"));

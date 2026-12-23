@@ -26,8 +26,9 @@ fn the_board_as_it_is_holds() {
 #[test]
 fn five_volts_are_too_much_for_the_module() {
     let failed = failed(&report(ProbeWink { logic: 5.0, ..ProbeWink::default() }));
-    assert_eq!(failed.len(), 1, "{failed:?}");
+    assert_eq!(failed.len(), 2, "{failed:?}");
     assert!(failed[0].contains("mcu.supply: on +3V3: 4.8") && failed[0].contains("allowed 3 to 3.6 V"), "{failed:?}");
+    assert!(failed[1].contains("mcu.ic: from v33 to gnd"), "{failed:?}");
 }
 
 #[test]

@@ -1,5 +1,5 @@
 //! Parts and their pins.
-use crate::quantity::Volts;
+use crate::quantity::{Amps, Seconds, Volts, Watts};
 use crate::sim::Spice;
 
 /// What a pin is, in the words of KiCad's symbols.
@@ -105,6 +105,19 @@ pub struct Rating {
     pub volts: Volts,
 }
 
+/// What a part stands besides voltages. A simulation tells what it sees: [`stands`](crate::sim::stands).
+#[derive(Clone, Copy, Debug)]
+pub enum Limit {
+    /// The current into a pin, in its mean for good. What flows out of it is negative.
+    Steady(Pin, Amps),
+    /// The current into a pin at any moment.
+    Peak(Pin, Amps),
+    /// Heat, in its mean for good.
+    Heat(Watts),
+    /// Heat, in its mean over any stretch so long.
+    Pulse(Watts, Seconds),
+}
+
 /// Something one can buy and solder.
 ///
 /// Only its pins, the letter of its reference and its footprint are asked for. Everything else is an ability it may
@@ -130,6 +143,11 @@ pub trait Part: 'static {
 
     /// Which voltages it stands. Checked wherever the voltages of the two nets are known.
     fn ratings(&self, _pins: &Self::Pins) -> Vec<Rating> {
+        vec![]
+    }
+
+    /// Which currents and how much heat it stands.
+    fn limits(&self, _pins: &Self::Pins) -> Vec<Limit> {
         vec![]
     }
 

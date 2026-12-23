@@ -95,8 +95,14 @@ impl<U> Quantity<U> {
         Quantity { hi: self.lo, ..self }
     }
 
-    /// As good as that number.
-    pub(crate) fn like(self, other: Self) -> Self {
+    /// The same the other way round as well: 20 V as -20 to 20 V.
+    pub fn either_way(self) -> Self {
+        let most = self.lo.abs().max(self.hi.abs());
+        Quantity { lo: -most, hi: most, ..self }
+    }
+
+    /// As good as that number: from the same source.
+    pub fn like(self, other: Self) -> Self {
         Quantity { basis: other.basis, ..self }
     }
 
@@ -170,6 +176,14 @@ impl<U> Div for Quantity<U> {
     type Output = Ratio;
     fn div(self, o: Self) -> Ratio {
         Ratio::quotient(self, o)
+    }
+}
+
+impl Ratio {
+    /// The natural logarithm: a capacitor is down to a share after `r * c * (from / to).ln()`.
+    pub fn ln(self) -> Ratio {
+        let of = |x: f64| if x > 0.0 { x.ln() } else { f64::NEG_INFINITY };
+        Self::ranged(of(self.lo), of(self.hi), self.basis)
     }
 }
 

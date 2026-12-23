@@ -1,6 +1,6 @@
 //! The bus in ngspice. As good as the models in gruenspan-parts, which are simple ones: without slope and delay.
 use can_node::{CanNode, Ports, circuit};
-use gruenspan::sim::{Sim, Traces, Wave};
+use gruenspan::sim::{Sim, Traces, Wave, stands};
 use gruenspan::{Circuit, ohms, seconds};
 
 const TALKS: (f64, f64) = (14e-3, 16e-3);
@@ -49,4 +49,29 @@ fn a_bus_line_on_the_battery_does_no_harm_to_the_supply() {
     let t = talk(&c, &p, None, Some(16.0));
     let supply = t.of(p.logic).between(12e-3, 18e-3);
     assert!(supply.min() > 3.0 && supply.max() < 3.6, "{} to {} V", supply.min(), supply.max());
+}
+
+/// Up to 16 V for good, the ignition and the bus alive, and a surge of 60 V behind 2 ohm for 2 ms on the way.
+#[test]
+fn every_part_outlives_it_at_the_ends_of_all_tolerances() {
+    let (c, p) = circuit(&CanNode::default());
+    let points = vec![(0.0, 0.0), (1e-3, 16.0), (17e-3, 16.0), (17.01e-3, 60.0), (19e-3, 60.0), (19.01e-3, 16.0)];
+    let mut talk = vec![(0.0, 3.3)];
+    for i in 0..20 {
+        let at = 12e-3 + f64::from(i) * 1e-3;
+        talk.extend([(at, 3.3), (at + 1e-6, 0.0), (at + 0.5e-3, 0.0), (at + 0.501e-3, 3.3)]);
+    }
+    let sim = Sim::new(&c)
+        .drive(p.plug.ignition, Wave::Steady(16.0))
+        .drive(p.bus.tx, Wave::Points(talk))
+        .draw(p.logic, Wave::pulse(0.0, 0.28, 13e-3, 32e-3, 1e-5))
+        .across(p.plug.high, p.plug.low, ohms(60.0))
+        .drive_behind(p.plug.battery, Wave::Points(points), ohms(2.0));
+    let runs = sim.corners(5, seconds(32e-3), seconds(5e-6)).unwrap();
+    let report = stands(&runs, (25e-3, 32e-3));
+    assert!(report.ok(), "{report}");
+    for t in &runs {
+        let v = t.of(p.logic).between(12e-3, 32e-3);
+        assert!(v.min() > 3.0 && v.max() < 3.6, "{} to {} V with {}", v.min(), v.max(), t.corner);
+    }
 }

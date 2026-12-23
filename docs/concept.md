@@ -78,7 +78,7 @@ A state is never better than what is known: *met*, *met by unchecked numbers*, *
      both blocks ask it of whatever will hang on their nets (`behind`).
    - Rules between blocks were written again for each board: the converter's way to the controller, USB pads, the ADC's filter. Now a joint
      brings them (`input.feeds(c, &converter)`). The settings for the board's maker were copied too, and are now in `gruenspan_parts::jlcpcb`.
-   - `Controller` has its LED on IO7 whether the board wants one or not.
+   - `Controller` had its LED on IO7 whether the board wanted one or not. Now it is asked.
    - The simulation could not put a load between two nets.
    - The machine finds places and ways, but the guard of the bus was put in place by hand.
 5. **Firmware against the simulated board**, where it is Rust as well. *Go on if* it finds mistakes, planted in the firmware or the
@@ -96,6 +96,8 @@ A state is never better than what is known: *met*, *met by unchecked numbers*, *
    - A node that nobody confirms repeats itself without a pause, and a long simulation of that takes minutes.
 6. **The measurement**: the same tasks for an AI with and without this. *Go on if* clearly more boards come out right.
    *Begun (2026-12-23):* [the rules and the pilot](measurement.md). All six answers of the pilot are right, with one correction to the judge: its tasks are too easy to tell anything.
+   What the runs with gruenspan complained of is done: the simulation goes to the ends of the tolerances, tells currents and heat, and
+   holds each part against its limits; there are MOSFETs, regulators and surge stoppers in the library; the blocks' values can be set.
 
 ## Risks
 

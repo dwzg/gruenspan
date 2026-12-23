@@ -1,6 +1,6 @@
 //! What the module does, in ngspice. As good as the models in gruenspan-parts, which are simple ones.
-use gruenspan::sim::{Sim, Traces, Wave};
-use gruenspan::{Circuit, ohms, seconds};
+use gruenspan::sim::{Sim, Traces, Wave, stands};
+use gruenspan::{Circuit, State, ohms, seconds};
 use probe_wink::{Ports, ProbeWink, circuit};
 
 /// The battery is connected at the start.
@@ -66,4 +66,24 @@ fn a_live_line_is_seen_and_a_burst_on_it_does_no_harm() {
     assert!(out.between(0.09, 0.099).mean() > 3.0, "dead line: {} V", out.between(0.09, 0.099).mean());
     assert!(out.between(0.25, 0.299).mean() < 0.5, "live line: {} V", out.between(0.25, 0.299).mean());
     assert!(gate < 20.0, "{gate} V at the gate");
+}
+
+/// The relay switched on and off, both lines live in turn, the radio, and up to 16 V for good.
+#[test]
+fn every_part_outlives_it_at_the_ends_of_all_tolerances() {
+    let (c, p) = circuit(&ProbeWink::default());
+    let sim = Sim::new(&c)
+        .drive_behind(p.lead.battery, Wave::step(0.0, 16.0, 0.0, 1e-4), ohms(0.05))
+        .drive_behind(p.swap.control, Wave::pulse(0.0, 3.3, 12e-3, 22e-3, 1e-6), ohms(33.0))
+        .drive(p.lead.harness_up, Wave::Steady(16.0))
+        .drive(p.lead.harness_down, Wave::Steady(0.0))
+        .load(p.lead.retractor_up, ohms(300.0))
+        .load(p.lead.retractor_down, ohms(300.0))
+        .draw(p.logic, Wave::pulse(0.0, 0.28, 11e-3, 30e-3, 1e-5));
+    let runs = sim.corners(5, seconds(30e-3), seconds(5e-6)).unwrap();
+    // while the relay is on, and that may be for ever
+    let report = stands(&runs, (17e-3, 22e-3));
+    assert!(report.ok(), "{report}");
+    let open: Vec<_> = report.claims.iter().filter(|c| c.state() == State::NotChecked).map(|c| &c.path).collect();
+    assert_eq!(open, ["swap.relay"], "nobody has said yet what the relay stands");
 }

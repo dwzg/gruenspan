@@ -70,14 +70,24 @@ impl Block for CanNode {
     type Ports = Ports;
 
     fn build(&self, c: &mut Circuit) -> Ports {
-        let input = c.block("input", &CarInput { battery: self.battery });
+        let input = c.block("input", &CarInput::new(self.battery));
         let drawn = Esp32C3::DRAWS + Sn65hvd233::DRAWS;
         let converter = c.block("converter", &Buck(Wanted { volts: 3.3, amps: drawn, from: input.gives }));
-        let mcu = c.block("mcu", &Controller { supply: converter.gives });
+        let mcu = c.block("mcu", &Controller { supply: converter.gives, light: true });
         let bus = c.block("bus", &CanBus { faults: volts(0.0).with(self.battery) });
-        let ignition =
-            c.block("ignition", &LineSense { live: self.battery, dead: volts(0.0).to(1.4), logic: converter.gives });
-        let level = c.block("level", &SupplySense { rail: input.gives, adc: Esp32C3::ADC_FINE });
+        let ignition = c.block(
+            "ignition",
+            &LineSense {
+                live: self.battery,
+                dead: volts(0.0).to(1.4),
+                logic: converter.gives,
+                divider: Divider { high: 330e3, low: 220e3 },
+            },
+        );
+        let level = c.block(
+            "level",
+            &SupplySense { rail: input.gives, adc: Esp32C3::ADC_FINE, divider: Divider { high: 1e6, low: 68e3 } },
+        );
         let plug = c.part("plug", Plug);
         let pads = [("en", "EN"), ("boot", "BOOT"), ("dm", "D-"), ("dp", "D+"), ("t3v3", "3V3"), ("tgnd", "GND")]
             .map(|(name, text)| c.part(name, TestPad(text)));

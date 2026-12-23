@@ -125,13 +125,13 @@ impl Report {
     }
 }
 
-/// The counts, then what is not met, the worst first, then the numbers to be looked up.
+/// The counts, then what is not met, the worst first, then the numbers to be looked up. `{:#}` has all claims.
 impl fmt::Display for Report {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let states = [State::Failed, State::NotChecked, State::LeansOn, State::Unproven, State::Met];
         let counts: Vec<_> = states.iter().map(|s| format!("{} {}", self.count(*s), s.text().to_lowercase())).collect();
         writeln!(f, "{} claims: {}", self.claims.len(), counts.join("; "))?;
-        for state in &states[..3] {
+        for state in &states[..if f.alternate() { 5 } else { 3 }] {
             for claim in self.claims.iter().filter(|c| c.state() == *state) {
                 writeln!(f, "  {claim}")?;
             }

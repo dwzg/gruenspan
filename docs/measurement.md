@@ -74,5 +74,7 @@ input, was taken off the list before the runs because the judge let it pass. Loo
 - ready-made blocks could not be used, because their values are fixed for a car with 12 V (one) or they bring parts nobody asked for (one);
 - the LMR16006 model stops with "singular matrix" when SHDN is open, which the box allows (one).
 
+All of that has been changed since, and a second pilot with harder tasks is next.
+
 `pilot/` has the sealed archive with the tasks, the box and the judge (`sha256sum pilot.tar` gives the number above), the correction, and the six answers.
 Whoever gets a copy of this repository in a later run must get it without that folder.

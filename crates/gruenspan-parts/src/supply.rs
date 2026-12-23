@@ -30,7 +30,7 @@ pub struct Wanted {
 /// Any circuit that makes a voltage. One can stand in for the other.
 pub trait Supply: Block<Ports = SupplyPorts> {}
 
-/// LMR16006X, 0.7 MHz.
+/// LMR16006X, 0.7 MHz: up to 0.6 A out of 4 to 60 V. For a truck as well as for a car.
 pub struct Buck(pub Wanted);
 impl Supply for Buck {}
 
@@ -117,6 +117,47 @@ impl Block for Buck {
             .why("beyond it the coil is hardly one any more; the converter itself stops only at 1.2 to 1.7 A");
 
         SupplyPorts { vin, vout, gnd, gives, input: cin3.a, output: coil.b, quiet: vec![d.out] }
+    }
+}
+
+/// A linear regulator that needs little more than it gives: behind a cell, or behind another supply.
+///
+/// `wanted.volts` has to be what the regulator gives: 3.3 V.
+pub struct LowDrop {
+    pub wanted: Wanted,
+    pub ic: Ldo,
+    /// At its output, beside the 1 uF it wants. What it needs depends on what hangs on it.
+    pub bulk: Option<Capacitor>,
+}
+impl Supply for LowDrop {}
+
+impl Block for LowDrop {
+    type Ports = SupplyPorts;
+
+    fn build(&self, c: &mut Circuit) -> SupplyPorts {
+        let (Wanted { volts: out, amps: drawn, from }, ic) = (self.wanted, self.ic);
+        let vin = c.load("vin", ic.takes, drawn + ic.draws);
+        let vout = c.source("vout", ic.gives, ic.carries);
+        let gnd = c.node("gnd");
+        let part = c.part("ic", ic);
+        let (cin, cout) =
+            (c.part("cin", Capacitor::ceramic(1e-6, 50.0)), c.part("cout", Capacitor::ceramic(1e-6, 50.0)));
+        c.join((vin, part.input, part.enable, cin.a));
+        c.join((vout, part.out, cout.a));
+        c.join((gnd, part.gnd, cin.b, cout.b));
+        c.open([part.nc]);
+        if let Some(bulk) = &self.bulk {
+            let bulk = c.part("bulk", bulk.clone());
+            c.join((vout, bulk.a));
+            c.join((gnd, bulk.b));
+        }
+        c.claim("is to give", volts(out), ic.gives);
+        c.claim("has at its input", from, (ic.gives.most() + ic.least.most() * drawn.most()).with(ic.takes.most()))
+            .why("with less it gives less than it should: its input less what it loses");
+        c.claim("turns into heat", (from - ic.gives) * drawn, ic.heat.up_to());
+        c.require(path(cin.a, part.input, 3.0), "the regulator's datasheet: 1 uF right at its input");
+        c.require(path(cout.a, part.out, 3.0), "the regulator's datasheet: 1 uF right at its output");
+        SupplyPorts { vin, vout, gnd, gives: ic.gives, input: part.input, output: part.out, quiet: vec![] }
     }
 }
 
