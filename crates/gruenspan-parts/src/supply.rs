@@ -1,0 +1,139 @@
+//! What makes one voltage out of another.
+use crate::circuits::Divider;
+use crate::parts::*;
+use gruenspan::prelude::*;
+
+const TI: &str = "TI LMR16006 datasheet (SNVSA24), 11.1 layout guidelines";
+
+pub struct SupplyPorts {
+    pub vin: Node,
+    pub vout: Node,
+    pub gnd: Node,
+    /// What it gives, by the tolerances of its parts.
+    pub gives: Volts,
+    /// Where the current comes in, and where it leaves.
+    pub input: Pin,
+    pub output: Pin,
+    /// Nets that noise from elsewhere must not reach.
+    pub quiet: Vec<Node>,
+}
+
+/// What a supply is asked for.
+#[derive(Clone, Copy, Debug)]
+pub struct Wanted {
+    pub volts: f64,
+    pub amps: Amps,
+    /// What it sees at its input.
+    pub from: Volts,
+}
+
+/// Any circuit that makes a voltage. One can stand in for the other.
+pub trait Supply: Block<Ports = SupplyPorts> {}
+
+/// LMR16006X, 0.7 MHz.
+pub struct Buck(pub Wanted);
+impl Supply for Buck {}
+
+impl Block for Buck {
+    type Ports = SupplyPorts;
+
+    fn build(&self, c: &mut Circuit) -> SupplyPorts {
+        let Wanted { volts: out, amps: drawn, from } = self.0;
+        let divider = Divider::giving(out / Lmr16006x::FEEDBACK.mid(), 100e3);
+        let gives = Lmr16006x::FEEDBACK * divider.times();
+        let taken = amps(0.0).to(out * drawn.hi / 0.8 / from.lo); // (0.8: its efficiency at the worst)
+        let vin = c.load("vin", Lmr16006x::TAKES, taken);
+        let vout = c.source("vout", gives, Lmr16006x::GIVES);
+        let (gnd, sw, cb) = (c.node("gnd"), c.node("sw"), c.node("cb"));
+
+        let ic = c.part("ic", Lmr16006x);
+        let cin = c.part("cin", Capacitor::ceramic(100e-9, 100.0));
+        let cin2 = c.part("cin2", Capacitor::ceramic(2.2e-6, 100.0).size_1206());
+        let cin3 = c.part("cin3", Capacitor::ceramic(2.2e-6, 100.0).size_1206());
+        let boot = c.part("boot", Capacitor::small());
+        let enable = c.part("enable", Resistor::new(100e3));
+        let diode = c.part("diode", SchottkyPmeg10010);
+        let coil = c.part("coil", Coil22u);
+        let cout = c.part("cout", Capacitor::ceramic(10e-6, 25.0));
+        let cout2 = c.part("cout2", Capacitor::ceramic(10e-6, 25.0));
+        let d = c.block("divider", &divider);
+
+        c.join((vin, ic.vin, cin.a, cin2.a, cin3.a, enable.a));
+        c.join((enable.b, ic.shutdown));
+        c.join((sw, ic.sw, boot.b, diode.cathode, coil.a));
+        c.join((cb, ic.cb, boot.a));
+        c.join((vout, coil.b, cout.a, cout2.a, d.top));
+        c.join((d.out, ic.fb));
+        c.join((gnd, ic.gnd, diode.anode, d.gnd, [cin.b, cin2.b, cin3.b, cout.b, cout2.b]));
+        c.lines(sw).track(0.6);
+        c.lines(cb).track(0.4);
+        c.volts(sw, volts(-1.0).to(from.hi + 0.5));
+        c.volts_between(cb, sw, volts(0.0).to(7.0).unchecked("LMR16006, CB to SW"));
+
+        c.require(path(cin.a, ic.vin, 3.0), &format!("{TI}: Cin close to VIN"));
+        let why = format!("{TI}: the loop of Cin, switch and diode is small");
+        c.require(path(cin.b, diode.anode, 5.0), &why);
+        c.require(path(diode.cathode, ic.sw, 4.0), &why);
+        c.require(path(coil.a, ic.sw, 8.0), &format!("{TI}: short switch node"));
+        let why = format!("{TI}: boot capacitor at CB and SW");
+        c.require(path(boot.b, ic.sw, 3.0), &why);
+        c.require(path(boot.a, ic.cb, 3.0), &why);
+        let why = format!("{TI}: Cout at the junction of the coil and the diode");
+        c.require(path(cout.b, diode.anode, 5.0), &why);
+        c.require(path(cout.a, coil.b, 6.0), &why);
+        let why = "a high-ohmic node beside a switch node: the divider at the FB pin";
+        c.require(path(d.low.a, ic.fb, 3.0), why);
+        c.require(path(d.high.b, ic.fb, 4.5), why);
+        c.require(path(d.low.b, ic.gnd, 10.0), "ground between divider and converter is in the output voltage");
+        c.require(path(cin3.a, cin2.a, 5.0), "bulk ceramics behind the small one");
+        c.require(path(cin2.a, ic.vin, 7.0), "bulk ceramics behind the small one");
+        c.require(near(cout2.a, cout.a, 3.0), "the second output capacitor beside the first");
+        c.require(width(sw, 0.4), "it carries the peaks of the coil's current");
+        let hot = [cin.a, cin.b, ic.vin, ic.sw, diode.cathode, diode.anode];
+        c.require(
+            clear(hot, (vin, sw, cb, gnd), 0.0),
+            &format!("{TI}: the loop that switches is no place for other nets"),
+        );
+        let all = [
+            cin.a,
+            cin.b,
+            ic.cb,
+            ic.gnd,
+            ic.fb,
+            ic.shutdown,
+            ic.vin,
+            ic.sw,
+            diode.cathode,
+            diode.anode,
+            coil.a,
+            coil.b,
+        ];
+        c.require(clear(all, gnd, 0.0).on(&["back"]), &format!("{TI}: whole ground under the converter"));
+
+        SupplyPorts { vin, vout, gnd, gives, input: cin3.a, output: coil.b, quiet: vec![d.out] }
+    }
+}
+
+/// A linear regulator for 3.3 V: far fewer parts, and what it takes away becomes heat.
+pub struct Linear(pub Wanted);
+impl Supply for Linear {}
+
+impl Block for Linear {
+    type Ports = SupplyPorts;
+
+    fn build(&self, c: &mut Circuit) -> SupplyPorts {
+        let Wanted { amps: drawn, from, .. } = self.0;
+        let gives = volts(3.3).tol(0.02);
+        let vin = c.load("vin", volts(4.5).to(40.0), drawn);
+        let vout = c.source("vout", gives, amps(0.5));
+        let gnd = c.node("gnd");
+        let ic = c.part("ic", AnyLinear33);
+        let cout = c.part("cout", Capacitor::ceramic(10e-6, 25.0));
+        c.join((vin, ic.input));
+        c.join((vout, ic.out, cout.a));
+        c.join((gnd, ic.gnd, cout.b));
+        c.claim("turns into heat", (from - gives) * drawn, watts(0.0).to(1.2).unchecked("SOT-223 on 2 cm2, a guess"))
+            .why("SOT-223 on 2 cm2 of copper, 85 degrees around it");
+        SupplyPorts { vin, vout, gnd, gives, input: ic.input, output: ic.out, quiet: vec![] }
+    }
+}

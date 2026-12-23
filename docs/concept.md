@@ -1,0 +1,66 @@
+# Concept
+
+2026-12-23. gruenspan grew out of [Leiterbahn](https://github.com/dwzg/leiterbahn), which turns a declared design into a checked board
+without KiCad. gruenspan puts a framework in front of that: circuits as types, with their electrical limits and behaviour.
+Everything is to be Rust in the end, the board part too.
+
+## Why
+
+An AI writes code well, but guesses at physics. On 300 board-level tasks with real datasheets the best model
+[passed 8 %](https://arxiv.org/abs/2603.18102). What helps is an answer that is quick and exact: with a checker that names the
+wrong pin, a small model [passed 81 %](https://arxiv.org/abs/2602.00510) of another benchmark. So everything here is made to give
+such answers, each as early as it can be given:
+
+| When | Finds |
+|---|---|
+| Compiler | a pin that is not there, units that do not fit, an interface not kept |
+| Numbers | a wrong voltage, too much heat, a part that does not stand what it sees, a loose pin |
+| Simulation | wrong behaviour |
+| Finished board | a broken layout rule |
+
+## How it is built
+
+- **A part is a type** that says its pins, its reference letter and its footprint. More are abilities it may have: `ratings()`,
+  `spice()`. One that is missing is reported, never taken for granted.
+- **A block is a type** with fields for what may differ and `build()` for what it is made of. It returns ports.
+- **An interface is a trait of your own** on top of `Block`. `Buck` and `Linear` are both a `Supply`, and one word changes one for the
+  other. There is no inheritance: a circuit is *made of* others.
+- **Behaviour is equations.** Current has no direction of call, so `spice()` writes elements and a solver works on all of them
+  together. Step by step is for firmware.
+- **Rules travel with the block.** The converter brings its datasheet's layout rules to every board it is used on.
+- **Every number knows where it is from**: decided, from a source, or unchecked. The worst one wins through any calculation, so a
+  report can say "met, by numbers nobody has checked".
+- **Names stay.** `names.json` keeps which part is R7, as a lock file does.
+- **`design.json` is open.** It is Leiterbahn's format 1. Whatever writes it can use the placer, router and checker, and whatever
+  reads it can use the framework.
+
+A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
+*not checked*, *failed*.
+
+## What is taken over from Leiterbahn
+
+| | Now | Later |
+|---|---|---|
+| Design file, requirements with reasons | in Rust, same format | |
+| Router and placer | here, without the KiCad reader | |
+| Reading footprints, checker, pours, print, Gerber, assembly files, the build around them | in Leiterbahn, by `design.json` | step 2 |
+| Work inside KiCad, skills and agents for it | stays in Leiterbahn | |
+
+## The way there
+
+1. **The framework** (here). *Tested by:* probe-wink comes out as in Leiterbahn, with the same parts and nets.
+2. **The board without Python.** First the footprints and the checker, because the checker judges everything after it; then
+   pours, Gerber, print and the build. *Go on if* both checkers say the same of good boards and of boards broken on purpose.
+3. **Numbers with sources**: each with document and page. *Go on if* probe-wink's report lists none to be looked up.
+4. **A second board** from the same blocks. *Go on if* at least half of it is used without a change. *Otherwise* the blocks are cut
+   wrongly, or the idea does not pay.
+5. **Firmware against the simulated board**, where it is Rust as well.
+6. **The measurement**: the same tasks for an AI with and without this. *Go on if* clearly more boards come out right.
+
+## Risks
+
+- **The library is the work, not the framework.** A wrong number is worse than none, because a check then vouches for it.
+- **Simple models.** A simulation that passes says the circuit does what the models say, and nothing more.
+- **Ranges know nothing of each other.** Two nets that rise together look further apart than they ever are. Where that matters
+  the block has to say so (`volts_between`). It makes false alarms, not false passes.
+- **More to write** for a single board. It pays from the second one on.

@@ -1,0 +1,11 @@
+[package]
+name = "probe-wink"
+description = "A real board in gruenspan: the module of a pop-up headlamp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+gruenspan.workspace = true
+gruenspan-parts.workspace = true

@@ -1,0 +1,11 @@
+[package]
+name = "gruenspan-route"
+description = "Placer and grid router with negotiated congestion: all nets at once, no net order"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true

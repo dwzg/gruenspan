@@ -1,0 +1,649 @@
+//! A circuit while it is being put together, and what follows from it.
+use crate::design::{Component, Design, Kind, Net, Requirement, Side, Spot};
+use crate::names::Names;
+use crate::part::{Part, Pin, PinInfo, Pins, Rating};
+use crate::quantity::{Amps, Quantity, Unit, Volts, amps, volts};
+use crate::report::{Claim, Report};
+use crate::rule::{Rule, What};
+use crate::sim::Deck;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::ops::Deref;
+use std::rc::Rc;
+
+/// A point of a circuit. Joined nodes are one net.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Node(pub(crate) u32);
+
+impl From<Pin> for Node {
+    fn from(pin: Pin) -> Node {
+        Node(pin.0)
+    }
+}
+
+/// Nodes and pins, one or many: a tuple, an array, a vector, and those within each other.
+pub trait Nodes {
+    fn each(&self, f: &mut dyn FnMut(Node));
+}
+
+impl Nodes for Node {
+    fn each(&self, f: &mut dyn FnMut(Node)) {
+        f(*self)
+    }
+}
+impl Nodes for Pin {
+    fn each(&self, f: &mut dyn FnMut(Node)) {
+        f((*self).into())
+    }
+}
+impl<T: Nodes> Nodes for [T] {
+    fn each(&self, f: &mut dyn FnMut(Node)) {
+        self.iter().for_each(|n| n.each(f))
+    }
+}
+impl<T: Nodes, const N: usize> Nodes for [T; N] {
+    fn each(&self, f: &mut dyn FnMut(Node)) {
+        self[..].each(f)
+    }
+}
+impl<T: Nodes> Nodes for Vec<T> {
+    fn each(&self, f: &mut dyn FnMut(Node)) {
+        self[..].each(f)
+    }
+}
+impl<T: Nodes> Nodes for Option<T> {
+    fn each(&self, f: &mut dyn FnMut(Node)) {
+        self.iter().for_each(|n| n.each(f))
+    }
+}
+impl<T: Nodes + ?Sized> Nodes for &T {
+    fn each(&self, f: &mut dyn FnMut(Node)) {
+        (**self).each(f)
+    }
+}
+macro_rules! tuples {
+    ($($name:ident)*) => {
+        #[allow(non_snake_case)]
+        impl<$($name: Nodes),*> Nodes for ($($name,)*) {
+            fn each(&self, f: &mut dyn FnMut(Node)) {
+                let ($($name,)*) = self;
+                $($name.each(f);)*
+            }
+        }
+    };
+}
+tuples!(A);
+tuples!(A B);
+tuples!(A B C);
+tuples!(A B C D);
+tuples!(A B C D E);
+tuples!(A B C D E F);
+tuples!(A B C D E F G);
+tuples!(A B C D E F G H);
+tuples!(A B C D E F G H I);
+tuples!(A B C D E F G H I J);
+tuples!(A B C D E F G H I J K);
+tuples!(A B C D E F G H I J K L);
+
+/// A circuit made of parts and other blocks. Its fields are what may differ from use to use.
+///
+/// A trait of your own on top of this is an interface: whatever is a `trait Supply: Block<Ports = SupplyPorts>` can
+/// stand in for any other `Supply`.
+pub trait Block {
+    /// What others may join, and what they may want to know.
+    type Ports;
+
+    fn build(&self, c: &mut Circuit) -> Self::Ports;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub(crate) struct PartId(usize);
+
+/// A part in a circuit. Its pins are its fields: `ic.vin`.
+#[derive(Debug)]
+pub struct Placed<P: Part> {
+    id: PartId,
+    pins: P::Pins,
+    part: Rc<P>,
+}
+
+impl<P: Part> Clone for Placed<P> {
+    fn clone(&self) -> Self {
+        Placed { id: self.id, pins: self.pins, part: self.part.clone() }
+    }
+}
+
+impl<P: Part> Deref for Placed<P> {
+    type Target = P::Pins;
+    fn deref(&self) -> &P::Pins {
+        &self.pins
+    }
+}
+
+impl<P: Part> Placed<P> {
+    pub fn part(&self) -> &P {
+        &self.part
+    }
+    pub(crate) fn id(&self) -> PartId {
+        self.id
+    }
+}
+
+struct NodeInfo {
+    path: String,
+    up: u32,
+    pin: Option<(PartId, &'static PinInfo)>,
+}
+
+/// What is known of a part in a circuit.
+pub struct PartInfo {
+    /// Where it is: `converter.ic`.
+    pub path: String,
+    pub prefix: String,
+    /// Can it be simulated?
+    pub modelled: bool,
+    component: Component,
+    table: &'static [PinInfo],
+    pins: Vec<Pin>,
+    pub(crate) spice: Box<dyn Fn(&mut Deck)>,
+}
+
+/// How a net is to be laid.
+#[derive(Clone, Debug, Default)]
+pub struct Lines {
+    name: Option<String>,
+    track: Option<f64>,
+    clearance: Option<f64>,
+}
+
+impl Lines {
+    pub fn name(&mut self, name: &str) -> &mut Self {
+        self.name = Some(name.into());
+        self
+    }
+    /// The usual width of its tracks, in mm.
+    pub fn track(&mut self, mm: f64) -> &mut Self {
+        self.track = Some(mm);
+        self
+    }
+    /// To the copper of other nets, in mm.
+    pub fn clearance(&mut self, mm: f64) -> &mut Self {
+        self.clearance = Some(mm);
+        self
+    }
+}
+
+/// What this board says of a part, beyond what the part says of itself.
+impl Component {
+    /// Only where something outside the board demands it: a connector, a housing. Degrees anticlockwise.
+    pub fn at(&mut self, x: f64, y: f64, turn: f64) -> &mut Self {
+        self.fixed = Some(Spot { at: [x, y], turn, side: self.side.unwrap_or_default() });
+        self
+    }
+    pub fn on(&mut self, side: Side) -> &mut Self {
+        self.side = Some(side);
+        if let Some(spot) = &mut self.fixed {
+            spot.side = side;
+        }
+        self
+    }
+    /// Its pads are there, the part is not.
+    pub fn unfitted(&mut self) -> &mut Self {
+        self.fitted = false;
+        self
+    }
+    /// Not by the machine: it is in no file for the assembler.
+    pub fn by_hand(&mut self) -> &mut Self {
+        self.by_hand = true;
+        self
+    }
+    pub fn field(&mut self, name: &str, value: &str) -> &mut Self {
+        self.fields.insert(name.into(), value.into());
+        self
+    }
+}
+
+fn larger(a: Option<f64>, b: Option<f64>) -> Option<f64> {
+    a.into_iter().chain(b).reduce(f64::max)
+}
+
+struct Stated {
+    path: String,
+    rule: Rule,
+    why: String,
+}
+
+/// A circuit while it is being put together.
+#[derive(Default)]
+pub struct Circuit {
+    scope: Vec<String>,
+    used: HashSet<String>,
+    nodes: Vec<NodeInfo>,
+    parts: Vec<PartInfo>,
+    ground: Option<Node>,
+    sources: Vec<(Node, Volts, Amps)>,
+    loads: Vec<(Node, Volts, Amps)>,
+    known: Vec<(Node, Volts)>,
+    between: Vec<(Node, Node, Volts)>,
+    machine: Option<(Side, String)>,
+    ratings: Vec<(String, Rating)>,
+    claims: Vec<Claim>,
+    rules: Vec<Stated>,
+    lines: BTreeMap<Node, Lines>,
+    open: HashSet<Pin>,
+}
+
+impl Circuit {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    // ---- putting it together
+    fn here(&self) -> String {
+        self.scope.join(".")
+    }
+
+    #[track_caller]
+    fn path(&mut self, name: &str) -> String {
+        assert!(!name.is_empty() && !name.contains(['.', ' ']), "a name has neither dots nor spaces: {name:?}");
+        let path = if self.scope.is_empty() { name.into() } else { format!("{}.{name}", self.here()) };
+        assert!(self.used.insert(path.clone()), "there are two of {path}");
+        path
+    }
+
+    fn point(&mut self, path: String, pin: Option<(PartId, &'static PinInfo)>) -> u32 {
+        let n = self.nodes.len() as u32;
+        self.nodes.push(NodeInfo { path, up: n, pin });
+        n
+    }
+
+    /// A point to join others to.
+    #[track_caller]
+    pub fn node(&mut self, name: &str) -> Node {
+        let path = self.path(name);
+        Node(self.point(path, None))
+    }
+
+    /// A node that gives `volts`, and `amps` at most.
+    #[track_caller]
+    pub fn source(&mut self, name: &str, volts: Volts, amps: Amps) -> Node {
+        let n = self.node(name);
+        self.sources.push((n, volts, amps));
+        n
+    }
+
+    /// A node that works with `volts`, and takes up to `amps`.
+    #[track_caller]
+    pub fn load(&mut self, name: &str, volts: Volts, amps: Amps) -> Node {
+        let n = self.node(name);
+        self.loads.push((n, volts, amps));
+        n
+    }
+
+    /// Add a part.
+    #[track_caller]
+    pub fn part<P: Part>(&mut self, name: &str, part: P) -> Placed<P> {
+        let (path, id) = (self.path(name), PartId(self.parts.len()));
+        let mut table = P::Pins::TABLE.iter();
+        let mut made = vec![];
+        let pins = P::Pins::make(|| {
+            let info = table.next().expect("Pins::make asks once for each pin of its table");
+            made.push(Pin(self.point(format!("{path}.{}", info.field), Some((id, info)))));
+            made[made.len() - 1]
+        });
+        self.ratings.extend(part.ratings(&pins).into_iter().map(|r| (path.clone(), r)));
+        let part = Rc::new(part);
+        let short = std::any::type_name::<P>().split('<').next().unwrap_or_default();
+        let component = Component {
+            footprint: part.footprint().into(),
+            kind: short.rsplit("::").next().unwrap_or(short).into(),
+            value: part.value(),
+            fields: part.fields().into_iter().map(|(k, v)| (k.into(), v.into())).collect(),
+            ..Component::default()
+        };
+        let (prefix, modelled) = (part.prefix().to_string(), part.spice().is_some());
+        let model = part.clone();
+        let spice = Box::new(move |deck: &mut Deck| {
+            if let Some(m) = model.spice() {
+                m.spice(&pins, deck)
+            }
+        });
+        self.parts.push(PartInfo { path, prefix, modelled, component, table: P::Pins::TABLE, pins: made, spice });
+        Placed { id, pins, part }
+    }
+
+    /// Add a block, and get what it lets others join.
+    #[track_caller]
+    pub fn block<B: Block + ?Sized>(&mut self, name: &str, block: &B) -> B::Ports {
+        self.path(name);
+        self.scope.push(name.into());
+        let ports = block.build(self);
+        self.scope.pop();
+        ports
+    }
+
+    /// Make one net of these.
+    pub fn join(&mut self, nodes: impl Nodes) {
+        let mut first = None;
+        nodes.each(&mut |n| {
+            let root = self.root(n);
+            match first {
+                None => first = Some(root),
+                Some(f) => self.nodes[root.0 as usize].up = f.0,
+            }
+        });
+    }
+
+    /// The pin is joined to nothing on purpose.
+    pub fn open(&mut self, pins: impl IntoIterator<Item = Pin>) {
+        self.open.extend(pins);
+    }
+
+    /// 0 V, for the numbers and for the simulation.
+    pub fn ground(&mut self, node: impl Into<Node>) {
+        let node = node.into();
+        if let Some(ground) = self.ground {
+            self.join((ground, node));
+        }
+        self.ground = Some(node);
+    }
+
+    /// The voltage of a net that no source gives: a gate, a divided line. Parts on it are held against it.
+    pub fn volts(&mut self, node: impl Into<Node>, volts: Volts) {
+        self.known.push((node.into(), volts));
+    }
+
+    /// The voltage from one net to another, where the two move together: a boot capacitor on a switch node.
+    pub fn volts_between(&mut self, from: impl Into<Node>, to: impl Into<Node>, volts: Volts) {
+        self.between.push((from.into(), to.into(), volts));
+    }
+
+    /// Every part that a machine fits goes on this side, and has to be there on the finished board.
+    pub fn assemble_on(&mut self, side: Side, why: &str) {
+        self.machine = Some((side, why.into()));
+    }
+
+    /// How a net is called and laid.
+    pub fn lines(&mut self, node: impl Into<Node>) -> &mut Lines {
+        self.lines.entry(node.into()).or_default()
+    }
+
+    /// What this board says of a part: where it is fixed, whether it is fitted.
+    pub fn place<P: Part>(&mut self, part: &Placed<P>) -> &mut Component {
+        &mut self.parts[part.id.0].component
+    }
+
+    /// Something the numbers have to give.
+    pub fn claim<U: Unit>(&mut self, what: &str, value: Quantity<U>, allowed: Quantity<U>) -> &mut Claim {
+        self.claims.push(Claim::new(self.here(), what, value, allowed));
+        self.claims.last_mut().expect("just added")
+    }
+
+    /// Something that must be true of the finished board, and the reason for it.
+    pub fn require(&mut self, rule: Rule, why: &str) {
+        self.rules.push(Stated { path: self.here(), rule, why: why.into() });
+    }
+
+    // ---- looking at it
+    pub(crate) fn root(&self, n: impl Into<Node>) -> Node {
+        let mut n = n.into().0;
+        while self.nodes[n as usize].up != n {
+            n = self.nodes[n as usize].up;
+        }
+        Node(n)
+    }
+
+    pub(crate) fn ground_net(&self) -> Option<Node> {
+        self.ground.map(|g| self.root(g))
+    }
+
+    pub fn parts(&self) -> impl Iterator<Item = &PartInfo> {
+        self.parts.iter()
+    }
+
+    /// Are these on one net?
+    pub fn joined(&self, a: impl Into<Node>, b: impl Into<Node>) -> bool {
+        self.root(a) == self.root(b)
+    }
+
+    /// The voltage of a net, where anybody has said it.
+    pub fn voltage(&self, node: impl Into<Node>) -> Option<Volts> {
+        let root = self.root(node);
+        if self.ground_net() == Some(root) {
+            return Some(volts(0.0));
+        }
+        let said = self.sources.iter().map(|s| (s.0, s.1)).chain(self.known.iter().copied());
+        said.filter(|(n, _)| self.root(*n) == root).map(|(_, v)| v).reduce(Volts::with)
+    }
+
+    /// Where a net is to be found, for people: the node nearest to the top.
+    fn place_of(&self, root: Node) -> &str {
+        let of = self.nodes.iter().enumerate().filter(|(i, _)| self.root(Node(*i as u32)) == root);
+        let best = of.min_by_key(|(_, n)| (n.path.matches('.').count(), n.pin.is_some(), &n.path));
+        &best.expect("a net has a node").1.path
+    }
+
+    /// What a net is called, or else what supplies it, or else where it is.
+    fn title(&self, root: Node) -> &str {
+        let named = self.lines.iter().filter(|(n, _)| self.root(**n) == root).find_map(|(_, l)| l.name.as_deref());
+        let source =
+            self.sources.iter().find(|s| self.root(s.0) == root).map(|s| self.nodes[s.0.0 as usize].path.as_str());
+        named.or(source).unwrap_or_else(|| self.place_of(root))
+    }
+
+    /// Do the numbers work out? What blocks and parts claim of themselves, whether each supply suits all that hang on
+    /// it, and whether each part stands the voltages it sees.
+    pub fn check(&self) -> Report {
+        let mut claims = self.claims.clone();
+        let mut say = |path: &str, text: String, ok| claims.push(Claim::plain(path.into(), text, ok));
+        for pin in self.parts.iter().flat_map(|p| &p.pins) {
+            let alone = (0..self.nodes.len() as u32)
+                .all(|n| n == pin.0 || self.nodes[n as usize].pin.is_none() || self.root(Node(n)) != self.root(*pin));
+            let path = &self.nodes[pin.0 as usize].path;
+            match (alone, self.open.contains(pin)) {
+                (true, false) => {
+                    say(path, "joined to nothing, and nobody says that it is on purpose".into(), Some(false))
+                }
+                (false, true) => say(path, "to be left open, but it is joined".into(), Some(false)),
+                _ => {}
+            }
+        }
+        let mut supplied: BTreeMap<Node, (Volts, Amps)> = BTreeMap::new();
+        for (node, v, a) in &self.sources {
+            let root = self.root(*node);
+            if supplied.insert(root, (*v, *a)).is_some() {
+                say(self.title(root), "two sources on one net".into(), Some(false));
+            }
+        }
+        let mut taken: BTreeMap<Node, Amps> = BTreeMap::new();
+        for (node, v, a) in &self.loads {
+            let (path, root) = (&self.nodes[node.0 as usize].path, self.root(*node));
+            let Some((given, _)) = supplied.get(&root) else {
+                claims.push(Claim::plain(path.clone(), "nothing supplies it".into(), Some(false)));
+                continue;
+            };
+            claims.push(Claim::new(path.clone(), &format!("on {}", self.title(root)), *given, *v));
+            let sum = taken.entry(root).or_insert(amps(0.0));
+            *sum = *sum + *a;
+        }
+        for (root, sum) in &taken {
+            let most = supplied[root].1;
+            claims.push(Claim::new(self.title(*root).into(), "has to give", *sum, amps(0.0).to(most.lo).like(most)));
+        }
+        for (path, r) in &self.ratings {
+            let what = format!("from {} to {}", self.field(r.from), self.field(r.to));
+            let between = self.between.iter().find_map(|(a, b, v)| match () {
+                _ if self.joined(*a, r.from) && self.joined(*b, r.to) => Some(*v),
+                _ if self.joined(*a, r.to) && self.joined(*b, r.from) => Some(volts(0.0) - *v),
+                _ => None,
+            });
+            claims.push(match (self.voltage(r.from), self.voltage(r.to)) {
+                _ if self.joined(r.from, r.to) => continue,
+                _ if between.is_some() => Claim::new(path.clone(), &what, between.unwrap_or(r.volts), r.volts),
+                (Some(a), Some(b)) => Claim::new(path.clone(), &what, a - b, r.volts),
+                (a, _) => {
+                    let missing = if a.is_none() { r.from } else { r.to };
+                    let net = self.title(self.root(missing));
+                    Claim::plain(
+                        path.clone(),
+                        format!("{what}: allowed {}, but nobody says the voltage of {net}", r.volts),
+                        None,
+                    )
+                }
+            });
+        }
+        Report { claims }
+    }
+
+    fn field(&self, pin: Pin) -> &str {
+        self.nodes[pin.0 as usize].pin.expect("pins are nodes of parts").1.field
+    }
+
+    // ---- as a design
+    /// The parts, nets and rules as a design for the board. `names` gets a reference for each new part. What only the
+    /// board knows (its edge, the limits of who makes it) is still to be filled in.
+    pub fn design(&self, name: &str, names: &mut Names) -> Result<Design, Vec<String>> {
+        names.assign(self.parts.iter().map(|p| (p.path.as_str(), p.prefix.as_str())));
+        let mut wrong = vec![];
+        let refs: Vec<&str> = self.parts.iter().map(|p| names.parts[&p.path].as_str()).collect();
+        let mut seen = HashSet::new();
+        wrong.extend(refs.iter().filter(|r| !seen.insert(**r)).map(|r| format!("{r} is the reference of two parts")));
+
+        // the nets: pads and what was said of them
+        let mut pads: BTreeMap<Node, Vec<String>> = BTreeMap::new();
+        let mut design = Design::new(name);
+        let mut sided = vec![];
+        for (part, reference) in self.parts.iter().zip(&refs) {
+            for pin in &part.pins {
+                let own = self.pads(*pin, &refs);
+                if self.open.contains(pin) {
+                    design.open.extend(own);
+                } else {
+                    pads.entry(self.root(*pin)).or_default().extend(own);
+                }
+            }
+            let kind = Kind {
+                pins: part
+                    .table
+                    .iter()
+                    .flat_map(|i| {
+                        i.pads.iter().map(|p| (p.to_string(), (i.name.to_string(), i.kind.name().to_string())))
+                    })
+                    .collect(),
+                ..Kind::default()
+            };
+            let alone = part.component.side.is_none() && part.component.fixed.is_none();
+            let machine = self.machine.as_ref().filter(|_| part.component.fitted && !part.component.by_hand && alone);
+            sided.extend(machine.map(|_| reference.to_string()));
+            let component = Component {
+                side: part.component.side.or(machine.map(|m| m.0)),
+                kind: if part.table.is_empty() { String::new() } else { part.component.kind.clone() },
+                ..part.component.clone()
+            };
+            if !part.table.is_empty() && design.kinds.get(&component.kind).is_some_and(|k| *k != kind) {
+                wrong.push(format!("two kinds of part are called {} and have different pins", component.kind));
+            }
+            if !part.table.is_empty() {
+                design.kinds.insert(component.kind.clone(), kind);
+            }
+            design.parts.insert(reference.to_string(), component);
+        }
+        let mut said: HashMap<Node, Lines> = HashMap::new();
+        for (node, lines) in &self.lines {
+            let all = said.entry(self.root(*node)).or_default();
+            if all.name.is_some() && lines.name.is_some() && all.name != lines.name {
+                wrong.push(format!(
+                    "{} has two names: {:?} and {:?}",
+                    self.place_of(self.root(*node)),
+                    all.name,
+                    lines.name
+                ));
+            }
+            all.name = lines.name.clone().or(all.name.take());
+            all.track = larger(lines.track, all.track);
+            all.clearance = larger(lines.clearance, all.clearance);
+        }
+        let mut called: BTreeMap<Node, String> = BTreeMap::new();
+        for (i, node) in self.nodes.iter().enumerate() {
+            if let Some(name) = names.nets.get(&node.path) {
+                called.insert(self.root(Node(i as u32)), name.clone());
+            }
+        }
+        for (root, pads) in pads {
+            let lines = said.get(&root).cloned().unwrap_or_default();
+            let name = lines.name.or_else(|| called.get(&root).cloned()).unwrap_or_else(|| self.place_of(root).into());
+            called.insert(root, name.clone());
+            let net = Net { pads, track: lines.track, clearance: lines.clearance, via: None };
+            if design.nets.insert(name.clone(), net).is_some() {
+                wrong.push(format!("two nets are called {name}"));
+            }
+        }
+
+        // the rules, by those names
+        for s in &self.rules {
+            match self.requirement(s, &refs, &called) {
+                Ok(r) => design.requirements.push(r),
+                Err(e) => {
+                    wrong.push(format!("a rule of {}: {e}", if s.path.is_empty() { "the board" } else { &s.path }))
+                }
+            }
+        }
+        if let Some((side, why)) = &self.machine {
+            let (kind, to) = ("side".into(), vec![side.name().into()]);
+            design.requirements.push(Requirement { kind, why: why.clone(), of: sided, to, ..Requirement::default() });
+        }
+        if wrong.is_empty() { Ok(design) } else { Err(wrong) }
+    }
+
+    fn pads(&self, pin: Pin, refs: &[&str]) -> Vec<String> {
+        let (part, info) = self.nodes[pin.0 as usize].pin.expect("pins are nodes of parts");
+        info.pads.iter().map(|p| format!("{}.{p}", refs[part.0])).collect()
+    }
+
+    fn requirement(&self, s: &Stated, refs: &[&str], called: &BTreeMap<Node, String>) -> Result<Requirement, String> {
+        let nets = |all: &[Node]| -> Result<Vec<String>, String> {
+            let name = |n: &Node| called.get(&self.root(*n)).cloned();
+            let found: Result<BTreeSet<_>, _> =
+                all.iter().map(|n| name(n).ok_or(format!("{} is on no net", self.nodes[n.0 as usize].path))).collect();
+            Ok(found?.into_iter().collect())
+        };
+        let pads = |pins: &[Pin]| pins.iter().flat_map(|p| self.pads(*p, refs)).collect::<Vec<_>>();
+        let parts = |ids: &[PartId]| ids.iter().map(|i| refs[i.0].to_string()).collect::<Vec<_>>();
+        let (kind, of, to, text) = match &s.rule.what {
+            What::Near(a, b) => ("near", pads(&[*a]), pads(&[*b]), ""),
+            What::Path(a, b) => ("path", pads(&[*a]), pads(&[*b]), ""),
+            What::Clear(p, n) => ("clear", pads(p), nets(n)?, ""),
+            What::Length(n) => ("length", nets(n)?, vec![], ""),
+            What::Width(n) => ("width", nets(n)?, vec![], ""),
+            What::Gap(a, b) => ("gap", nets(a)?, nets(b)?, ""),
+            What::Side(p, side) => ("side", parts(p), vec![side.name().into()], ""),
+            What::Edge(p) => ("edge", parts(p), vec![], ""),
+            What::Other(text) => ("other", vec![], vec![], text.as_str()),
+        };
+        let layers = if kind == "clear" { s.rule.layers.clone() } else { vec!["front".into()] };
+        Ok(Requirement {
+            kind: kind.into(),
+            why: s.why.clone(),
+            of,
+            to,
+            limit: s.rule.limit,
+            vias: s.rule.vias,
+            layers,
+            text: text.into(),
+        })
+    }
+}
+
+impl<P: Part> Placed<P> {
+    /// Its reference on the board, once the design has given it one.
+    pub fn reference<'a>(&self, c: &Circuit, names: &'a Names) -> &'a str {
+        &names.parts[&c.parts[self.id.0].path]
+    }
+}
+
+impl Pin {
+    /// Its pads on the board: "J1.5".
+    pub fn pads(self, c: &Circuit, names: &Names) -> Vec<String> {
+        let refs: Vec<&str> = c.parts.iter().map(|p| names.parts[&p.path].as_str()).collect();
+        c.pads(self, &refs)
+    }
+}

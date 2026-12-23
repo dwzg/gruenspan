@@ -1,0 +1,81 @@
+//! Electronics as code.
+//!
+//! A [`Part`] is something one can buy, a [`Block`] is a circuit made of parts and other blocks. Both are plain
+//! types. What is known about one is said once, where it is defined: its pins, what it stands, what must be true of
+//! the board around it, and how it behaves. A [`Circuit`] collects that, and from it come
+//!
+//! - [`Circuit::check`]: whether the numbers work out, before there is any layout;
+//! - [`sim::Sim`]: whether it does what it should, in ngspice;
+//! - [`Circuit::design`]: the board as it is meant to be, a [`design::Design`], for placer, router and checker.
+//!
+//! ```
+//! use gruenspan::prelude::*;
+//!
+//! pins! { pub struct TwoPins { a: Passive "" [1], b: Passive "" [2] } }
+//!
+//! #[derive(Clone)]
+//! struct Resistor(Ohms);
+//!
+//! impl Part for Resistor {
+//!     type Pins = TwoPins;
+//!     fn prefix(&self) -> &str { "R" }
+//!     fn footprint(&self) -> &str { "Resistor_SMD:R_0805_2012Metric" }
+//! }
+//!
+//! /// A share of a voltage.
+//! struct Divider { top: f64, bottom: f64 }
+//! struct DividerPorts { input: Node, output: Node, gnd: Node }
+//!
+//! impl Block for Divider {
+//!     type Ports = DividerPorts;
+//!     fn build(&self, c: &mut Circuit) -> DividerPorts {
+//!         let (input, output, gnd) = (c.node("input"), c.node("output"), c.node("gnd"));
+//!         let top = c.part("top", Resistor(ohms(self.top).tol(0.01)));
+//!         let bottom = c.part("bottom", Resistor(ohms(self.bottom).tol(0.01)));
+//!         c.join((input, top.a));
+//!         c.join((output, top.b, bottom.a));
+//!         c.join((gnd, bottom.b));
+//!         DividerPorts { input, output, gnd }
+//!     }
+//! }
+//!
+//! let mut c = Circuit::new();
+//! let d = c.block("divider", &Divider { top: 330e3, bottom: 100e3 });
+//! c.ground(d.gnd);
+//! assert_eq!(c.parts().count(), 2);
+//! ```
+//!
+//! A pin that a part does not have does not compile, and neither do units that do not fit:
+//!
+//! ```compile_fail
+//! use gruenspan::prelude::*;
+//! let _ = volts(3.3) + amps(0.1);
+//! ```
+mod circuit;
+pub mod design;
+mod names;
+mod part;
+mod quantity;
+mod report;
+pub mod rule;
+pub mod sim;
+
+pub use circuit::{Block, Circuit, Node, Nodes, PartInfo, Placed};
+pub use names::Names;
+pub use part::{Part, Pin, PinInfo, PinKind, Pins, Rating};
+pub use quantity::{
+    Amp, Amps, Basis, Farad, Farads, Henries, Henry, Number, Ohm, Ohms, Quantity, Ratio, Second, Seconds, Unit, Volt,
+    Volts, Watt, Watts, amps, farads, henries, ohms, ratio, seconds, volts, watts,
+};
+pub use report::{Claim, Report, State};
+
+/// All one needs to describe parts and circuits.
+pub mod prelude {
+    pub use crate::design::Side;
+    pub use crate::rule::{clear, edge, gap, length, near, other, path, side, width};
+    pub use crate::sim::{Deck, Spice};
+    pub use crate::{
+        Amps, Block, Circuit, Farads, Henries, Node, Ohms, Part, Pin, Placed, Quantity, Rating, Ratio, Seconds, Volts,
+        Watts, amps, farads, henries, ohms, pins, ratio, seconds, volts, watts,
+    };
+}

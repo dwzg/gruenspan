@@ -1,0 +1,140 @@
+//! Parts and their pins.
+use crate::quantity::Volts;
+use crate::sim::Spice;
+
+/// What a pin is, in the words of KiCad's symbols.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PinKind {
+    Input,
+    Output,
+    Bidirectional,
+    TriState,
+    Passive,
+    PowerIn,
+    PowerOut,
+    OpenCollector,
+    OpenEmitter,
+    Unspecified,
+    NoConnect,
+}
+
+impl PinKind {
+    pub fn name(self) -> &'static str {
+        use PinKind::*;
+        match self {
+            Input => "input",
+            Output => "output",
+            Bidirectional => "bidirectional",
+            TriState => "tri_state",
+            Passive => "passive",
+            PowerIn => "power_in",
+            PowerOut => "power_out",
+            OpenCollector => "open_collector",
+            OpenEmitter => "open_emitter",
+            Unspecified => "unspecified",
+            NoConnect => "no_connect",
+        }
+    }
+}
+
+/// One line of a part's pin table. A pin may have several pads.
+#[derive(Debug)]
+pub struct PinInfo {
+    /// Its name in the program.
+    pub field: &'static str,
+    /// Its name in the datasheet.
+    pub name: &'static str,
+    pub kind: PinKind,
+    pub pads: &'static [&'static str],
+}
+
+/// A pin of a part in a circuit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Pin(pub(crate) u32);
+
+/// The pins of a kind of part, one field each. [`pins!`](crate::pins) writes these.
+pub trait Pins: Copy + 'static {
+    const TABLE: &'static [PinInfo];
+    fn make(next: impl FnMut() -> Pin) -> Self;
+}
+
+/// A part without pins: a mark, a hole.
+impl Pins for () {
+    const TABLE: &'static [PinInfo] = &[];
+    fn make(_: impl FnMut() -> Pin) -> Self {}
+}
+
+/// The pins of a part: `field: Kind "name in the datasheet" [pads]`.
+///
+/// ```
+/// use gruenspan::prelude::*;
+/// pins! {
+///     /// A small transistor in SOT-23.
+///     pub struct NpnPins { base: Input "B" [1], emitter: Passive "E" [2], collector: Passive "C" [3] }
+/// }
+/// ```
+#[macro_export]
+macro_rules! pins {
+    ($(#[$doc:meta])* $vis:vis struct $name:ident {
+        $($field:ident : $kind:ident $label:literal [$($pad:literal),+]),+ $(,)?
+    }) => {
+        $(#[$doc])*
+        #[derive(Clone, Copy, Debug)]
+        $vis struct $name { $(pub $field: $crate::Pin),+ }
+
+        impl $crate::Pins for $name {
+            const TABLE: &'static [$crate::PinInfo] = &[$($crate::PinInfo {
+                field: stringify!($field),
+                name: $label,
+                kind: $crate::PinKind::$kind,
+                pads: &[$(stringify!($pad)),+],
+            }),+];
+            fn make(mut next: impl FnMut() -> $crate::Pin) -> Self {
+                $(let $field = next();)+
+                $name { $($field),+ }
+            }
+        }
+    };
+}
+
+/// The voltage from pin `from` to pin `to` has to stay within `volts`.
+#[derive(Clone, Copy, Debug)]
+pub struct Rating {
+    pub from: Pin,
+    pub to: Pin,
+    pub volts: Volts,
+}
+
+/// Something one can buy and solder.
+///
+/// Only its pins, the letter of its reference and its footprint are asked for. Everything else is an ability it may
+/// have, and one it does not have is reported and not taken for granted.
+pub trait Part: 'static {
+    type Pins: Pins;
+
+    /// The letter of its reference: R, C, U.
+    fn prefix(&self) -> &str;
+
+    /// library:name
+    fn footprint(&self) -> &str;
+
+    /// Printed beside its reference: 100n, 10k.
+    fn value(&self) -> String {
+        String::new()
+    }
+
+    /// Manufacturer's number, supplier's number, ...
+    fn fields(&self) -> Vec<(&str, &str)> {
+        vec![]
+    }
+
+    /// Which voltages it stands. Checked wherever the voltages of the two nets are known.
+    fn ratings(&self, _pins: &Self::Pins) -> Vec<Rating> {
+        vec![]
+    }
+
+    /// How it behaves, if anybody has said so.
+    fn spice(&self) -> Option<&dyn Spice<Self::Pins>> {
+        None
+    }
+}

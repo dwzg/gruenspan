@@ -1,0 +1,274 @@
+//! Circuits one needs again and again.
+use crate::parts::*;
+use gruenspan::prelude::*;
+
+/// A share of a voltage.
+#[derive(Clone, Copy, Debug)]
+pub struct Divider {
+    pub high: f64,
+    pub low: f64,
+}
+
+pub struct DividerPorts {
+    pub top: Node,
+    pub out: Node,
+    pub gnd: Node,
+    pub high: Placed<Resistor>,
+    pub low: Placed<Resistor>,
+}
+
+impl Divider {
+    /// The one whose upper resistor from the E24 row comes nearest: `times` is top over out.
+    pub fn giving(times: f64, low: f64) -> Self {
+        const E24: [f64; 24] = [
+            1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8,
+            7.5, 8.2, 9.1,
+        ];
+        let wanted = low * (times - 1.0);
+        let all = (0..7).flat_map(|e| E24.map(|m| m * 10f64.powi(e)));
+        let high = all.min_by(|a, b| (a - wanted).abs().total_cmp(&(b - wanted).abs())).unwrap_or(wanted);
+        Divider { high: high.round(), low }
+    }
+
+    /// What the voltage at `out` is to be multiplied by for that at `top`.
+    pub fn times(&self) -> Ratio {
+        Resistor::new(self.high).ohms / Resistor::new(self.low).ohms + 1.0
+    }
+}
+
+impl Block for Divider {
+    type Ports = DividerPorts;
+
+    fn build(&self, c: &mut Circuit) -> DividerPorts {
+        let (top, out, gnd) = (c.node("top"), c.node("out"), c.node("gnd"));
+        let high = c.part("high", Resistor::new(self.high));
+        let low = c.part("low", Resistor::new(self.low));
+        c.join((top, high.a));
+        c.join((out, high.b, low.a));
+        c.join((gnd, low.b));
+        DividerPorts { top, out, gnd, high, low }
+    }
+}
+
+/// Reverse diode, surge stopper and bulk capacitor behind the lead from a car's battery.
+pub struct CarInput {
+    pub battery: Volts,
+}
+
+pub struct CarInputPorts {
+    pub lead: Node,
+    pub rail: Node,
+    pub gnd: Node,
+    /// What the rail has: a diode less than the battery.
+    pub gives: Volts,
+    pub reverse: Placed<M7>,
+    pub surge: Placed<Smcj30a>,
+    pub bulk: Placed<Capacitor>,
+}
+
+impl Block for CarInput {
+    type Ports = CarInputPorts;
+
+    fn build(&self, c: &mut Circuit) -> CarInputPorts {
+        let gives = self.battery - M7::DROP;
+        let (lead, gnd) = (c.node("lead"), c.node("gnd"));
+        let rail = c.source("rail", gives, amps(1.0).unchecked("M7, forward current"));
+        let (reverse, surge) = (c.part("reverse", M7), c.part("surge", Smcj30a));
+        let bulk = c.part("bulk", Capacitor::electrolytic(22e-6, 63.0));
+        c.join((lead, reverse.anode));
+        c.join((rail, reverse.cathode, surge.cathode, bulk.a));
+        c.join((gnd, surge.anode, bulk.b));
+        c.volts(lead, self.battery);
+        c.claim("the surge stopper lets pass", self.battery, Smcj30a::PASSES);
+        c.claim("the bulk capacitor sees in a surge", Smcj30a::CLAMPS, bulk.part().stands);
+        let why = "the surge goes through the diode to the TVS before it reaches the rest";
+        c.require(path(surge.cathode, reverse.cathode, 12.0), why);
+        c.require(path(bulk.a, reverse.cathode, 22.0), "the bulk capacitor on the way from the lead to the converter");
+        CarInputPorts { lead, rail, gnd, gives, reverse, surge, bulk }
+    }
+}
+
+/// An NPN that switches a relay's coil, off while nobody drives it.
+pub struct CoilDriver {
+    pub supply: Volts,
+    /// The supply of whatever drives it.
+    pub logic: Volts,
+    /// What keeps the relay from being switched where its supply is too low for it, if not this circuit.
+    pub guarded_by: Option<&'static str>,
+    /// Without it the coil's current has nowhere to go, and the transistor pays.
+    pub flyback: bool,
+}
+
+pub struct CoilDriverPorts {
+    pub control: Node,
+    pub rail: Node,
+    pub gnd: Node,
+    pub collector: Node,
+    pub relay: Placed<RelayIm06>,
+}
+
+impl Block for CoilDriver {
+    type Ports = CoilDriverPorts;
+
+    fn build(&self, c: &mut Circuit) -> CoilDriverPorts {
+        let coil = self.supply / RelayIm06::COIL;
+        let (control, gnd, base) = (c.node("control"), c.node("gnd"), c.node("base"));
+        let rail =
+            c.load("rail", volts(0.0).to(RelayIm06::MOST.hi).unchecked("IM06GR, coil voltage at 85 degrees"), coil);
+        let relay = c.part("relay", RelayIm06);
+        let switch = c.part("switch", Mmbta06);
+        let series = c.part("series", Resistor::new(2.2e3));
+        let hold_off = c.part("hold_off", Resistor::new(100e3));
+        c.join((rail, relay.coil_plus));
+        c.join((relay.coil_minus, switch.collector));
+        c.join((control, series.a));
+        c.join((base, series.b, hold_off.a, switch.base));
+        c.join((gnd, switch.emitter, hold_off.b));
+        c.lines(switch.collector).track(0.4);
+
+        // (0.8: a pin that drives gives at least so much of its supply)
+        let on = volts(0.6).to(0.9).unchecked("MMBTA06, base to emitter");
+        let drive = (self.logic * 0.8 - on) / series.part().ohms - on / hold_off.part().ohms;
+        c.claim("coil current over base current", coil.most() / drive.least(), ratio(0.0).to(50.0))
+            .why("its gain is at least 100 at 25 degrees; half of that for cold and for saturation");
+        let left = self.supply - volts(0.1).to(0.3).unchecked("MMBTA06, collector to emitter while on");
+        let enough = c.claim("the coil gets", left, RelayIm06::PULLS_IN.most().with(RelayIm06::MOST));
+        if let Some(guard) = self.guarded_by {
+            enough.leans_on(guard);
+        }
+        c.require(near(hold_off.a, switch.base, 5.0), "holds the relay off in reset: no long base line");
+        if self.flyback {
+            let catch = c.part("catch", Diode4148);
+            c.join((rail, catch.cathode));
+            c.join((relay.coil_minus, catch.anode));
+            c.volts(relay.coil_minus, volts(0.0).with(self.supply + Diode4148::DROP));
+            c.require(path(catch.cathode, relay.coil_plus, 9.0), "a small loop of coil and flyback diode");
+            c.require(path(catch.anode, relay.coil_minus, 9.0), "a small loop of coil and flyback diode");
+        }
+        CoilDriverPorts { control, rail, gnd, collector: switch.collector.into(), relay }
+    }
+}
+
+/// Tells a 3.3 V pin whether a line of a car is live. Low: live.
+pub struct LineSense {
+    /// A live line.
+    pub live: Volts,
+    /// What a line may have that is not live.
+    pub dead: Volts,
+    pub logic: Volts,
+}
+
+pub struct LineSensePorts {
+    pub line: Node,
+    pub gate: Node,
+    pub out: Node,
+    pub logic: Node,
+    pub gnd: Node,
+}
+
+impl Block for LineSense {
+    type Ports = LineSensePorts;
+
+    fn build(&self, c: &mut Circuit) -> LineSensePorts {
+        let (line, gate, out) = (c.node("line"), c.node("gate"), c.node("out"));
+        let (logic, gnd) = (c.node("logic"), c.node("gnd"));
+        let divider = Divider { high: 330e3, low: 220e3 };
+        let d = c.block("divider", &divider);
+        let filter = c.part("filter", Capacitor::small());
+        let clamp = c.part("clamp", Zener12);
+        let switch = c.part("switch", Nmos2n7002);
+        let pull_up = c.part("pull_up", Resistor::new(330e3));
+        c.join((line, d.top));
+        c.join((gate, d.out, filter.a, clamp.cathode, switch.gate));
+        c.join((out, switch.drain, pull_up.b));
+        c.join((logic, pull_up.a));
+        c.join((gnd, d.gnd, filter.b, clamp.anode, switch.source));
+        c.volts(gate, volts(0.0).with(Zener12::CLAMPS));
+        c.volts(out, volts(0.0).with(self.logic));
+        let between = volts(self.dead.hi).to(self.live.lo);
+        c.claim("switches at", Nmos2n7002::THRESHOLD * divider.times(), between);
+        for pin in [filter.a, clamp.cathode, d.high.b] {
+            c.require(near(pin, switch.gate, 9.0), "a gate behind 330 k: all of it in one cell");
+        }
+        LineSensePorts { line, gate, out, logic, gnd }
+    }
+}
+
+/// A share of a supply for an ADC.
+pub struct SupplySense {
+    pub rail: Volts,
+    pub adc: Volts,
+}
+
+pub struct SupplySensePorts {
+    pub rail: Node,
+    pub out: Node,
+    pub gnd: Node,
+    pub filter: Placed<Capacitor>,
+}
+
+impl Block for SupplySense {
+    type Ports = SupplySensePorts;
+
+    fn build(&self, c: &mut Circuit) -> SupplySensePorts {
+        let (rail, out, gnd) = (c.node("rail"), c.node("out"), c.node("gnd"));
+        let divider = Divider { high: 1e6, low: 68e3 };
+        let d = c.block("divider", &divider);
+        let filter = c.part("filter", Capacitor::small());
+        c.join((rail, d.top));
+        c.join((out, d.out, filter.a));
+        c.join((gnd, d.gnd, filter.b));
+        let gives = self.rail / divider.times();
+        c.volts(out, gives);
+        c.claim("gives", gives, self.adc);
+        let why = "an ADC input behind 1 M: its divider at the filter";
+        c.require(near(d.low.a, filter.a, 5.0), why);
+        c.require(near(d.high.b, filter.a, 6.0), why);
+        SupplySensePorts { rail, out, gnd, filter }
+    }
+}
+
+const ESP: &str = "Espressif, ESP32-C3 hardware design guidelines, PCB layout";
+
+/// An ESP32-C3 module with what it needs to start, and a light.
+pub struct Controller {
+    pub supply: Volts,
+}
+
+pub struct ControllerPorts {
+    pub ic: Placed<Esp32C3>,
+    pub supply: Node,
+    pub gnd: Node,
+    pub en: Node,
+    /// Low while it starts: it waits for a program.
+    pub boot: Node,
+}
+
+impl Block for Controller {
+    type Ports = ControllerPorts;
+
+    fn build(&self, c: &mut Circuit) -> ControllerPorts {
+        let supply = c.load("supply", Esp32C3::TAKES, Esp32C3::DRAWS);
+        let (gnd, en, boot) = (c.node("gnd"), c.node("en"), c.node("boot"));
+        let ic = c.part("ic", Esp32C3);
+        let small = c.part("small", Capacitor::small());
+        let bulk = c.part("bulk", Capacitor::ceramic(10e-6, 25.0));
+        let (wait, pull_en) = (c.part("wait", Capacitor::ceramic(1e-6, 50.0)), c.part("pull_en", Resistor::new(10e3)));
+        let [strap2, strap8, strap9] = ["strap2", "strap8", "strap9"].map(|n| c.part(n, Resistor::new(10e3)));
+        let (led, led_r) = (c.part("led", RedLed), c.part("led_r", Resistor::new(1e3)));
+        c.join((supply, ic.v33, small.a, bulk.a, pull_en.a, [strap2.a, strap8.a, strap9.a]));
+        c.join((en, ic.en, pull_en.b, wait.a));
+        c.join((boot, ic.io9, strap9.b));
+        c.join((ic.io2, strap2.b));
+        c.join((ic.io8, strap8.b));
+        c.join((ic.io7, led_r.a));
+        c.join((led_r.b, led.anode));
+        c.join((gnd, ic.gnd, led.cathode, small.b, bulk.b, wait.b));
+        c.volts(en, volts(0.0).with(self.supply));
+        c.require(path(small.a, ic.v33, 4.0), &format!("{ESP}: 100 nF at the supply pin"));
+        c.require(path(bulk.a, ic.v33, 7.0), &format!("{ESP}: 10 uF at the supply pin"));
+        c.require(path(wait.a, ic.en, 6.0), &format!("{ESP}: RC at EN, away from noise"));
+        c.require(path(pull_en.b, ic.en, 10.0), &format!("{ESP}: RC at EN, away from noise"));
+        ControllerPorts { ic, supply, gnd, en, boot }
+    }
+}

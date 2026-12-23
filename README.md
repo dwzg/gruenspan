@@ -1,1 +1,75 @@
 # gruenspan
+
+Electronics as code, in Rust. Parts and circuits are types. A type says once what is known about the thing: its pins, what
+it stands, how it behaves, and what must be true of the board around it.
+
+```rust
+/// An NPN that switches a relay's coil, off while nobody drives it.
+impl Block for CoilDriver {
+    type Ports = CoilDriverPorts;
+
+    fn build(&self, c: &mut Circuit) -> CoilDriverPorts {
+        let relay = c.part("relay", RelayIm06);
+        let switch = c.part("switch", Mmbta06);
+        let catch = c.part("catch", Diode4148);
+
+        c.join((rail, relay.coil_plus, catch.cathode));             // what is joined
+        c.join((relay.coil_minus, switch.collector, catch.anode));
+
+        c.claim("the coil gets", left, RelayIm06::PULLS_IN);        // what the numbers have to give
+        c.require(path(catch.cathode, relay.coil_plus, 9.0),        // what must be true of the board
+                  "a small loop of coil and flyback diode");
+        ...
+    }
+}
+```
+
+(Shortened from [`circuits.rs`](crates/gruenspan-parts/src/circuits.rs).) From one circuit come:
+
+| | |
+|---|---|
+| **Numbers** | Does each supply suit all that hang on it? Does each part stand what it sees, tolerances included? In milliseconds, before any layout |
+| **Behaviour** | The same circuit in ngspice, as ordinary `cargo test` |
+| **The board** | Parts, nets and layout rules as `design.json`, for placer, router and checker |
+
+Some mistakes do not even compile: a pin the part does not have, amperes added to volts, a part without a footprint.
+
+## Where it stands
+
+Early. The interfaces will change.
+
+- **Works:** describing circuits, the numbers, the simulation, the design file. [`examples/probe-wink`](examples/probe-wink) is a
+  real board described this way.
+- **Not here yet:** going from the design to a finished board. The router and placer are here
+  ([`gruenspan-route`](crates/gruenspan-route)), but what surrounds them is still Python in
+  [Leiterbahn](https://github.com/dwzg/leiterbahn), which reads gruenspan's `design.json`.
+- **Not to be trusted yet:** most numbers in `gruenspan-parts` have not been held against a datasheet. They are marked in the
+  code, and a report says which claims rest on them.
+
+What comes next, and why it is built this way: [docs/concept.md](docs/concept.md).
+
+## Try it
+
+Needs a recent stable Rust, and `ngspice` for the simulations.
+
+```
+cargo run -p probe-wink      # check the numbers, write examples/probe-wink/design.json
+cargo test                   # everything, simulations included
+cargo doc --open -p gruenspan
+```
+
+To make a board from the design today, with Leiterbahn installed and the board's footprints in `parts/footprints` beside it:
+
+```
+python -m leiterbahn build design.json
+```
+
+## The crates
+
+| | |
+|---|---|
+| `gruenspan` | The framework: quantities, parts, blocks, circuits, checks, simulation, the design file |
+| `gruenspan-parts` | Parts and circuits that know of no board |
+| `gruenspan-route` | Placer and router, taken over from Leiterbahn |
+
+MIT. The probe-wink circuit is [CERN-OHL-P-2.0](https://github.com/dwzg/probe-wink).
