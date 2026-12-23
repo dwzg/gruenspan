@@ -98,6 +98,8 @@ A state is never better than what is known: *met*, *met by unchecked numbers*, *
    *Begun (2026-12-23):* [the rules and the pilot](measurement.md). All six answers of the pilot are right, with one correction to the judge: its tasks are too easy to tell anything.
    What the runs with gruenspan complained of is done: the simulation goes to the ends of the tolerances, tells currents and heat, and
    holds each part against its limits; there are MOSFETs, regulators and surge stoppers in the library; the blocks' values can be set.
+   A second pilot with whole devices and a change request gave the same: the side without gruenspan got all three right, at half the tokens. For circuits alone
+   the framework does not pay for an AI. What it is worth from the circuit to a board that works has not been measured.
 
 ## Risks
 

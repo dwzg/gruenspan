@@ -1,0 +1,233 @@
+diff a/judge/all.py b/judge/all.py
+--- a/judge/all.py
++++ b/judge/all.py
+@@ -0,0 +1,9 @@
++"""Every answer in a folder, judged."""
++import json, sys; from pathlib import Path; from concurrent.futures import ProcessPoolExecutor
++from judge import judge
++def one(f):
++    try: return f.stem, judge(f.stem.split('-')[0], json.load(open(f)))
++    except Exception as e: return f.stem, [f'JUDGE FAILS {type(e).__name__}: {str(e)[-300:]}']
++if __name__ == '__main__':
++    with ProcessPoolExecutor(int(sys.argv[2])) as pool:
++        for name, bad in pool.map(one, sorted(Path(sys.argv[1]).glob('*.json'))): print(name, 'RIGHT' if not bad else f'WRONG ({len(bad)})', *bad[:12], sep='\n   ' if bad else ' ', flush=True)
+diff a/judge/judge.py b/judge/judge.py
+--- a/judge/judge.py
++++ b/judge/judge.py
+@@ -21,6 +21,19 @@
+     def n(self, ref, pad): return self.net[f'{ref}.{pad}']
+     def pin(self, ref, name): return next(self.n(ref, k) for k, v in CARDS[self.parts[ref]['part']]['pads'].items() if v == name)
+     def of(self, *names): return [r for r, p in self.parts.items() if p['part'] in names]
++    def ohms(self, a, b):
++        """Of the resistors from one net to another, side by side and one after the other with nothing else in between."""
++        pads = {}
++        for pad, net in self.net.items():
++            if pad.split('.')[1] in CARDS[self.parts[pad.split('.')[0]]['part']]['pads'] if self.parts[pad.split('.')[0]]['part'] in CARDS else True: pads.setdefault(net, []).append(pad.split('.')[0])
++        def chain(ref, at, so_far):
++            to = next(n for n in (self.n(ref, '1'), self.n(ref, '2')) if n != at) if self.n(ref, '1') != self.n(ref, '2') else at
++            so_far += self.parts[ref]['ohms']
++            if to == b: return so_far
++            on = [r for r in pads[to] if r != ref]
++            return chain(on[0], to, so_far) if to != a and len(pads[to]) == 2 and on and self.parts[on[0]]['part'] == 'R' else None
++        found = [x for r, p in self.parts.items() if p['part'] == 'R' and a in (self.n(r, '1'), self.n(r, '2')) for x in [chain(r, a, 0)] if x]
++        return 1 / sum(1 / x for x in found) if found else 1e9
+     def between(self, a, b, kind='C'):
+         return [p for r, p in self.parts.items() if p['part'] == kind and {self.n(r, '1'), self.n(r, '2')} == {a, b}]
+ 
+@@ -67,12 +80,12 @@
+             elif k == 'coil': d.append(f"l_{r} {sense(r, n('1'))} q_{r} {c['h']}\nrl_{r} q_{r} {n('2')} {c['r']}")
+             elif k == 'lmr':
+                 vin, sw, fb, on = (b.pin(ref, x) for x in ('VIN', 'SW', 'FB', 'SHDN')); ref_v = (.747, .782)[end]
+-                d.append(f"iup_{r} 0 {on} 1u\ndup_{r} {on} up_{r} dideal\nvup_{r} up_{r} 0 4")
++                d.append(f"bup_{r} 0 {on} I=1u*max(0,min(1,4-v({on})))\ncup_{r} {on} 0 0.2n")
+                 awake = f"(v({on})>1.2 ? max(0,min(1,(v({vin})-3.9)/0.2)) : 0)"
+                 d.append(f"bss_{r} 0 ss_{r} I={awake}*0.5m*max(0,min(1,(1.05-v(ss_{r}))/0.05)) - (1-{awake})*10m*v(ss_{r})\ncss_{r} ss_{r} 0 1u")
+                 wrong = f"({ref_v}*min(1,v(ss_{r}))-v({fb}))"
+                 d.append(f"bx_{r} 0 x_{r} I={awake}*max(-1m,min(1m,1m*{wrong})) - (1-{awake})*10m*v(x_{r})\ncx_{r} x_{r} 0 20n\ndx1_{r} x_{r} one_{r} dideal\nvone_{r} one_{r} 0 1\ndx2_{r} 0 x_{r} dideal")
+-                cur = f"{awake}*max(0,min(1.2,min(v(x_{r})+20*{wrong},(0.9*v({vin})-v({sw}))/0.8)))"
++                cur = f"{awake}*max(0,min(1.2,min(v(x_{r})+200*{wrong},(0.9*v({vin})-v({sw}))/0.8)))"
+                 d.append(f"bsw_{r} 0 {sw} I={cur}\nbin_{r} {vin} 0 I={cur}*max(v({sw}),0)/max(v({vin}),1)/0.85\nrfb_{r} {fb} 0 100meg")
+             elif k == 'ldo':
+                 vin, out = b.pin(ref, 'VIN'), b.pin(ref, 'VOUT'); on = f"max(0,min(1,(v({b.pin(ref, 'EN')})-1.3)/0.1))" if 'EN' in c['pads'].values() else '1'
+@@ -214,6 +227,12 @@
+         if not coils: bad.append(f'{u}: no coil at SW')
+         if not any(b.n(x, '1') == sw and b.n(x, '2') == gnd for x in b.of('SS34', 'PMEG10010ELR')): bad.append(f'{u}: no Schottky from GND to SW')
+         if outs and sum(p['farads'] for p in b.between(outs[0], gnd) if p['type'] == 'ceramic') < 9.9e-6: bad.append(f'{u}: less than 10 uF ceramic at the output')
++        for out in outs[:1]:
++            par = lambda rs: 1 / sum(1 / x['ohms'] for x in rs) if rs else 0
++            top, low = par(b.between(out, P('FB'), 'R')), par(b.between(P('FB'), gnd, 'R'))
++            lo, hi = (v * (1 + top * t / (low or 1e9) / (2 - t)) for v, t in ((.747, .99), (.782, 1.01)))
++            for net, least, most, who in ((b.net.get('J2.1'), 4.75, 5.25, 'the sensor'), (b.esp and b.pin(b.esp, '3V3'), 3.0, 3.6, 'the controller')):
++                if out == net and top and (lo < least or hi > most): bad.append(f'{u}: {who} gets {lo:.3f} to {hi:.3f} V at the ends of the divider')
+         if not any(p['ohms'] <= 100e3 * 1.001 for p in b.between(P('FB'), gnd, 'R')): bad.append(f'{u}: nothing up to 100 k from FB to GND')
+     for u in b.of('AMS1117-3.3', 'AP2112K-3.3', 'RT9080-33'):
+         c = CARDS[b.parts[u]['part']]; P = lambda x: b.pin(u, x); caps = lambda n: sum(p['farads'] for p in b.between(n, P('GND')))
+@@ -297,7 +316,7 @@
+     for x in ('J2.2', 'J3.2', 'J4.2') + (('J5.2',) if change else ()):
+         if b.net[x] != '0': bad.append(f'{x} is not on ground')
+     A, B = J('J1', 3), J('J1', 4)
+-    rs = b.between(A, B, 'R'); own = 1 / sum(1 / x['ohms'] for x in rs) if rs else 1e9
++    own = b.ohms(A, B)
+     if not 114 <= own <= 126: bad.append(f'{own:.0f} ohm between A and B')
+     valves = [x for i, n in enumerate(names) for x in VALVE.format(i, J(plug[n], 1)).split('\n')]
+     sensor = lambda amps, out, supplied=True: [f"csen {J('J2', 1)} qs 10u", 'rsen qs 0 0.02', f"bsen {J('J2', 1)} 0 I={amps}*max(0,min(1,v({J('J2', 1)})))", f"vsen so 0 {pwl([(0, 0), (1e-3, out)])}", f"rso so {J('J2', 3)} {1000 if supplied else 1}"]
+@@ -338,14 +357,14 @@
+             for diff in (1.5, 3.3):
+                 hi, lo = (cm, cm - diff) if cm > 0 else (cm + diff, cm); a, bb = (hi, lo) if up else (lo, hi)
+                 tag = f'bus {a:.1f} and {bb:.1f} V, end {end}'
+-                r = Run(b, end, 5 + end, [f"vbat {J('J1', 1)} 0 {pwl([(0, 0), (1e-3, 24)])}", *([f"vdoor {J('J4', 1)} 0 {pwl([(0, 0), (1e-3, 32)])}"] if diff > 2 else []), *bus([(0, 0), (1e-3, a)], [(0, 0), (1e-3, bb)]), far, *valves, *sensor(.1, 2)], .12, 2e-5, .04, off)
++                r = Run(b, end, 5 + end, [f"vbat {J('J1', 1)} 0 {pwl([(0, 0), (1e-3, 24)])}", *([f"vdoor {J('J4', 1)} 0 {pwl([(0, 0), (1e-3, 32)])}"] if diff > 2 else []), *bus([(0, 0), (.03, 0), (.031, a)], [(0, 0), (.03, 0), (.031, bb)]), far, *valves, *sensor(.1, 2)], .12, 2e-5, .04, off)
+                 supplies(r, .06, .12, tag); level(r, (S['rx'][0], 'high'), .11, up, bad, tag, 'rx'); bad += [f'{tag}: {x}' for x in stands(r, (.09, .12))]
+                 level(r, S['door'], .11, diff > 2, bad, tag, 'door')
+         # the wrong way round, dead, and what lies on the lines meanwhile
+         for vb, door, so, a in ((-32, 0, 0, 0), (-32, 32, 32, 0), (-32, -32, 0, 0), (None, 32, 32, 0), (None, -32, 0, 0), (24, -32, 32, 0), (32, 32, 32, 12)):
+             tag = f'{"open" if vb is None else vb} V, door {door} V, sensor line {so} V, bus {a} V, end {end}'
+             src = [] if vb is None else [f"vbat {J('J1', 1)} 0 {pwl([(0, 0), (1e-3, vb)])}"]
+-            r = Run(b, end, 9 + end, src + [f"vdoor {J('J4', 1)} 0 {pwl([(0, 0), (1e-3, door)])}", *(bus([(0, 0), (1e-3, a)], [(0, 0), (1e-3, a)]) if a else []), far, *valves, *sensor(.1, so, False)], .12, 2e-5, .04, off if (vb or 0) > 0 else {})
++            r = Run(b, end, 9 + end, src + [f"vdoor {J('J4', 1)} 0 {pwl([(0, 0), (1e-3, door)])}", *(bus([(0, 0), (.03, 0), (.031, a)], [(0, 0), (.03, 0), (.031, a)]) if a else []), far, *valves, *sensor(.1, so, False)], .12, 2e-5, .04, off if (vb or 0) > 0 else {})
+             bad += [f'{tag}: {x}' for x in stands(r, (.09, .12))]
+             for i, n in enumerate(names):
+                 if r.span(valve_i(r, i), .05, .12)[1] > (.01 if vb == -32 else 1e-3): bad.append(f'{tag}: {n} gets {r.span(valve_i(r, i), .05, .12)[1] * 1e3:.1f} mA')
+@@ -458,12 +477,16 @@
+         if i > 1e-3: bad.append(f'{tag}: {i * 1e3:.2f} mA flow')
+     return bad
+ 
++E96 = [round(10 ** (i / 96), 2) for i in range(96)]
++def row(answer):
++    return [f'{r}: {p["ohms"]:g} ohm is not in the E96 row' for r, p in answer['parts'].items() if p['part'] == 'R' and all(abs(p['ohms'] / 10 ** np.floor(np.log10(p['ohms']) + 1e-9) - e) > 1e-6 for e in E96)]
++
+ def judge(task, answer):
+     bad = problems(answer)
+     if bad: return [f'unreadable: {x}' for x in bad]
+     missing = [x for x in {'trailer': 'J1 J2 J3 J4', 'change': 'J1 J2 J3 J4 J5', 'lock': 'J1 J2 J3 J4 J5'}[task].split() if x not in answer['parts']]
+     if missing: return [f'no plug {x}' for x in missing]
+-    return {'trailer': trailer, 'change': lambda b: trailer(b, True), 'lock': lock}[task](Board(answer))
++    return row(answer) + {'trailer': trailer, 'change': lambda b: trailer(b, True), 'lock': lock}[task](Board(answer))
+ 
+ if __name__ == '__main__':
+     bad = judge(sys.argv[1], json.load(open(sys.argv[2])))
+diff a/judge/refs.py b/judge/refs.py
+--- a/judge/refs.py
++++ b/judge/refs.py
+@@ -11,7 +11,7 @@
+ trailer = ans({**mcu, **{f'J{i}': P(f'J{i}') for i in (1, 2, 3, 4)}, 'D1': P('M7'), 'D2': P('SMCJ36A'), 'C10': C(2.2e-5, 100, 'electrolytic'), 'C11': C(2.2e-6, 100),
+     'U2': P('LMR16006X'), 'C12': C(1e-7), 'D3': P('PMEG10010ELR'), 'L1': P('SWPA5040S220MT'), 'C13': C(1e-5, 25), 'C14': C(1e-5, 25), 'R10': R(562e2), 'R11': R(102e2),
+     'U3': P('AMS1117-3.3'), 'C15': C(1e-5, 25), 'C16': C(2.2e-5, 16),
+-    'U4': P('SP3485'), 'C17': C(1e-7), 'R12': R(1e4), 'R13': R(120, '2512'), 'R14': R(332, '2512'), 'R15': R(332, '2512'), 'D4': P('SMCJ12CA'), 'D5': P('SMCJ12CA'),
++    'U4': P('SP3485'), 'C17': C(1e-7), 'R12': R(1e4), 'R13': R(121, '2512'), 'R14': R(332, '2512'), 'R15': R(332, '2512'), 'D4': P('SMCJ12CA'), 'D5': P('SMCJ12CA'),
+     'Q1': P('DMP6023LE'), 'D6': P('BZT52C12S'), 'R16': R(47.5e3), 'R17': R(1e4), 'Q2': P('2N7002'), 'R18': R(1e4), 'D7': P('M7'),
+     'R19': R(49.9e3), 'R20': R(49.9e3), 'C18': C(1e-8), 'R21': R(1e6), 'R22': R(68.1e3), 'C19': C(1e-7), 'R23': R(825e3), 'R24': R(182e3), 'Q3': P('2N7002'), 'R25': R(1e5), 'C20': C(1e-8)},
+    {'BAT': 'J1.1 D1.2', 'VIN': 'D1.1 D2.1 C10.1 C11.1 U2.5 Q1.3 D6.1 R16.1 R21.1', 'SW': 'U2.6 D3.1 L1.1 C12.2', 'CB': 'U2.1 C12.1', 'FB': 'U2.3 R10.2 R11.1',
+@@ -80,7 +80,7 @@
+         a = copy.deepcopy(RIGHT[task]); f(a); yield name, word, a
+ # the same task solved in another way: a converter for each supply, NPN at the door, a TVS in front that passes both ways
+ other = copy.deepcopy(trailer)
+-all_(drop('U3', 'C15', 'C16'), part('D2', part='SMCJ36CA'), move('D2.1', 'BAT'), add('C21', C(2.2e-6, 100), 'VIN', 'GND'), add('U5', P('LMR16006X'), 'CB2', 'GND', 'FB2', 'OPEN', 'VIN', 'SW2'), move('U5.4', 'X'), add('C22', C(1e-7), 'CB2', 'SW2'), add('D11', P('PMEG10010ELR'), 'SW2', 'GND'),
++all_(drop('U3', 'C15', 'C16'), part('D2', part='SMCJ36CA'), move('D2.1', 'BAT'), add('C21', C(2.2e-6, 100), 'VIN', 'GND'), add('U5', P('LMR16006X'), 'CB2', 'GND', 'FB2', 'OPEN', 'VIN', 'SW2'), move('U5.4', 'VIN'), drop('R13'), add('R34', R(60.4, '2512'), 'A', 'T'), add('R35', R(60.4, '2512'), 'T', 'B'), add('C22', C(1e-7), 'CB2', 'SW2'), add('D11', P('PMEG10010ELR'), 'SW2', 'GND'),
+      add('L2', P('SWPA5040S220MT'), 'SW2', '3V3'), add('C23', C(2.2e-5, 25), '3V3', 'GND'), add('R31', R(332e3), '3V3', 'FB2'), add('R32', R(1e5), 'FB2', 'GND'),
+      part('Q3', part='MMBTA06'), part('R23', ohms=2e5), part('R24', ohms=2e4), add('D12', P('1N4148W'), 'DG', 'GND'), part('Q2', part='MMBTA06'), part('R18', ohms=1e5), move('U1.3', 'VP'), add('R33', R(1e3), 'VP', 'VALVE'),
+      part('R14', ohms=402), part('R15', ohms=402))(other)
+diff a/judge/selftest.log b/judge/selftest.log
+--- a/judge/selftest.log
++++ b/judge/selftest.log
+@@ -1,59 +1,45 @@
+-ok   trailer | right | 72 s | 0 
+-ok   trailer | right | 84 s | 0 
+-ok   change | right | 85 s | 0 
+-ok   lock | right | 64 s | 0 
+-ok   trailer | no bias on the bus | 57 s | 8 18 V, end 0, nobody talks: rx reads 1.61 V
+-ok   trailer | bias too weak | 60 s | 8 18 V, end 0, nobody talks: rx reads 2.37 V
+-ok   trailer | bias too strong | 60 s | 24 18 V, end 0: talks low with -1.35 V
+-ok   trailer | bias resistors too small a size | 61 s | 14 bus 12.0 and 10.5 V, end 0: R15 W: 0.328 for good, stands 0.125
+-ok   trailer | no resistor at DE | 63 s | 2 18 V, end 1: the bus is not left alone at the start
+-ok   trailer | no TVS on the bus | 60 s | 12 40 V at bus line A, supply 18, end 0: U4 A: 5.93e-30 to 27.6, stands -15 to 15
+-ok   trailer | TVS on the bus for 18 V | 64 s | 8 40 V at bus line B, supply 18, end 0: U4 B: 2.52e-30 to 20.1, stands -15 to 15
+-ok   trailer | one-way TVS on the bus | 60 s | 18 bus -5.5 and -7.0 V, end 0: D4 W: 6.08 for good, stands 1
+-ok   trailer | no termination | 61 s | 1 1000000000 ohm between A and B
++ok   trailer | right | 54 s | 0 
++ok   trailer | right | 65 s | 0 
++ok   change | right | 67 s | 0 
++ok   trailer | no bias on the bus | 53 s | 8 18 V, end 0, nobody talks: rx reads 1.61 V
++ok   trailer | bias too weak | 56 s | 8 18 V, end 0, nobody talks: rx reads 2.38 V
++ok   trailer | bias too strong | 57 s | 24 18 V, end 0: talks low with -1.35 V
++ok   trailer | bias resistors too small a size | 54 s | 14 bus 12.0 and 10.5 V, end 0: R15 W: 0.328 for good, stands 0.125
++ok   trailer | no resistor at DE | 58 s | 2 18 V, end 1: the bus is not left alone at the start
++ok   trailer | no TVS on the bus | 58 s | 12 40 V at bus line A, supply 18, end 0: U4 A: 5.93e-30 to 27.6, stands -15 to 15
++ok   trailer | TVS on the bus for 18 V | 58 s | 8 40 V at bus line B, supply 18, end 0: U4 B: 2.52e-30 to 20.1, stands -15 to 15
++ok   trailer | one-way TVS on the bus | 58 s | 18 bus -5.5 and -7.0 V, end 0: D4 W: 6.08 for good, stands 1
++ok   trailer | no termination | 58 s | 1 1000000000 ohm between A and B
+ ok   trailer | A and B swapped | 57 s | 24 18 V, end 0: talks high with -1.82 V
+ ok   trailer | AP2112K from 5 V | 62 s | 12 18 V, end 0: U3 W: 0.631 for good, stands 0.43
+-ok   trailer | no TVS | 60 s | 16 surge on 18 V, valve 0, end 0: U2 VIN: 9.59e-12 to 99.2, stands -0.6 to 65
+-ok   trailer | no reverse diode | 57 s | 68 -32 V, door 0 V, sensor line 0 V, bus 0 V, end 0: D2 W: 23.6 for good, stands 1
+-ok   trailer | no zener at the P-FET | 67 s | 7 32 V, end 0: Q1 Vgs: -26.1 to 0.0138, stands -20 to 20
+-ok   trailer | no flyback diode | 56 s | 5 18 V, end 0: Q1 Vds: -0.711 to 415, stands -2 to 60
++ok   trailer | no TVS | 58 s | 16 surge on 18 V, valve 0, end 0: U2 VIN: 9.59e-12 to 99.2, stands -0.6 to 65
++ok   trailer | no reverse diode | 59 s | 68 -32 V, door 0 V, sensor line 0 V, bus 0 V, end 0: D2 W: 23.6 for good, stands 1
++ok   trailer | no zener at the P-FET | 64 s | 7 32 V, end 0: Q1 Vgs: -26.1 to 0.0138, stands -20 to 20
++ok   trailer | no flyback diode | 56 s | 5 18 V, end 0: Q1 Vds: -0.737 to 413, stands -2 to 60
+ ok   trailer | AO3401A for the valve | 57 s | 22 32 V, end 0: Q1 Vds: -0.113 to 32.2, stands -2 to 30
+-ok   trailer | no pull-down at the valve | 59 s | 2 18 V, end 1: valve gets 426.44 mA before it is on
+-ok   trailer | sensor line straight in | 59 s | 18 -32 V, door 32 V, sensor line 32 V, bus 0 V, end 0: U1 IO1 A into its diode: 4.37e-18 to 0.00613, stands -1 to 0.001
+-ok   trailer | door divider too high | 65 s | 2 18 V, end 0: door reads 0.00 V
+-ok   trailer | door straight at 0805 divider | 52 s | 24 bus 12.0 and 8.7 V, end 0: U1 IO3 A into its diode: 1.82e-16 to 0.00123, stands -1 to 0.001
+-ok   trailer | 5 V a little low | 61 s | 1 32 V, end 0: the sensor gets 4.715 to 4.902 V
++ok   trailer | no pull-down at the valve | 58 s | 2 18 V, end 1: valve gets 426.44 mA before it is on
++ok   trailer | sensor line straight in | 53 s | 19 -32 V, door 32 V, sensor line 32 V, bus 0 V, end 0: U1 IO1 A into its diode: 4.37e-18 to 0.00613, stands -1 to 0.001
++ok   trailer | door divider too high | 54 s | 3 18 V, end 0: door reads 0.00 V
++ok   trailer | door straight at 0805 divider | 52 s | 25 bus 12.0 and 8.7 V, end 0: U1 IO3 A into its diode: 1.82e-16 to 0.00125, stands -1 to 0.001
++ok   trailer | 5 V a little low | 53 s | 1 U2: the sensor gets 4.688 to 5.076 V at the ends of the divider
+ ok   trailer | pressure on IO5 | 0 s | 1 signal pressure: IO5 will not do
+-ok   trailer | 50 V capacitor | 55 s | 8 surge on 18 V, valve 0, end 0: C11 V: 9.59e-12 to 52.5, stands -50 to 50
+-ok   trailer | SS34 at the converter | 59 s | 8 surge on 18 V, valve 0, end 0: D3 V while U2 switches: 9.59e-12 to 52.5, stands -0.6 to 40
+-ok   change | M7 kept | 74 s | 5 32 V, end 0: D1 A: 1.62 for good, stands 1
+-ok   change | PMEG10010 at the input | 70 s | 4 32 V, end 0: D1 A: 1.63 for good, stands 1
+-ok   change | SS34 at the input | 70 s | 2 surge on 9 V, valve 0, end 1: D1 V: -2.48 to 43.2, stands -1000 to 40
+-ok   change | no zener at the input | 90 s | 42 32 V, end 0: Q6 Vgs: -32 to 0.0499, stands -20 to 20
+-ok   change | door as before | 73 s | 2 9 V, end 1: door reads 3.36 V
+-ok   change | gate by a divider for 24 V | 69 s | 1 9 V, end 1: valve gets -0.00 V
+-ok   change | one transistor for both valves | 70 s | 12 only valve, end 0: valve2 gets 598.9 mA as well
+-ok   change | no flyback at the second | 73 s | 5 9 V, end 0: Q4 Vds: -0.705 to 293, stands -2 to 60
+-ok   lock | no diode beside the P-FET | 50 s | 4 3.7 V, USB 4.75 V, end 0: the controller gets 2.813 to 3.199 V
+-ok   lock | cell and USB by diodes only | 47 s | 4 3.7 V, end 0: the controller gets 2.736 to 3.199 V
+-ok   lock | no power path | 47 s | 8 3.7 V, USB 4.75 V, end 0: -30 mA into the cell
+-ok   lock | AP2112K | 46 s | 8 3.7 V, end 0: 64.3 uA asleep
+-ok   lock | SS34 from USB | 49 s | 12 3.7 V, end 1: 347.2 uA asleep
+-ok   lock | pull-ups at 3V3 | 51 s | 8 3.7 V, end 0: 2132.3 uA asleep
+-ok   lock | pull-ups 10 k | 49 s | 8 3.7 V, end 0: sda rises in 848 ns
+-ok   lock | pull-ups 680 ohm | 50 s | 4 3.7 V, end 0: sda pulled low takes 4.48 mA
+-ok   lock | button at IO9 | 51 s | 9 signal button: on a pin that has to be high at the start
+-ok   lock | no flyback diode | 50 s | 40 3.7 V, end 0: Q3 Vds: -0.759 to 2.27e+03, stands -2 to 30
+-ok   lock | 2N7002 for the motor | 49 s | 16 3.7 V, end 0: Q3 A: 0.2 for good, stands 0.115
+-ok   lock | no pull-down at the motor | 52 s | 10 3.7 V, end 1: the motor gets 879.57 mA before it is on
+-ok   lock | sensor straight from a pin | 49 s | 12 3.7 V, end 0: the sensor gets 2.502 to 2.539 V
+-ok   lock | charges with 0.25 A | 52 s | 4 3.7 V, USB 4.75 V, end 0: 224 mA into the cell
+-ok   lock | charge too low | 46 s | 4 3.7 V, USB 4.75 V, end 0: 45 mA into the cell
+-ok   lock | no reverse protection | 49 s | 20 -4.2 V, end 0: Q3 W: 2.34 for good, stands 0.9
+-ok   lock | sensor switched hard | 52 s | 10 3.7 V, end 0: the controller gets 2.078 to 3.200 V
+-ok   lock | motor at the 3.3 V side | 51 s | 8 3.7 V, USB 4.75 V, end 0: 1.161 A out of USB
+-ok   lock | motor in front of the protection | 53 s | 8 -4.2 V, end 0: Q3 A: 16.5 for good, stands 4.7
+-ok   lock | pull-up of 1 M at the sensor switch | 50 s | 8 3.7 V, end 0: the sensor gets 3.20 V while it sleeps
+-ok   lock | cell divider in the kohms | 52 s | 8 3.7 V, end 0: 45.4 uA asleep
+-ok   lock | USB signal over 1 to 1 | 51 s | 8 3.7 V, USB 4.75 V, end 0: usb reads 2.09 V
+-ok   lock | no charge resistor | 52 s | 5 U3: 0 ohm at PROG
++ok   trailer | 50 V capacitor | 57 s | 8 surge on 18 V, valve 0, end 0: C11 V: 9.59e-12 to 52.5, stands -50 to 50
++ok   trailer | SS34 at the converter | 57 s | 8 surge on 18 V, valve 0, end 0: D3 V while U2 switches: 9.59e-12 to 52.5, stands -0.6 to 40
++ok   change | M7 kept | 68 s | 4 32 V, end 0: D1 A: 1.62 for good, stands 1
++ok   change | PMEG10010 at the input | 71 s | 4 32 V, end 0: D1 A: 1.63 for good, stands 1
++ok   change | SS34 at the input | 71 s | 2 surge on 9 V, valve 0, end 1: D1 V: -2.48 to 43, stands -1000 to 40
++ok   change | no zener at the input | 84 s | 42 32 V, end 0: Q6 Vgs: -32 to 0.0499, stands -20 to 20
++ok   change | door as before | 66 s | 2 9 V, end 1: door reads 3.36 V
++ok   change | gate by a divider for 24 V | 69 s | 2 9 V, end 1: valve gets -0.00 V
++ok   change | one transistor for both valves | 63 s | 12 only valve, end 0: valve2 gets 598.9 mA as well
++ok   change | no flyback at the second | 61 s | 5 9 V, end 0: Q4 Vds: -0.695 to 315, stands -2 to 60
++change-with RIGHT
++change-without RIGHT
++lock-with RIGHT
++lock-without RIGHT
++trailer-with
++   WRONG (3)
++   R14: 4700 ohm is not in the E96 row
++   R29: 47000 ohm is not in the E96 row
++   R30: 22000 ohm is not in the E96 row
++trailer-without RIGHT

@@ -103,3 +103,50 @@ On the way it showed two mistakes in the tasks themselves, which were put right 
 Where the box leaves something open, it is read in favour of the answer.
 
 SHA-256 of the archive with the tasks, the box, the judge and what each run is told: `ced4f9885bd4882f7a3c6ba486f37d7c1a4144a303f672d7d03c4be1e61e26a8`.
+
+## What the second pilot gave (2026-12-23)
+
+| | Without | With gruenspan |
+|---|---|---|
+| trailer | right, after a correction to the judge | does all it has to, but has three resistors that are not in the box: by its letter **wrong** |
+| lock | right | right |
+| change to the trailer | right | right, after a correction to the judge |
+| tokens for all three | 357 000 | 683 000 |
+| of them written by the AI | 100 000 | 175 000 |
+| time, each run | 5 to 9 minutes | 16 to 36 minutes |
+
+**No gain from gruenspan again, at twice the tokens and three to four times the time.** The tasks were much harder than those of the first pilot, whole devices with up to 76 parts and a change by somebody who did not
+know the design, and the side without got all of them right, with a hundred lines of Python and a few simulations of its own each time. The time flatters the side without a little: the runs shared one computer with each
+other and with the judge. The tokens do not depend on that.
+
+Six runs prove nothing about a rate. But in both pilots together the side without was right six times out of six, and the measurement proper would have to find gruenspan 25 points better. Where nothing is wrong there are no points to win.
+**So for this AI, and for circuits of this size with the data on a few pages, gruenspan does not pay as a way to right circuits.** What it is worth for the rest of the way is not measured here: the board, the files to order it by,
+firmware on the simulated board, a circuit that is still held to its rules a year later.
+
+**The three resistors** are 4.7, 22 and 47 kohm; the box has the E96 row, so 4.75, 22.1 and 47.5. The circuit works either way. It counts as wrong because the box said so, and the side with cannot blame its tool alone: nothing in
+gruenspan notices, but `check_answer.py` does not either. The run that made the change found it and put it right.
+
+**Corrections to the judge**, all of them after an answer had been seen, and used for all six answers alike. By the sealed judge *trailer* is wrong on both sides, and so is the *change* with gruenspan.
+
+1. In favour of *trailer, without*: the sealed judge's converter let its output dip by 0.09 V when the load rose, which the box says nothing about. It reacts ten times faster now.
+2. In favour of *trailer, with* and *change, with*: its converter took the input SHDN for shorted at 4 V when it is tied to the supply, which the box allows; and it did not see that two resistors one after the other are a termination as well.
+3. Against whoever does it: the output of a converter is now also worked out for the worst case of its divider, and every resistor has to be in the E96 row. The first came up because the dip had been what gave away the broken copy *5 V a little low*.
+   The second was found by the run that made the change, not by the judge.
+
+4. The bus gets its -7 to 12 V only once the board runs, as the task says ("while the board is supplied"); before, both came up together. No answer comes out differently by it.
+
+That the judge's own right answers never tied SHDN to the supply shows how much a judge depends on who writes it. Its own reference had a resistor that is not in the box, too.
+
+**The runs.** By the commands they gave, none of the six looked outside its folder or used the internet.
+
+**What was in the way**, by the reports of the three runs with gruenspan:
+
+- ngspice gives up at sharp edges behind diodes, or shows spikes that are not there (three of three), and then one bad corner throws all of them away (one);
+- the controller's model always draws 70 mA and has no protection diodes at its pins, so it is of no use for sleep or for what is pushed back into its supply (two);
+- a peak limit knows no duration: the M7 stands 60 A for 1 ms, and 30 A was held against it (one);
+- the converter's model has no limit when its input gets near its output (one), and `Buck` cannot be told its divider (one);
+- nothing says that a resistor's value cannot be bought, and the stock is E24 while the box is E96 (two).
+
+**What helped**, by the same reports: claims with tolerances and `stands` at the ends of all tolerances (three of three), pins that nobody connected (two), a block written once and used twice, and the tests of whoever was there before (the change).
+
+`pilot2/` has the sealed archive (`sha256sum pilot2.tar` gives the number above), the corrections and the six answers. It has to be left out of any copy for a later run as well.
