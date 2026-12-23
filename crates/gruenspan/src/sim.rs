@@ -132,6 +132,14 @@ impl<'a> Sim<'a> {
         self.add('R', node.into(), &format!("{:e}", ohms.mid()))
     }
 
+    /// A resistor from one net to another: the far end of a bus.
+    pub fn across(mut self, a: impl Into<Node>, b: impl Into<Node>, ohms: Ohms) -> Self {
+        self.count += 1;
+        let (a, b) = (name_of(self.circuit, a.into()), name_of(self.circuit, b.into()));
+        let _ = writeln!(self.text, "Rbench{} {a} {b} {:e}", self.count, ohms.mid());
+        self
+    }
+
     /// Go on without a part of which nobody has said how it behaves: `converter.ic`.
     pub fn without(mut self, path: &str) -> Self {
         self.without.push(path.into());

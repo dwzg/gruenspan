@@ -31,8 +31,8 @@ such answers, each as early as it can be given:
 - **Every number knows where it is from**: decided, from a source, or unchecked. The worst one wins through any calculation, so a
   report can say "met, by numbers nobody has checked".
 - **Names stay.** `names.json` keeps which part is R7, as a lock file does.
-- **`design.json` is open.** It is Leiterbahn's format 1. Whatever writes it can use the placer, router and checker, and whatever
-  reads it can use the framework.
+- **`design.json` is open.** It is Leiterbahn's format 1, with one more kind of rule (`past`). Whatever writes it can use the placer,
+  router and checker, and whatever reads it can use the framework.
 
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
@@ -70,6 +70,17 @@ A state is never better than what is known: *met*, *met by unchecked numbers*, *
    that a claim failed. What is still open: [datasheets.md](datasheets.md).
 4. **A second board** from the same blocks. *Go on if* at least half of it is used without a change. *Otherwise* the blocks are cut
    wrongly, or the idea does not pay.
+   *Done (2026-12-23):* [`can-node`](../examples/can-node), a CAN node for a car. 34 of its 41 fitted parts (83 %) come from five blocks of probe-wink
+   without a changed line; the plug and the block `CanBus` are new. It was built from nothing with every requirement met. The number flatters:
+   the board was chosen by who knew the blocks, and it is for the same car battery with the same controller. What did not fit:
+   - `CarInput` and the first `CanBus` limited the length to the surge protector, and nothing said that the surge has to meet it first. The first
+     layout had a bus line and the supply with the protector on a stub, and passed. probe-wink met it by luck. Now there is a rule for it (`past`);
+     can-node asks it of `CarInput`, which should do so itself.
+   - Rules between blocks are written again for each board: the converter's way to the controller, USB pads, the ADC's filter.
+     The settings for the board's maker are copied too.
+   - `Controller` has its LED on IO7 whether the board wants one or not.
+   - The simulation could not put a load between two nets.
+   - The machine finds places and ways, but the guard of the bus was put in place by hand.
 5. **Firmware against the simulated board**, where it is Rust as well.
 6. **The measurement**: the same tasks for an AI with and without this. *Go on if* clearly more boards come out right.
 

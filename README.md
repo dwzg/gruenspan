@@ -56,6 +56,7 @@ Needs a recent stable Rust, and `ngspice` for the simulations.
 
 ```
 cargo run -p probe-wink      # check the numbers, write examples/probe-wink/design.json
+cargo run -p can-node        # a second board from the same blocks
 cargo test                   # everything, simulations included
 cargo doc --open -p gruenspan
 ```

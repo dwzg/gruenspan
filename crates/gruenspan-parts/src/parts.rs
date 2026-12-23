@@ -37,6 +37,15 @@ macro_rules! sheet {
     (N7002, $at:literal) => {
         concat!("JSCJ 2N7002, J, September 2016, ", $at)
     };
+    (HVD233, $at:literal) => {
+        concat!("TI SN65HVD233, SLLS557H, November 2018, ", $at)
+    };
+    (NUP2105, $at:literal) => {
+        concat!("onsemi NUP2105L/D, Rev. 13, ", $at)
+    };
+    (R0805, $at:literal) => {
+        concat!("UNI-ROYAL thick film chip resistors, ", $at)
+    };
     (SWPA, $at:literal) => {
         concat!("Sunlord SWPA series, 1 April 2019, ", $at)
     };
@@ -105,6 +114,9 @@ pub struct Resistor {
 }
 
 impl Resistor {
+    /// What it may turn into heat, up to 70 degrees.
+    pub const HEAT: Watts = watts(0.125).source(sheet!(R0805, "page 4"));
+
     pub fn new(value: f64) -> Self {
         Resistor { ohms: ohms(value).tol(0.01) }
     }
@@ -118,6 +130,7 @@ impl Resistor {
         ("1M", "C17514", "0805W8F1004T5E"),
         ("68k", "C17801", "0805W8F6802T5E"),
         ("220k", "C17556", "0805W8F2203T5E"),
+        ("120", "C17437", "0805W8F1200T5E"),
     ];
 }
 
@@ -528,6 +541,84 @@ impl Spice<Esp32C3Pins> for Esp32C3 {
     }
 }
 
+pins! {
+    pub struct Sn65hvd233Pins {
+        d: Input "D" [1], gnd: PowerIn "GND" [2], vcc: PowerIn "VCC" [3], r: Output "R" [4], loopback: Input "LBK" [5],
+        canl: Bidirectional "CANL" [6], canh: Bidirectional "CANH" [7], slope: Input "RS" [8],
+    }
+}
+
+/// TI's CAN transceiver for 3.3 V and 1 Mbit/s, which stands a car's battery on its bus.
+pub struct Sn65hvd233;
+
+impl Sn65hvd233 {
+    pub const TAKES: Volts = volts(3.0).to(3.6).source(sheet!(HVD233, "page 6, 8.3"));
+    /// 6 mA for itself and 50 mA into the bus.
+    pub const DRAWS: Amps = amps(0.056).source(sheet!(HVD233, "page 6, 8.3, and page 7, 8.6"));
+    /// On each line of the bus, for good.
+    pub const STANDS: Volts = volts(-36.0).to(36.0).source(sheet!(HVD233, "page 5, 8.1"));
+    /// Between the lines while it says something: the most, and at least with 60 ohm.
+    pub const SAYS: Volts = volts(1.5).to(3.0).source(sheet!(HVD233, "page 7, 8.6"));
+}
+
+impl Part for Sn65hvd233 {
+    type Pins = Sn65hvd233Pins;
+    sold_as!("U", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "SN65HVD233", "C61643", "SN65HVD233DR");
+    fn ratings(&self, pins: &Sn65hvd233Pins) -> Vec<Rating> {
+        [pins.canh, pins.canl].map(|line| Rating { from: line, to: pins.gnd, volts: Self::STANDS }).into()
+    }
+    simulated!();
+}
+
+/// Two resistors that give 2 V between the lines with 60 ohm, or 2.3 V behind 50 k on both. Slope and delay are left out.
+impl Spice<Sn65hvd233Pins> for Sn65hvd233 {
+    fn spice(&self, pins: &Sn65hvd233Pins, deck: &mut Deck) {
+        let [d, vcc, r, high, low, gnd] =
+            [pins.d, pins.vcc, pins.r, pins.canh, pins.canl, pins.gnd].map(|p| deck.net(p));
+        deck.resistor(&vcc, &d, ohms(1e5));
+        let says = format!("v({vcc}) > 2.5 && v({d}) < 1.4");
+        deck.element(
+            'B',
+            format!("{high} {gnd} I = {says} ? (v({high})-v({vcc}))/19.5 : (v({high})-0.7*v({vcc}))/50k"),
+        );
+        deck.element('B', format!("{low} {gnd} I = {says} ? v({low})/19.5 : (v({low})-0.7*v({vcc}))/50k"));
+        let out = deck.inner("out");
+        deck.element('B', format!("{out} {gnd} V = v({high})-v({low}) > 0.75 ? 0 : v({vcc})"));
+        deck.resistor(&out, &r, ohms(50.0));
+    }
+}
+
+pins! { pub struct BusGuardPins { one: Passive "CAN_H" [1], two: Passive "CAN_L" [2], gnd: Passive "GND" [3] } }
+
+/// Two lines of a bus against surges, either way round.
+pub struct Nup2105;
+
+impl Nup2105 {
+    pub const PASSES: Volts = volts(-24.0).to(24.0).source(sheet!(NUP2105, "page 2"));
+    /// From breakdown at 1 mA to the peak at 5 A.
+    pub const CLAMPS: Volts = volts(26.2).to(40.0).source(sheet!(NUP2105, "page 2"));
+}
+
+impl Part for Nup2105 {
+    type Pins = BusGuardPins;
+    sold_as!("D", SOT23, "NUP2105L", "C14486", "NUP2105LT1G");
+    fn ratings(&self, pins: &BusGuardPins) -> Vec<Rating> {
+        [pins.one, pins.two].map(|line| Rating { from: line, to: pins.gnd, volts: Self::PASSES }).into()
+    }
+    simulated!();
+}
+
+impl Spice<BusGuardPins> for Nup2105 {
+    fn spice(&self, pins: &BusGuardPins, deck: &mut Deck) {
+        let model = deck.model("D(is=1n n=1.8 bv=28 ibv=1m rs=1 cjo=60p)");
+        for line in [pins.one, pins.two] {
+            let middle = deck.inner(if line == pins.one { "one" } else { "two" });
+            deck.element('D', format!("{middle} {} {model}", deck.net(line)));
+            deck.element('D', format!("{middle} {} {model}", deck.net(pins.gnd)));
+        }
+    }
+}
+
 /// Something of copper only: pads for a probe, a drop of solder, a mark for the machine.
 macro_rules! bare {
     ($($(#[$doc:meta])* $name:ident($pins:ty) { $prefix:literal, $footprint:literal })*) => {$(
@@ -561,6 +652,8 @@ bare! {
     TestPad(OnePin) { "TP", "TestPoint:TestPoint_Pad_D1.5mm" }
     /// Two pads that a drop of solder joins. With its name.
     SolderJumper(TwoPins) { "JP", "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm" }
+    /// A hole for an M3 screw.
+    MountingHole(()) { "H", "MountingHole:MountingHole_3.2mm_M3" }
     /// A mark by which the machine finds the board.
     Fiducial(()) { "FID", "Fiducial:Fiducial_1mm_Mask2mm" }
 }

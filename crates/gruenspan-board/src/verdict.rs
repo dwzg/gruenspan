@@ -82,6 +82,10 @@ pub fn words(r: &Requirement) -> String {
         "length" => format!("{a} no longer than {n}"),
         "path" if r.vias > 0 => format!("copper from {a} to {b} no longer than {n}, with {} vias at most", r.vias),
         "path" => format!("copper from {a} to {b} no longer than {n}, with no via"),
+        "past" => {
+            let (from, to) = r.to.split_first().map_or(("?", "?".into()), |(f, t)| (f.as_str(), t.join(", ")));
+            format!("copper from {from} to {to} past {a}, with a stub of {n} at most")
+        }
         "clear" => {
             let nets = if b.is_empty() { "their nets" } else { &b };
             format!("nothing but {nets} round {a} on {}", r.layers.join(", "))
@@ -256,6 +260,63 @@ impl<'a> Board<'a> {
         })
     }
 
+    /// Which pads of a net hang together, by its exact shapes, once `gone` is cut out: a number for each pad's piece.
+    fn hang(&self, net: &str, gone: &HashMap<usize, Shape>, pads: &[&[&Copper]]) -> Vec<BTreeSet<usize>> {
+        let mut layers: BTreeMap<usize, Vec<&Shape>> = BTreeMap::new();
+        for c in &self.nets[net] {
+            layers.entry(c.layer).or_default().push(&c.shape);
+        }
+        let mut pieces: Vec<(usize, Shape)> = vec![];
+        for (n, all) in layers {
+            let whole = Shape::union(all);
+            let left = gone.get(&n).map_or(whole.clone(), |g| whole.difference(g));
+            pieces.extend(left.pieces().into_iter().map(|p| (n, p)));
+        }
+        let mut one: Vec<usize> = (0..pieces.len()).collect();
+        for h in self.layout.holes.iter().filter(|h| h.net == net && h.plated) {
+            let wall = h.shape.grown(0.001);
+            if gone.values().any(|g| g.overlaps(&h.shape, SLACK)) {
+                continue;
+            }
+            let on = |i: &usize| h.layers.contains(&pieces[*i].0) && pieces[*i].1.touches(&wall);
+            let of: BTreeSet<usize> = (0..pieces.len()).filter(on).map(|i| one[i]).collect();
+            if let Some(&first) = of.first() {
+                one.iter_mut().filter(|o| of.contains(o)).for_each(|o| *o = first);
+            }
+        }
+        let of = |pad: &&[&Copper]| {
+            let at = |i: &usize| pad.iter().any(|c| c.layer == pieces[*i].0 && c.shape.overlaps(&pieces[*i].1, SLACK));
+            (0..pieces.len()).filter(at).map(|i| one[i]).collect()
+        };
+        pads.iter().map(of).collect()
+    }
+
+    fn past(&self, r: &Requirement, limit: f64) -> Result<Seen, Unmeasured> {
+        let [a, b] = &r.to[..] else { return Err("it does not say from where to where".into()) };
+        let pads = [self.pad(&r.of[0])?, self.pad(a)?, self.pad(b)?];
+        let net = pads[0][0].net.as_str();
+        if net.is_empty() || pads.iter().any(|p| p[0].net != net) {
+            return Ok(fails(None, format!("{}, {a} and {b} are not on one net", r.of[0])));
+        }
+        let whole = self.hang(net, &HashMap::new(), &pads);
+        if whole[1..].iter().any(|p| p.is_disjoint(&whole[0])) {
+            return Ok(fails(None, format!("{}, {a} and {b} are not joined", r.of[0])));
+        }
+        // the guard's pad goes, and what of the net hangs on it within the length of the stub
+        let mut gone = HashMap::new();
+        for pad in pads[0] {
+            let own = Shape::union(self.nets[net].iter().filter(|c| c.layer == pad.layer).map(|c| &c.shape));
+            let round = own.intersection(&pad.shape.grown(limit)).pieces();
+            let cut = Shape::union(round.iter().filter(|p| p.touches(&pad.shape))).grown(0.001);
+            let before = gone.remove(&pad.layer).unwrap_or_else(|| Shape::union([]));
+            gone.insert(pad.layer, Shape::union([&before, &cut]));
+        }
+        let left = self.hang(net, &gone, &pads[1..]);
+        let round = !left[0].is_disjoint(&left[1]);
+        let text = format!("there is a way that does not touch {}", r.of[0]);
+        Ok(if round { fails(Some(middle(&pads[0][0].shape)), text) } else { seen(true, f64::NAN, None, String::new()) })
+    }
+
     fn clear(&self, r: &Requirement) -> Result<Seen, Unmeasured> {
         let gone: Vec<&str> = r.of.iter().map(String::as_str).filter(|n| !self.pads.contains_key(n)).collect();
         if !gone.is_empty() {
@@ -379,13 +440,15 @@ impl<'a> Board<'a> {
 
     fn answer(&self, r: &Requirement) -> Result<Seen, Unmeasured> {
         let limit = || r.limit.ok_or_else(|| "it has no limit".to_string());
-        if r.kind != "other" && r.of.is_empty() || matches!(r.kind.as_str(), "near" | "path" | "gap") && r.to.is_empty()
+        if r.kind != "other" && r.of.is_empty()
+            || matches!(r.kind.as_str(), "near" | "path" | "past" | "gap") && r.to.is_empty()
         {
             return Err("it does not say between what".into());
         }
         match r.kind.as_str() {
             "near" => self.near(r, limit()?),
             "path" => self.path(r, limit()?),
+            "past" => self.past(r, limit()?),
             "clear" => self.clear(r),
             "length" => self.length(r, limit()?),
             "width" => self.width(r, limit()?),

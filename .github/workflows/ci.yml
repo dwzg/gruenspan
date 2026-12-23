@@ -15,5 +15,5 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
-      - name: The example's files are up to date
-        run: cargo run -p probe-wink --locked && git diff --exit-code examples
+      - name: The examples' files are up to date
+        run: cargo run -p probe-wink --locked && cargo run -p can-node --locked && git diff --exit-code examples

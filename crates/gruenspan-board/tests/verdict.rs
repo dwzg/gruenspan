@@ -155,6 +155,42 @@ fn a_way_through_vias_is_one_only_where_they_are_allowed() {
     assert!((a[2].value.unwrap() - 17.7).abs() < 0.4, "within the tracks, corners cut: {}", a[2]);
 }
 
+/// J.1 on the left, U.1 on the right, G.1 between them and 2 mm below: a surge has to meet G first.
+#[test]
+fn a_guard_on_a_stub_guards_nothing() {
+    let board = |tracks: &[&[[f64; 2]]]| {
+        let mut l = Layout::new("b", &["F.Cu", "B.Cu"], Some(Shape::rect(0.0, 0.0, 20.0, 10.0)));
+        l.copper =
+            [("J.1", [2.0, 2.0]), ("G.1", [6.0, 4.0]), ("U.1", [12.0, 2.0])].map(|(n, p)| pad(n, p, "N", 0)).into();
+        tracks.iter().enumerate().for_each(|(i, t)| l.track("N", 0, t, 0.2, &i.to_string()));
+        l
+    };
+    let state = |l: &Layout, stub| one(l, asks("past", &["G.1"], &["J.1", "U.1"], Some(stub)));
+    let half = pad("G.1", [6.0, 4.0], "N", 0).shape.bounds()[3] - 4.0;
+    let through = board(&[&[[2.0, 2.0], [6.0, 4.0]], &[[6.0, 4.0], [12.0, 2.0]]]);
+    assert_eq!(state(&through, 0.1).state, State::Met);
+    // the straight way with a stub down to the guard, which is 2 mm less half the pad and half the track long
+    let stub = board(&[&[[2.0, 2.0], [12.0, 2.0]], &[[6.0, 2.0], [6.0, 4.0]]]);
+    let a = state(&stub, 1.8 - half);
+    assert!(a.state == State::Failed && a.text.contains("does not touch G.1"), "{a}");
+    assert_eq!(state(&stub, 2.2 - half).state, State::Met);
+    // through the guard, but round it as well: on the back, between two vias
+    let mut round = through.clone();
+    round.track("N", 0, &[[2.0, 2.0], [2.0, 8.0]], 0.2, "a");
+    round.track("N", 0, &[[12.0, 2.0], [12.0, 8.0]], 0.2, "b");
+    assert_eq!(state(&round, 0.1).state, State::Met, "two dead ends");
+    round.track("N", 1, &[[2.0, 8.0], [12.0, 8.0]], 0.2, "c");
+    round.via("N", [2.0, 8.0], 0.6, 0.3, "v1");
+    assert_eq!(state(&round, 0.1).state, State::Met, "one via is missing");
+    round.via("N", [12.0, 8.0], 0.6, 0.3, "v2");
+    assert_eq!(state(&round, 0.1).state, State::Failed);
+    // on one net, but not joined: that is no way past the guard either
+    let a = state(&board(&[&[[2.0, 2.0], [6.0, 4.0]]]), 0.1);
+    assert!(a.state == State::Failed && a.text.contains("not joined"), "{a}");
+    let a = one(&through, asks("past", &["G.1"], &["J.1"], Some(0.1)));
+    assert_eq!(a.state, State::NotChecked, "{a}");
+}
+
 #[test]
 fn a_way_goes_through_a_pour_and_round_its_gaps() {
     let with = |pour: Shape| {

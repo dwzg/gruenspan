@@ -16,6 +16,7 @@ pub struct Rule {
 pub(crate) enum What {
     Near(Pin, Pin),
     Path(Pin, Pin),
+    Past(Pin, Pin, Pin),
     Clear(Vec<Pin>, Vec<Node>),
     Length(Vec<Node>),
     Width(Vec<Node>),
@@ -55,6 +56,12 @@ pub fn near(a: Pin, b: Pin, mm: f64) -> Rule {
 /// The way through the copper from one pin to the other at most so many mm long, without a via.
 pub fn path(a: Pin, b: Pin, mm: f64) -> Rule {
     Rule::new(What::Path(a, b), Some(mm))
+}
+
+/// Every way through the copper from `a` to `b` leads over `guard`, or past it with a stub of so many mm at most: what
+/// comes in at `a` meets the guard first.
+pub fn past(guard: Pin, a: Pin, b: Pin, mm: f64) -> Rule {
+    Rule::new(What::Past(guard, a, b), Some(mm))
 }
 
 /// The area round these pins, and so many mm more, holds no copper but that of `nets` and of the pins' own parts.

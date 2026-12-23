@@ -19,6 +19,8 @@ with the part. A maker may have a newer revision.
 | 1N4148W (C81598) | Semtech, Rev. 05 | [lcsc.com](https://www.lcsc.com/product-detail/C81598.html) |
 | BZT52C12S (C14643) | JSCJ, D, January 2014 | [lcsc.com](https://www.lcsc.com/product-detail/C14643.html) |
 | 2N7002 (C8545) | JSCJ, J, September 2016 | [lcsc.com](https://www.lcsc.com/product-detail/C8545.html) |
+| SN65HVD233DR (C61643) | TI, SLLS557H, November 2018 | [ti.com](https://www.ti.com/lit/pdf/slls557h) |
+| NUP2105LT1G (C14486) | onsemi, NUP2105L/D, Rev. 13 | [onsemi.com](https://www.onsemi.com/download/data-sheet/pdf/nup2105l-d.pdf) |
 | SWPA5040S220MT (C68434) | Sunlord, SWPA series, 1 April 2019 | [szlcsc.com](https://atta.szlcsc.com/upload/public/pdf/source/20260722/2E1AF3DDC73E718387934E6B7AB7AF01.pdf) |
 
 ## What was different from what we had
@@ -40,7 +42,10 @@ most: there the coil may be past its limit for a moment. TI itself recommends a 
 
 - **Ceramic capacitors** have less than their name says under voltage, X7R among them. How much is not looked up; the simulation takes 20 % either
   way. The general datasheets of Samsung and Yageo that LCSC offers give no curve for our parts.
-- **Voltage and power of resistors** are not checked: 150 V for UNI-ROYAL's 0805 (page 5 of its datasheet).
+- **Logic levels** from one part to the next are not compared. On `can-node` the transceiver promises 2.4 V for a high with 4 mA
+  taken from it, and the ESP32-C3 asks for 0.75 of its supply, 2.48 V. It takes next to no current, so the real level is higher, but no
+  number here says so.
+- **Voltage and power of resistors** are not checked, but for the power of the termination in `CanBus`: 150 V for UNI-ROYAL's 0805 (page 5 of its datasheet).
 - **The gate threshold of the 2N7002** is given at 25 degrees only.
 - **The inductance of the relay's coil** (0.5 H) is a guess: the datasheet has none. The simulation uses it, the numbers do not.
 - **The models for the simulation** of diodes, transistors and LED are our own and have not been held against the curves.

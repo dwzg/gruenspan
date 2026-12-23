@@ -611,6 +611,7 @@ impl Circuit {
         let (kind, of, to, text) = match &s.rule.what {
             What::Near(a, b) => ("near", pads(&[*a]), pads(&[*b]), ""),
             What::Path(a, b) => ("path", pads(&[*a]), pads(&[*b]), ""),
+            What::Past(guard, a, b) => ("past", pads(&[*guard]), pads(&[*a, *b]), ""),
             What::Clear(p, n) => ("clear", pads(p), nets(n)?, ""),
             What::Length(n) => ("length", nets(n)?, vec![], ""),
             What::Width(n) => ("width", nets(n)?, vec![], ""),

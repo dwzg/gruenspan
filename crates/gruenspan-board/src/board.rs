@@ -430,7 +430,7 @@ pub fn problems(design: &Design, prints: &Footprints) -> Vec<String> {
         let at = format!("requirements[{i}]");
         asked(design, r, &on, &mut |text| wrong.push(format!("{at} ({}): {text}", crate::verdict::words(r))));
         let pads = match r.kind.as_str() {
-            "near" | "path" => [&r.of[..], &r.to[..]].concat(),
+            "near" | "path" | "past" => [&r.of[..], &r.to[..]].concat(),
             "clear" => r.of.clone(),
             _ => vec![],
         };
@@ -535,7 +535,7 @@ fn asked(d: &Design, r: &Requirement, on: &BTreeMap<&str, &str>, say: &mut dyn F
         }
         return;
     }
-    if !["near", "path", "clear", "length", "width", "gap", "side", "edge"].contains(&kind) {
+    if !["near", "path", "past", "clear", "length", "width", "gap", "side", "edge"].contains(&kind) {
         return say(format!("nobody knows how to check {kind}"));
     }
     if r.of.is_empty() {
@@ -544,7 +544,15 @@ fn asked(d: &Design, r: &Requirement, on: &BTreeMap<&str, &str>, say: &mut dyn F
     if !matches!(kind, "side" | "clear") && r.limit.is_none_or(|l| l.is_nan() || l <= 0.0) {
         say("needs a limit above 0".into());
     }
-    if let ("near" | "path", false) = (kind, r.of.len() == 1 && r.to.len() == 1) {
+    if kind == "past" {
+        let nets: BTreeSet<_> =
+            r.of.iter().chain(&r.to).map(|p| on.get(p.as_str()).copied().unwrap_or("none")).collect();
+        if r.of.len() != 1 || r.to.len() != 2 {
+            say("needs one pad in `of` and two in `to`".into());
+        } else if nets.len() > 1 {
+            say(format!("is about several nets: {}", nets.into_iter().collect::<Vec<_>>().join(", ")));
+        }
+    } else if let ("near" | "path", false) = (kind, r.of.len() == 1 && r.to.len() == 1) {
         say("is between one pad and one other; a pin's name may stand for several".into());
     } else if kind == "path" {
         let net = |pad: &String| on.get(pad.as_str()).copied().unwrap_or("none");

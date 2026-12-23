@@ -271,3 +271,61 @@ impl Block for Controller {
         ControllerPorts { ic, supply, gnd, en, boot }
     }
 }
+
+const HVD: &str = "TI SN65HVD233 datasheet (SLLS557H)";
+
+/// A CAN bus on 3.3 V, up to 1 Mbit/s, with its guard and a termination one can solder in.
+pub struct CanBus {
+    /// What a broken harness may put on the lines, for good.
+    pub faults: Volts,
+}
+
+pub struct CanBusPorts {
+    pub supply: Node,
+    pub gnd: Node,
+    /// From the controller, low: dominant.
+    pub tx: Node,
+    /// To the controller.
+    pub rx: Node,
+    pub high: Node,
+    pub low: Node,
+    pub ic: Placed<Sn65hvd233>,
+    pub guard: Placed<Nup2105>,
+    /// Closed: this node ends the bus.
+    pub ends: Placed<SolderJumper>,
+}
+
+impl Block for CanBus {
+    type Ports = CanBusPorts;
+
+    fn build(&self, c: &mut Circuit) -> CanBusPorts {
+        let supply = c.load("supply", Sn65hvd233::TAKES, Sn65hvd233::DRAWS);
+        let (gnd, high, low) = (c.node("gnd"), c.node("high"), c.node("low"));
+        let (ic, guard) = (c.part("ic", Sn65hvd233), c.part("guard", Nup2105));
+        let small = c.part("small", Capacitor::small());
+        let slope = c.part("slope", Resistor::new(10e3));
+        let (end, ends) = (c.part("end", Resistor::new(120.0)), c.part("ends", SolderJumper("120R")));
+        let quiet = c.part("quiet", Resistor::new(10e3));
+        c.join((supply, ic.vcc, small.a, quiet.a));
+        c.join((ic.d, quiet.b)); // off the bus while the controller starts
+        c.join((gnd, ic.gnd, ic.loopback, small.b, slope.b, guard.gnd));
+        c.join((ic.slope, slope.a));
+        c.join((high, ic.canh, guard.one, end.a));
+        c.join((low, ic.canl, guard.two, ends.b));
+        c.join((end.b, ends.a));
+        c.volts(high, self.faults);
+        c.volts(low, self.faults);
+
+        c.claim("sees in a surge", Nup2105::CLAMPS, Sn65hvd233::STANDS)
+            .leans_on("only for a moment, for which it stands 100 V through 100 ohm: its datasheet, page 5");
+        let says = Sn65hvd233::SAYS;
+        let heat = says.most() * (says.most() / end.part().ohms);
+        c.claim("the termination turns into heat", heat, Resistor::HEAT.with(watts(0.0)))
+            .why("while the bus works; a line shorted to the battery and the other to ground is far too much for it");
+
+        c.require(path(small.a, ic.vcc, 3.0), &format!("{HVD}, 12: 100 nF as close to VCC as possible"));
+        c.require(path(small.b, ic.gnd, 6.0), &format!("{HVD}, 12: 100 nF as close to VCC as possible"));
+        c.require(near(slope.a, ic.slope, 6.0), "10 k set the slope: noise on them is noise on the bus");
+        CanBusPorts { supply, gnd, tx: ic.d.into(), rx: ic.r.into(), high, low, ic, guard, ends }
+    }
+}

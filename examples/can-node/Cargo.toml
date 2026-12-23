@@ -1,0 +1,15 @@
+[package]
+name = "can-node"
+description = "A second board in gruenspan: a CAN bus node for a car"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+gruenspan.workspace = true
+gruenspan-parts.workspace = true
+
+[dev-dependencies]
+gruenspan-board.workspace = true
+gruenspan-build.workspace = true
