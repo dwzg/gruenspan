@@ -81,7 +81,19 @@ A state is never better than what is known: *met*, *met by unchecked numbers*, *
    - `Controller` has its LED on IO7 whether the board wants one or not.
    - The simulation could not put a load between two nets.
    - The machine finds places and ways, but the guard of the bus was put in place by hand.
-5. **Firmware against the simulated board**, where it is Rust as well.
+5. **Firmware against the simulated board**, where it is Rust as well. *Go on if* it finds mistakes, planted in the firmware or the
+   circuit, that the compiler and the numbers let through.
+   *Done for one board (2026-12-23):* can-node's firmware is written against `embedded-hal` and `embedded-can`. The same source is built for
+   the ESP32-C3 and runs in `cargo test` on the board in ngspice, with a second node on the bus
+   ([`gruenspan-bench`](../crates/gruenspan-bench)). All five planted mistakes are found: the ignition's input read the wrong way round,
+   the factor of another divider, the CAN controller's two pins swapped, half the bit rate, and CAN high and low crossed at the plug.
+   Who planted them also wrote the tests, so that says it can be done, not how much it finds in the wild. Two real ones came up by themselves:
+   ngspice saw about every fifth fast edge late, which every simulation here suffered from, and the converter's model gave power for nothing once
+   its input was gone. What is still open:
+   - No chip has run it. `chip/src/main.rs`, which gives the firmware its pins, and the drivers of `esp-hal` are only compiled, not tried.
+   - Nothing brings the node back once its controller has left the bus after too many errors, short of switching it off and on.
+   - The bench knows pins, an analogue input, CAN and delays. No interrupts, no sleep, no radio, no I2C, no clocks that are off.
+   - A node that nobody confirms repeats itself without a pause, and a long simulation of that takes minutes.
 6. **The measurement**: the same tasks for an AI with and without this. *Go on if* clearly more boards come out right.
 
 ## Risks

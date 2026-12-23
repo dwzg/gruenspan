@@ -48,6 +48,9 @@ Early. The interfaces will change.
 - **Works:** every number that probe-wink's report rests on is from a datasheet, with document and page. What is still open:
   [docs/datasheets.md](docs/datasheets.md).
 
+- **Works, for one board:** firmware against the simulated board. [`can-node`](examples/can-node)'s firmware is built for its chip and runs, the same
+  source, in `cargo test` on the board in ngspice ([`gruenspan-bench`](crates/gruenspan-bench)). No chip has run it yet.
+
 What comes next, and why it is built this way: [docs/concept.md](docs/concept.md).
 
 ## Try it
@@ -76,6 +79,7 @@ cargo run --release -p gruenspan-board -- judge design.json layout.json --footpr
 |---|---|
 | `gruenspan` | The framework: quantities, parts, blocks, circuits, checks, simulation, the design file |
 | `gruenspan-parts` | Parts and circuits that know of no board |
+| `gruenspan-bench` | Firmware on a simulated board, by `embedded-hal` and `embedded-can` |
 | `gruenspan-board` | Footprints, the finished board as geometry, the filling, the print, and the checker |
 | `gruenspan-route` | Placer and router, taken over from Leiterbahn |
 | `gruenspan-fab` | Gerber, drill files, parts list, placement, drawings |

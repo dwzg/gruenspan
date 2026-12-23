@@ -1,0 +1,13 @@
+[package]
+name = "gruenspan-bench"
+description = "Firmware on a simulated board: the same source that runs on the chip, against the circuit in ngspice"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+gruenspan.workspace = true
+embedded-can = "0.4"
+embedded-hal = "1"
+nb = "1"

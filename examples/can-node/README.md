@@ -4,7 +4,11 @@ A node on the CAN bus of a car with 12 V: ESP32-C3, CAN transceiver, and inputs 
 here to find out how much of a second board comes from blocks that were made for the first one,
 [probe-wink](../probe-wink). The answer is in [docs/concept.md](../../docs/concept.md#the-way-there), step 4.
 
-Nobody has made this board yet, and it has no firmware.
+Nobody has made this board yet, and no chip has run its firmware.
+
+Ten times a second, and at once when the ignition changes, it sends a frame of 4 bytes with the id 0x3A1 at 500 kbit/s: ignition (0 or 1),
+the battery's voltage in mV (high byte first), and a count. The voltage may be 1.2 V off, most of it by the diode at the input. The LED shines
+while the ignition is on.
 
 | | |
 |---|---|
@@ -13,7 +17,9 @@ Nobody has made this board yet, and it has no firmware.
 | `design.json` | written by `cargo run -p can-node` |
 | `parts/footprints/` | the footprints |
 | `layout.json` | the finished board: places, tracks, vias. Made by `gruenspan-build`, which puts the files to order it by in `fab/` |
-| `tests/` | the numbers, the bus in ngspice, the finished board |
+| `firmware/` | what the node does, for the chip and for the simulation. `src/board.rs` is written by `cargo run -p can-node` |
+| `chip/` | the firmware with the pins of the ESP32-C3: `cd chip && cargo run --release` builds it and, with `espflash`, puts it on the board |
+| `tests/` | the numbers, the bus in ngspice, the firmware on the simulated board, the finished board |
 
 ## The plug (JST XH, 6 pins)
 

@@ -459,6 +459,8 @@ impl Lmr16006x {
     pub const BOOT: Volts = volts(0.0).to(7.0).source(sheet!(LMR16006, "page 4, 7.1"));
     /// The slowest it switches.
     pub const SWITCHES: f64 = 595e3; // page 5, 7.6
+    /// About how long its output takes to come up, in seconds.
+    pub const STARTS: f64 = 2e-3; // page 15, read off figure 12
 }
 
 impl Part for Lmr16006x {
@@ -471,21 +473,24 @@ impl Part for Lmr16006x {
 impl Spice<Lmr16006Pins> for Lmr16006x {
     fn spice(&self, pins: &Lmr16006Pins, deck: &mut Deck) {
         let [vin, sw, fb, on] = [pins.vin, pins.sw, pins.fb, pins.shutdown].map(|p| deck.net(p));
-        let (x, most, reference) = (deck.inner("x"), deck.inner("most"), Self::FEEDBACK.mid());
-        deck.element(
-            'B',
-            format!(
-                "0 {x} I = v({on}) > 1.2 && v({vin}) > 4 ? max(-1m, min(1m, 1m*({reference}-v({fb})))) : -10m*v({x})"
-            ),
-        );
+        let (x, most, soft) = (deck.inner("x"), deck.inner("most"), deck.inner("soft"));
+        // It comes and goes between 3.9 and 4.1 V: a hard step is hard to solve. The real one holds on until about 3.5 V
+        // (page 6, figure 6).
+        let awake = format!("(v({on}) > 1.2 ? max(0, min(1, (v({vin})-3.9)/0.2)) : 0)");
+        // the soft start: 1 V on 1 uF after `STARTS`
+        let (up, full) = (1e-6 / Self::STARTS, format!("max(0, min(1, (1.05-v({soft}))/0.05))"));
+        deck.element('B', format!("0 {soft} I = {awake}*{up:e}*{full} - (1-{awake})*10m*v({soft})"));
+        deck.capacitor(&soft, "0", farads(1e-6));
+        let wrong = format!("({}*min(1, v({soft}))-v({fb}))", Self::FEEDBACK.mid());
+        deck.element('B', format!("0 {x} I = {awake}*max(-1m, min(1m, 1m*{wrong})) - (1-{awake})*10m*v({x})"));
         deck.capacitor(&x, "0", farads(20e-9));
         let clip = deck.model("D(is=1n n=0.1)");
         deck.element('D', format!("{x} {most} {clip}"));
         deck.element('V', format!("{most} 0 1.0"));
         deck.element('D', format!("0 {x} {clip}"));
-        let current = format!("max(0, min(1.2, v({x}) + 6*({reference}-v({fb}))))");
+        let current = format!("{awake}*max(0, min(1.2, v({x}) + 6*{wrong}))");
         deck.element('B', format!("0 {sw} I = {current}"));
-        deck.element('B', format!("{vin} 0 I = v({vin}) > 4 ? {current}*max(v({sw}),0)/v({vin})/0.85 : 0"));
+        deck.element('B', format!("{vin} 0 I = {current}*max(v({sw}),0)/max(v({vin}),1)/0.85"));
         deck.resistor(&deck.net(pins.cb), "0", ohms(1e6));
     }
 }
@@ -525,7 +530,25 @@ impl Esp32C3 {
     pub const DRAWS: Amps = amps(0.345).source(sheet!(WROOM02, "page 22, table 6-4"));
     /// What its supply has to be good for.
     pub const NEEDS: Amps = amps(0.5).source(sheet!(WROOM02, "page 21, table 6-2"));
+    /// What its ADC takes, and how far it may be off: with the most attenuation, and with one step less.
     pub const ADC: Volts = volts(0.0).to(2.5).source(sheet!(ESP32C3, "page 57, table 5-6"));
+    pub const ADC_OFF: Volts = volts(-0.035).to(0.035).source(sheet!(ESP32C3, "page 57, table 5-6"));
+    pub const ADC_FINE: Volts = volts(0.0).to(1.3).source(sheet!(ESP32C3, "page 57, table 5-6"));
+    pub const ADC_FINE_OFF: Volts = volts(-0.01).to(0.01).source(sheet!(ESP32C3, "page 57, table 5-6"));
+    /// Shares of its supply: a high for certain, and a low.
+    pub const HIGH: Ratio = ratio(0.75).source(sheet!(WROOM02, "page 21, table 6-3"));
+    pub const LOW: Ratio = ratio(0.25).source(sheet!(WROOM02, "page 21, table 6-3"));
+
+    /// The number of the pin that is on a net.
+    pub fn gpio(c: &Circuit, ic: &Placed<Self>, node: impl Into<Node>) -> Result<u8, String> {
+        let on = c.pins_on(ic, node);
+        let all: Vec<u8> = on.iter().filter_map(|p| p.strip_prefix("io")?.parse().ok()).collect();
+        if let [one] = all[..] {
+            Ok(one)
+        } else {
+            Err(format!("one pin of the controller has to be on this net, not {on:?}"))
+        }
+    }
 }
 
 impl Part for Esp32C3 {

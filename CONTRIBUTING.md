@@ -16,5 +16,6 @@ cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace            # needs ngspice
 cargo run -p probe-wink           # must leave design.json and names.json as they are
-cargo run -p can-node             # the same
+cargo run -p can-node             # the same, and firmware/src/board.rs
+(cd examples/can-node/chip && cargo clippy --release -- -D warnings)    # rustup gets the toolchain it needs
 ```

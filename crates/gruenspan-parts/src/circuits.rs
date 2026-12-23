@@ -208,6 +208,8 @@ pub struct SupplySensePorts {
     pub out: Node,
     pub gnd: Node,
     pub filter: Placed<Capacitor>,
+    /// The rail over what it gives.
+    pub times: Ratio,
 }
 
 impl Block for SupplySense {
@@ -227,7 +229,7 @@ impl Block for SupplySense {
         let why = "an ADC input behind 1 M: its divider at the filter";
         c.require(near(d.low.a, filter.a, 5.0), why);
         c.require(near(d.high.b, filter.a, 6.0), why);
-        SupplySensePorts { rail, out, gnd, filter }
+        SupplySensePorts { rail, out, gnd, filter, times: divider.times() }
     }
 }
 
@@ -245,6 +247,8 @@ pub struct ControllerPorts {
     pub en: Node,
     /// Low while it starts: it waits for a program.
     pub boot: Node,
+    /// High: it shines.
+    pub led: Node,
 }
 
 impl Block for Controller {
@@ -272,7 +276,7 @@ impl Block for Controller {
         c.require(path(bulk.a, ic.v33, 7.0), &format!("{ESP}: 10 uF at the supply pin"));
         c.require(path(wait.a, ic.en, 6.0), &format!("{ESP}: RC at EN, away from noise"));
         c.require(path(pull_en.b, ic.en, 10.0), &format!("{ESP}: RC at EN, away from noise"));
-        ControllerPorts { ic, supply, gnd, en, boot }
+        ControllerPorts { led: ic.io7.into(), ic, supply, gnd, en, boot }
     }
 }
 

@@ -42,14 +42,16 @@ impl Spice<PlugPins> for Plug {
     fn spice(&self, _: &PlugPins, _: &mut Deck) {}
 }
 
-/// The field is what the trials change.
+/// The fields are what the trials change.
 pub struct CanNode {
     pub battery: Volts,
+    /// The bus's two lines are the wrong way round at the plug.
+    pub crossed: bool,
 }
 
 impl Default for CanNode {
     fn default() -> Self {
-        CanNode { battery: volts(9.0).to(16.0) }
+        CanNode { battery: volts(9.0).to(16.0), crossed: false }
     }
 }
 
@@ -59,6 +61,7 @@ pub struct Ports {
     pub mcu: ControllerPorts,
     pub bus: CanBusPorts,
     pub ignition: LineSensePorts,
+    pub level: SupplySensePorts,
     pub logic: Node,
     pub pads: [Placed<TestPad>; 6],
 }
@@ -74,7 +77,7 @@ impl Block for CanNode {
         let bus = c.block("bus", &CanBus { faults: volts(0.0).with(self.battery) });
         let ignition =
             c.block("ignition", &LineSense { live: self.battery, dead: volts(0.0).to(1.4), logic: converter.gives });
-        let level = c.block("level", &SupplySense { rail: input.gives, adc: Esp32C3::ADC });
+        let level = c.block("level", &SupplySense { rail: input.gives, adc: Esp32C3::ADC_FINE });
         let plug = c.part("plug", Plug);
         let pads = [("en", "EN"), ("boot", "BOOT"), ("dm", "D-"), ("dp", "D+"), ("t3v3", "3V3"), ("tgnd", "GND")]
             .map(|(name, text)| c.part(name, TestPad(text)));
@@ -90,8 +93,9 @@ impl Block for CanNode {
         c.join((converter.vout, bus.supply, ignition.logic, t3v3.pad));
 
         // ---- the car's lines
-        c.join((bus.high, plug.high));
-        c.join((bus.low, plug.low));
+        let (high, low) = if self.crossed { (plug.low, plug.high) } else { (plug.high, plug.low) };
+        c.join((bus.high, high));
+        c.join((bus.low, low));
         c.join((ignition.line, plug.ignition));
 
         // ---- the module's pins
@@ -104,6 +108,13 @@ impl Block for CanNode {
         c.join((mcu.en, en.pad));
         c.join((mcu.boot, boot.pad));
         c.open([mcu.ic.io0, mcu.ic.io4, mcu.ic.io5, mcu.ic.io6, mcu.ic.io21]);
+
+        // what the firmware makes of its reading takes the resistors and the diode as they are in the middle
+        let (times, diode) = (level.times, M7::DROP);
+        let off = Esp32C3::ADC_FINE_OFF * times + input.gives * (times / times.mid() - ratio(1.0)) + diode
+            - volts(diode.mid());
+        c.claim("the battery's voltage is told wrong by", off, volts(-1.2).to(1.2))
+            .why("enough to tell an empty battery from a full one, and that from one that is charged; most of it is the diode");
 
         // ---- how the nets are laid
         c.lines(input.lead).name("VBAT_IN").track(0.6);
@@ -124,7 +135,7 @@ impl Block for CanNode {
         );
         c.require(gap((bus.high, bus.low), converter.quiet, 0.5), "surges from the harness");
 
-        Ports { plug, mcu, bus, ignition, logic: converter.vout, pads }
+        Ports { plug, mcu, bus, ignition, level, logic: converter.vout, pads }
     }
 }
 
@@ -133,6 +144,32 @@ pub fn circuit(node: &CanNode) -> (Circuit, Ports) {
     let mut c = Circuit::new();
     let ports = node.build(&mut c);
     (c, ports)
+}
+
+/// What the firmware has to know of the board: which pin is what, and how to get from a reading to the battery's voltage.
+pub fn for_firmware(c: &Circuit, p: &Ports) -> Result<String, String> {
+    let mut out = String::from(
+        "//! Which pin is what, and what the board does to the battery's voltage. Written by `cargo run -p can-node`.\n\n\
+         /// `pin!(peripherals.led)` is the pin of the chip on which the board has its LED.\n#[macro_export]\nmacro_rules! pin {\n",
+    );
+    let signals = [
+        ("ignition", p.ignition.out),
+        ("battery", p.level.out),
+        ("can_tx", p.bus.tx),
+        ("can_rx", p.bus.rx),
+        ("led", p.mcu.led),
+    ];
+    for (name, node) in signals {
+        let pin = Esp32C3::gpio(c, &p.mcu.ic, node).map_err(|e| format!("{name}: {e}"))?;
+        out += &format!("    ($p:ident.{name}) => {{\n        $p.GPIO{pin}\n    }};\n");
+    }
+    out += "}\n\n";
+    let (times, lost) = ((p.level.times.mid() * 1000.0).round(), (M7::DROP.mid() * 1000.0).round());
+    out += &format!(
+        "/// The voltage behind the input's diode, in thousandths of the reading.\npub const TIMES: u32 = {times};\n"
+    );
+    out += &format!("/// About what the diode takes, in mV.\npub const DIODE: u32 = {lost};\n");
+    Ok(out)
 }
 
 /// The board: 58 x 40 mm, with four holes for M3.

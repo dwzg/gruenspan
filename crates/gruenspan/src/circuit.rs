@@ -372,6 +372,13 @@ impl Circuit {
         &mut self.parts[part.id.0].component
     }
 
+    /// The pins of a part that are on a net, by their names in the program.
+    pub fn pins_on<P: Part>(&self, part: &Placed<P>, node: impl Into<Node>) -> Vec<&'static str> {
+        let net = self.root(node);
+        let on = self.parts[part.id.0].pins.iter().filter(|p| self.root(**p) == net);
+        on.filter_map(|p| Some(self.nodes[p.0 as usize].pin?.1.field)).collect()
+    }
+
     /// Something the numbers have to give.
     pub fn claim<U: Unit>(&mut self, what: &str, value: Quantity<U>, allowed: Quantity<U>) -> &mut Claim {
         self.claims.push(Claim::new(self.here(), what, value, allowed));

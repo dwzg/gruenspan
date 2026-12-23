@@ -87,6 +87,12 @@ impl Wave {
         Wave::Points(vec![(0.0, rest), (from, rest), (from + within, high), (till, high), (till + within, rest)])
     }
 
+    /// The moments at which it bends.
+    fn corners(&self) -> impl Iterator<Item = f64> + '_ {
+        let all: &[(f64, f64)] = if let Wave::Points(all) = self { all } else { &[] };
+        all.iter().map(|p| p.0)
+    }
+
     fn text(&self) -> String {
         match self {
             Wave::Steady(v) => format!("{v:e}"),
@@ -104,11 +110,12 @@ pub struct Sim<'a> {
     text: String,
     count: usize,
     without: Vec<String>,
+    corners: Vec<f64>,
 }
 
 impl<'a> Sim<'a> {
     pub fn new(circuit: &'a Circuit) -> Self {
-        Sim { circuit, text: String::new(), count: 0, without: vec![] }
+        Sim { circuit, text: String::new(), count: 0, without: vec![], corners: vec![] }
     }
 
     fn add(mut self, letter: char, node: Node, value: &str) -> Self {
@@ -118,12 +125,14 @@ impl<'a> Sim<'a> {
     }
 
     /// Hold a net at a voltage.
-    pub fn drive(self, node: impl Into<Node>, wave: Wave) -> Self {
+    pub fn drive(mut self, node: impl Into<Node>, wave: Wave) -> Self {
+        self.corners.extend(wave.corners());
         self.add('V', node.into(), &wave.text())
     }
 
     /// Take a current out of a net.
-    pub fn draw(self, node: impl Into<Node>, wave: Wave) -> Self {
+    pub fn draw(mut self, node: impl Into<Node>, wave: Wave) -> Self {
+        self.corners.extend(wave.corners());
         self.add('I', node.into(), &wave.text())
     }
 
@@ -140,10 +149,50 @@ impl<'a> Sim<'a> {
         self
     }
 
+    /// A net tied to a voltage through a resistor, as far as `on` says: 1 is on, 0 is off.
+    pub fn pull(mut self, node: impl Into<Node>, volts: f64, ohms: Ohms, on: Wave) -> Self {
+        let node = name_of(self.circuit, node.into());
+        self.switched(&format!("(v({node})-{volts:e})"), &format!("{node} 0"), ohms, on);
+        self
+    }
+
+    /// The same between two nets.
+    pub fn switch(mut self, a: impl Into<Node>, b: impl Into<Node>, ohms: Ohms, on: Wave) -> Self {
+        let (a, b) = (name_of(self.circuit, a.into()), name_of(self.circuit, b.into()));
+        self.switched(&format!("(v({a})-v({b}))"), &format!("{a} {b}"), ohms, on);
+        self
+    }
+
+    fn switched(&mut self, across: &str, nets: &str, ohms: Ohms, on: Wave) {
+        self.count += 1;
+        self.corners.extend(on.corners());
+        let n = self.count;
+        let _ = writeln!(self.text, "Vbench{n} bench{n}_on 0 {}", on.text());
+        let _ = writeln!(self.text, "Bbench{n} {nets} I = v(bench{n}_on)*{across}/{:e}", ohms.mid());
+    }
+
     /// Go on without a part of which nobody has said how it behaves: `converter.ic`.
     pub fn without(mut self, path: &str) -> Self {
         self.without.push(path.into());
         self
+    }
+
+    /// A source tied to nothing that bends just before and just after each corner of the others.
+    ///
+    /// ngspice learns of a source's next corner when it is at the one before. If its time is a rounding error short of
+    /// that, it takes the same corner for the next one, and goes on in a step that may be longer than the whole edge: it
+    /// saw about every fifth edge late. With a corner of another source close by, that step is short.
+    fn watch(&self, time: f64) -> String {
+        const BESIDE: f64 = 0.3e-9;
+        let corners = self.corners.iter().filter(|t| **t > BESIDE && **t < time);
+        let mut at: Vec<f64> = corners.flat_map(|t| [t - BESIDE, t + BESIDE]).collect();
+        at.sort_by(f64::total_cmp);
+        at.dedup_by(|b, a| *b - *a < BESIDE / 10.0);
+        if at.is_empty() {
+            return String::new();
+        }
+        let points: Vec<_> = at.iter().enumerate().map(|(i, t)| format!("{t:e} {}", (i + 1) % 2)).collect();
+        format!("Vwatch watch 0 PWL(0 0 {})\nRwatch watch 0 1e3\n", points.join(" "))
     }
 
     /// What ngspice gets.
@@ -167,7 +216,12 @@ impl<'a> Sim<'a> {
             out += &deck.text;
         }
         let (time, step) = (time.mid(), step.mid());
-        let _ = write!(out, "{}.options reltol=0.003 gmin=1e-11\n.tran {step:e} {time:e} 0 {step:e} uic\n", self.text);
+        out += &self.watch(time);
+        let _ = write!(
+            out,
+            "{}.options reltol=0.003 gmin=1e-11 minbreak=1e-11\n.tran {step:e} {time:e} 0 {step:e} uic\n",
+            self.text
+        );
         Ok(out)
     }
 
@@ -183,7 +237,7 @@ impl<'a> Sim<'a> {
         let folder = std::env::temp_dir().join(stem);
         let _ = write!(
             deck,
-            ".control\nset wr_singlescale\nset numdgt=7\nrun\nwrdata out {}\nquit\n.endc\n.end\n",
+            ".control\nset wr_singlescale\nset numdgt=12\nrun\nwrdata out {}\nquit\n.endc\n.end\n",
             columns.join(" ")
         );
         std::fs::create_dir_all(&folder)
@@ -227,6 +281,16 @@ pub struct Traces<'a> {
 }
 
 impl Traces<'_> {
+    /// The voltage of a net against ground, if anything in the simulation touches the net.
+    pub fn get(&self, node: impl Into<Node>) -> Option<Trace<'_>> {
+        let name = name_of(self.circuit, node.into());
+        if name == "0" {
+            return Some(Trace { times: &[0.0], values: &[0.0], from: 0.0, till: f64::INFINITY });
+        }
+        let values = self.nets.get(&name)?;
+        Some(Trace { times: &self.times, values, from: 0.0, till: f64::INFINITY })
+    }
+
     /// The voltage of a net against ground. Panics where nothing in the simulation touches the net.
     #[track_caller]
     pub fn of(&self, node: impl Into<Node>) -> Trace<'_> {
@@ -255,6 +319,19 @@ impl Trace<'_> {
     pub fn points(&self) -> impl Iterator<Item = (f64, f64)> + '_ {
         let all = self.times.iter().copied().zip(self.values.iter().copied());
         all.filter(|(t, _)| self.from <= *t && *t <= self.till)
+    }
+
+    /// The voltage at a moment, straight between two points.
+    pub fn at(&self, time: f64) -> f64 {
+        let i = self.times.partition_point(|t| *t <= time);
+        match (i.checked_sub(1), self.times.get(i)) {
+            (Some(k), Some(next)) => {
+                let (t, v) = (self.times[k], self.values[k]);
+                v + (self.values[i] - v) * (time - t) / (next - t)
+            }
+            (Some(k), None) => self.values[k],
+            (None, _) => self.values.first().copied().unwrap_or(f64::NAN),
+        }
     }
 
     pub fn max(&self) -> f64 {

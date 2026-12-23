@@ -1,0 +1,12 @@
+[package]
+name = "can-node-firmware"
+description = "What can-node does, for the chip and for the simulated board"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+embedded-can = "0.4"
+embedded-hal = "1"
+nb = { version = "1", default-features = false }

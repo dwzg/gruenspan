@@ -247,3 +247,22 @@ fn a_guard_that_nobody_joins_is_a_mistake() {
     let wrong = c.design("d", &mut Names::default()).unwrap_err();
     assert!(wrong.iter().any(|w| w.contains("nothing joins x.guard.a from outside")), "{wrong:?}");
 }
+
+/// By itself ngspice sees about every fifth of these edges late: see `Sim::watch`.
+#[test]
+fn no_edge_is_seen_late() {
+    let mut c = Circuit::new();
+    let (r, s) = (c.part("r", R), c.part("s", R));
+    c.join((r.b, s.a));
+    c.ground(s.b);
+    let (mut points, mut high) = (vec![(0.0, 0.0)], false);
+    let edges: Vec<f64> = (1..200).map(|i| f64::from(i) * 1.0137e-3 + f64::from(i * i % 97) * 1e-7).collect();
+    for at in &edges {
+        points.extend([(*at, f64::from(high)), (at + 1e-8, f64::from(!high))]);
+        high = !high;
+    }
+    let traces = Sim::new(&c).drive(r.a, Wave::Points(points)).run(seconds(0.21), seconds(2e-5)).unwrap();
+    let volts = traces.of(r.a);
+    let late = edges.iter().enumerate().filter(|(i, at)| (volts.at(*at + 1.1e-8) - f64::from(i % 2 == 0)).abs() > 0.01);
+    assert_eq!(late.count(), 0);
+}

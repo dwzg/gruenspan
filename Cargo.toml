@@ -1,6 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["crates/*", "examples/*"]
+members = ["crates/*", "examples/*", "examples/can-node/firmware"]
+# built for the chip, not for this computer
+exclude = ["examples/can-node/chip"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,6 +15,7 @@ gruenspan = { path = "crates/gruenspan", version = "0.1.0" }
 gruenspan-board = { path = "crates/gruenspan-board", version = "0.1.0" }
 gruenspan-route = { path = "crates/gruenspan-route", version = "0.1.0" }
 gruenspan-fab = { path = "crates/gruenspan-fab", version = "0.1.0" }
+gruenspan-bench = { path = "crates/gruenspan-bench", version = "0.1.0" }
 gruenspan-build = { path = "crates/gruenspan-build", version = "0.1.0" }
 gruenspan-parts = { path = "crates/gruenspan-parts", version = "0.1.0" }
 serde = { version = "1", features = ["derive"] }
@@ -28,6 +31,8 @@ opt-level = 3
 [profile.dev.package.gruenspan-board]
 opt-level = 3
 [profile.dev.package.gruenspan-build]
+opt-level = 3
+[profile.dev.package.gruenspan-bench]
 opt-level = 3
 [profile.dev.package.i_overlay]
 opt-level = 3

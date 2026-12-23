@@ -49,6 +49,8 @@ most: there the coil may be past its limit for a moment. TI itself recommends a 
 - **The gate threshold of the 2N7002** is given at 25 degrees only.
 - **The inductance of the relay's coil** (0.5 H) is a guess: the datasheet has none. The simulation uses it, the numbers do not.
 - **The models for the simulation** of diodes, transistors and LED are our own and have not been held against the curves.
+- **The LMR16006 in the simulation:** its soft start of 2 ms is read off a figure (page 15, figure 12), and it stops below 4 V, where the real one
+  goes on until about 3.5 V. How long the ESP32-C3 takes to boot (30 ms) is a guess in can-node's tests.
 - **Rules of thumb:** 0.8 as the converter's efficiency, half the gain of a transistor that is cold and saturated.
 - **The heat of a linear regulator** in SOT-223 is marked as unchecked. No product stands behind it: it is there to be compared with.
 - **Distances in the layout rules** are ours. The datasheets only say "close".

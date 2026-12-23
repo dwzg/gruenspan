@@ -17,3 +17,14 @@ jobs:
       - run: cargo test --workspace --locked
       - name: The examples' files are up to date
         run: cargo run -p probe-wink --locked && cargo run -p can-node --locked && git diff --exit-code examples
+
+  chip:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/can-node/chip
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.100.0 --profile minimal --component clippy,rustfmt --target riscv32imc-unknown-none-elf
+      - run: cargo clippy --release --locked -- -D warnings
+      - run: cargo build --release --locked

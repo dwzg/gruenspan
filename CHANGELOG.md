@@ -5,6 +5,11 @@
 - `gruenspan`: quantities with units and origins, parts, blocks, circuits, checks by numbers, simulation with ngspice, `design.json`.
 - `gruenspan`: the rule `past(guard, a, b, stub)`: what comes in at `a` meets the guard before it reaches `b`. A limit on the length
   cannot say that. With `behind(guard, pin, stub)` a block asks it of all that joins its net from outside. The simulation takes a resistor between two nets (`Sim::across`).
+- `gruenspan`: ngspice no longer sees some fast edges late. Without help it stepped over about every fifth one.
+  `Sim::pull` and `Sim::switch` tie nets together for as long as a wave says.
+- `gruenspan-bench`: firmware written against `embedded-hal` and `embedded-can` on a simulated board: pins, an analogue input, CAN with
+  other nodes on the bus, the loss of the supply.
+- `gruenspan-parts`: the model of the LMR16006 takes the power that it gives, also when its input goes, and has the soft start.
 - `gruenspan-parts`: the parts and circuits of probe-wink, for any board. Its numbers are from datasheets, with document and page
   (`docs/datasheets.md`).
 - `gruenspan-route`: placer and router of Leiterbahn 0.47.0 (commit `9ed6157`), without its KiCad reader. `race` tries several orders of
@@ -22,5 +27,5 @@
 - `gruenspan-parts`: `CanBus`, a CAN transceiver with its guard and a termination to solder in.
 - `gruenspan-parts`: joints between circuits (`feeds`, `measures`, `talks_usb`, `comes_in`), which join the nets and bring the rules for the way
   between them; `jlcpcb`, what every board made there starts from.
-- `examples/can-node`: a second board, from the blocks of the first one and `CanBus`.
+- `examples/can-node`: a second board, from the blocks of the first one and `CanBus`, with firmware.
 - `examples/probe-wink`: the board of Leiterbahn's example, from blocks, with its finished layout.
