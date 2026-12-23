@@ -17,6 +17,7 @@ gruenspan-route = { path = "crates/gruenspan-route", version = "0.1.0" }
 gruenspan-fab = { path = "crates/gruenspan-fab", version = "0.1.0" }
 gruenspan-bench = { path = "crates/gruenspan-bench", version = "0.1.0" }
 gruenspan-build = { path = "crates/gruenspan-build", version = "0.1.0" }
+gruenspan-worlds = { path = "crates/gruenspan-worlds", version = "0.1.0" }
 gruenspan-parts = { path = "crates/gruenspan-parts", version = "0.1.0" }
 serde = { version = "1", features = ["derive"] }
 # float_roundtrip: a number read is the number that was written

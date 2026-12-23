@@ -11,5 +11,6 @@ gruenspan.workspace = true
 gruenspan-parts.workspace = true
 
 [dev-dependencies]
+gruenspan-worlds.workspace = true
 gruenspan-board.workspace = true
 gruenspan-build.workspace = true

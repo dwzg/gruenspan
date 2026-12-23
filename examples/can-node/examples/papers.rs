@@ -1,8 +1,9 @@
 //! The papers that come with a device, written by the device: how far it goes, what each fault does, how to find it. Nobody has typed
 //! a line of `papers.md`. It takes about a minute.
-use can_node::scenes::{broken, car, node, scenes, talk_of_two, three};
+use can_node::scenes::{broken, car, guest, node, scenes, talk_of_two, three};
 use gruenspan::Node;
 use gruenspan::fault::sabotage;
+use gruenspan_worlds::{car_12v, truck_24v};
 
 fn main() -> Result<(), String> {
     let mut out = String::from(
@@ -23,6 +24,16 @@ fn main() -> Result<(), String> {
         "\n{} combinations were tried. That no other is here is no proof that there is none.\n",
         search.tried
     ));
+
+    say("\n## Where it lives\n\n");
+    say(
+        "Sent to [places](../../crates/gruenspan-worlds/src/lib.rs) that know nothing of it. \"asked\" is played with all values in the \
+         middle, at their lowest and at their highest; how far it goes, in the middle.\n",
+    );
+    let guest = guest(&c, &p);
+    for place in [car_12v(), truck_24v()] {
+        say(&format!("\n### {}\n\n{}", place.name, place.receive(&guest)?));
+    }
 
     let s = broken(&c, &p)?;
     let names: Vec<_> = scenes(&c, &p).into_iter().map(|s| s.name).collect();

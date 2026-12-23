@@ -70,6 +70,9 @@ impl Spice<ClipPins> for Clip {
     fn spice(&self, _: &ClipPins, _: &mut Deck) {}
 }
 
+/// What the bench takes hold of are its pins.
+pub mod guest;
+
 /// One module. The fields are what the trials change.
 pub struct ProbeWink {
     pub supply: fn(Wanted) -> Box<dyn Supply>,

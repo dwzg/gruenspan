@@ -1,6 +1,7 @@
 //! What the node goes through, with every fault there is, and how far its surroundings may go.
-use can_node::scenes::{broken, car, node, scenes, talk_of_two, three};
+use can_node::scenes::{broken, car, guest, node, scenes, talk_of_two, three};
 use gruenspan::fault::sabotage;
+use gruenspan_worlds::{car_12v, truck_24v};
 
 #[test]
 fn it_holds_in_every_scene() {
@@ -55,4 +56,24 @@ fn one_node_can_silence_the_others() {
     let beyond = |c: &gruenspan::fault::Case| c.victims().iter().any(|v| !v.starts_with("front."));
     assert!(!s.cases.iter().any(beyond), "{}", s.effects());
     assert!(silent.len() <= 6, "{names:?}");
+}
+
+/// The same car as for probe-wink, without a changed line. In a truck it dies, and it says of what.
+#[test]
+fn it_lives_in_a_car_and_not_in_a_truck() {
+    let (c, p) = node();
+    let guest = guest(&c, &p);
+    let wrong: Vec<_> = car_12v().stands(&guest).unwrap().into_iter().flatten().collect();
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    let truck = truck_24v();
+    let named: Vec<_> = truck.events.iter().zip(truck.stands(&guest).unwrap()).collect();
+    let wrong: Vec<_> = named.iter().filter(|(_, w)| w.is_some()).map(|(e, _)| e.name.as_str()).collect();
+    let dump = "the battery comes off while it is charged";
+    let chafed = "a signal's line is chafed and touches the battery's";
+    assert_eq!(
+        wrong,
+        ["the alternator's regulator is broken", dump, chafed],
+        "{named:?}",
+        named = { named.iter().filter_map(|(e, w)| Some(format!("{}: {}", e.name, w.as_ref()?))).collect::<Vec<_>>() }
+    );
 }

@@ -29,6 +29,10 @@ with the part. A maker may have a newer revision.
 | RT9080-33GJ5 (C841192) | Richtek, DS9080-05, June 2017 | [lcsc.com](https://www.lcsc.com/product-detail/C841192.html) |
 | SS34 (C8678) | MDD, SS32 thru SS3200, Rev. 2024A5 | [lcsc.com](https://www.lcsc.com/product-detail/C8678.html) |
 | SWPA5040S220MT (C68434) | Sunlord, SWPA series, 1 April 2019 | [szlcsc.com](https://atta.szlcsc.com/upload/public/pdf/source/20260722/2E1AF3DDC73E718387934E6B7AB7AF01.pdf) |
+| SMCJ40A, 48A, 58A, and how long any SMCJ stands how much heat | STMicroelectronics, SMCJ series, DS1284 Rev 11 | [st.com](https://www.st.com/resource/en/datasheet/smcj30a.pdf) |
+
+What happens in a car and in a truck is from T. Hegarty (Texas Instruments), "The Engineer's Guide To EMI In DC-DC Converters (Part 19)",
+[How2Power Today, May 2022](https://www.how2power.com/newsletters/2205/articles/H2PToday2205_design_TexasInstruments_part1.pdf?NOREDIR=1), which quotes ISO 16750-2 and ISO 7637-2. We have not read the standards.
 
 ## What was different from what we had
 
@@ -53,6 +57,7 @@ most: there the coil may be past its limit for a moment. TI itself recommends a 
   taken from it, and the ESP32-C3 asks for 0.75 of its supply, 2.48 V. It takes next to no current, so the real level is higher, but no
   number here says so.
 - **The voltage of resistors** is not checked: 150 V for UNI-ROYAL's 0805 (page 5 of its datasheet). Their heat is, in the simulation.
+- **How long a surge stopper takes how much**: ST's curve ends at 100 ms. For the 400 ms of a battery that comes off it is drawn on, to 39 W.
 - **Numbers for ordering** (LCSC) are missing for most surge stoppers, the 5.6 V zener, the IRLML0060 and the DMP6023LE.
 - **What the relay stands** in currents and heat nobody has entered yet; the simulation says so.
 - **How a linear regulator limits its current**, and how fast it follows a load: the model gives up to twice what it carries for good, at once.

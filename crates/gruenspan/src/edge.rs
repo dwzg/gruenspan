@@ -49,6 +49,17 @@ pub struct Reach {
     show: fn(f64) -> String,
 }
 
+impl Reach {
+    /// Without its name: `36 V, at 36.1 V it fails: ...`.
+    pub fn how_far(&self) -> String {
+        let holds = (self.show)(self.holds);
+        match &self.fails {
+            None => format!("{holds}, the end of the scale"),
+            Some((at, what)) => format!("{holds}, at {} it fails: {what}", (self.show)(*at)),
+        }
+    }
+}
+
 impl fmt::Display for Reach {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match &self.fails {
@@ -105,6 +116,17 @@ impl<'a> World<'a> {
     /// The scene for a setting of the knobs, in the order they are added.
     pub fn new(scene: impl Fn(&[f64]) -> Scene<'a> + 'a) -> Self {
         World { knobs: vec![], scene: Box::new(scene) }
+    }
+
+    /// With one knob, that has its numbers already.
+    pub(crate) fn plain(
+        name: &str,
+        calm: f64,
+        wild: f64,
+        show: fn(f64) -> String,
+        scene: impl Fn(f64) -> Scene<'a> + 'a,
+    ) -> Self {
+        World { knobs: vec![Knob { name: name.into(), calm, wild, show }], scene: Box::new(move |k| scene(k[0])) }
     }
 
     /// A knob, from an everyday value to one that nobody expects it to stand.

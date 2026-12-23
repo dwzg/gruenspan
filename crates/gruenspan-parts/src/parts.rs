@@ -284,6 +284,9 @@ impl Spice<TwoPins> for Coil22u {
     }
 }
 
+/// Half a wave of 60 Hz: so long is the surge by which diodes are sold.
+const HALF_WAVE: Seconds = seconds(8.3e-3);
+
 /// A diode of any kind, by its model and by what it stands.
 macro_rules! diodes {
     ($($(#[$doc:meta])* $name:ident { $prefix:literal, $footprint:literal, $value:literal, $lcsc:literal, $mpn:literal,
@@ -327,7 +330,7 @@ diodes! {
         blocks Some(volts(1000.0).source(sheet!(M7, "page 1"))),
         limits |a| vec![
             Limit::Steady(a, M7::CARRIES.up_to()),
-            Limit::Peak(a, amps(30.0).source(sheet!(M7, "page 1, for 8.3 ms")).up_to()),
+            Limit::Surge(a, amps(30.0).source(sheet!(M7, "page 1")), HALF_WAVE),
         ],
         model |_| "D(is=1n n=1.8 rs=0.05 cjo=15p)".into() }
     /// Small and fast.
@@ -344,7 +347,7 @@ diodes! {
         blocks Some(volts(100.0).source(sheet!(PMEG10010, "page 2, table 5"))),
         limits |a| vec![
             Limit::Steady(a, amps(1.0).source(sheet!(PMEG10010, "page 2, table 5")).up_to()),
-            Limit::Peak(a, amps(50.0).source(sheet!(PMEG10010, "page 2, table 5, for 8.3 ms")).up_to()),
+            Limit::Surge(a, amps(50.0).source(sheet!(PMEG10010, "page 2, table 5")), HALF_WAVE),
         ],
         model |_| "D(is=1u n=1.05 rs=0.08 cjo=80p)".into() }
     /// 40 V, 3 A, and leaks when hot.
@@ -352,7 +355,7 @@ diodes! {
         blocks Some(volts(40.0).source(sheet!(SS34, "page 1"))),
         limits |a| vec![
             Limit::Steady(a, amps(3.0).source(sheet!(SS34, "page 1")).up_to()),
-            Limit::Peak(a, amps(80.0).source(sheet!(SS34, "page 1, for 8.3 ms")).up_to()),
+            Limit::Surge(a, amps(80.0).source(sheet!(SS34, "page 1")), HALF_WAVE),
         ],
         model |_| "D(is=1u n=1.02 rs=0.04 cjo=300p)".into() }
     /// 12 V at 5 mA.
@@ -464,11 +467,31 @@ impl Tvs {
         SMCJ36CA true None, 36.0 40.0 44.2 58.1 25.9;
     }
 
+    pub const SMCJ40A: Tvs = Tvs::by_st("SMCJ40A", 40.0, 44.4, 46.7, 64.5, 24.0);
+    pub const SMCJ48A: Tvs = Tvs::by_st("SMCJ48A", 48.0, 53.3, 56.1, 77.4, 20.0);
+    pub const SMCJ58A: Tvs = Tvs::by_st("SMCJ58A", 58.0, 64.4, 67.8, 93.6, 16.0);
+
+    /// ST's sheet has where it begins at the least and typically: at the most it is taken to be as far from that on the other side.
+    const fn by_st(name: &'static str, passes: f64, least: f64, typical: f64, leaves: f64, takes: f64) -> Tvs {
+        const SHEET: &str = "STMicroelectronics SMCJ, DS1284 Rev 11, page 3";
+        Tvs {
+            name,
+            lcsc: None,
+            passes: volts(0.0).to(passes).source(SHEET),
+            breaks: volts(least).to(2.0 * typical - least).source(SHEET),
+            leaves: volts(leaves).source(SHEET),
+            takes: amps(takes).source(SHEET),
+            both_ways: false,
+        }
+    }
+
     /// From where it begins to the most it leaves.
     pub fn clamps(&self) -> Volts {
         self.breaks.with(self.leaves)
     }
 }
+
+const ST: &str = "STMicroelectronics SMCJ, DS1284 Rev 11, page 4, figure 4";
 
 impl Part for Tvs {
     type Pins = TvsPins;
@@ -496,6 +519,10 @@ impl Part for Tvs {
         vec![
             Limit::Peak(pins.cathode, amps(-back).to(self.takes.hi).source(sheet!(SMCJ, "pages 1 and 2"))),
             Limit::Pulse(watts(1500.0).source(sheet!(SMCJ, "page 1")), seconds(1e-3)),
+            // longer ones by ST's sheet for the same series: page 4, figure 4, which ends at 100 ms
+            Limit::Pulse(watts(480.0).source(ST), seconds(10e-3)),
+            Limit::Pulse(watts(100.0).source(ST), seconds(0.1)),
+            Limit::Pulse(watts(39.0).unchecked("ST's figure 4, drawn on from 100 ms"), seconds(0.4)),
             // 75 K/W to the air: 1 W makes it 75 degrees hotter
             Limit::Heat(watts(1.0).source(sheet!(SMCJ, "page 1, 75 C/W to the air around it"))),
         ]
@@ -809,9 +836,9 @@ impl Spice<Lmr16006Pins> for Lmr16006x {
     fn spice(&self, pins: &Lmr16006Pins, deck: &mut Deck) {
         let [vin, sw, fb, on] = [pins.vin, pins.sw, pins.fb, pins.shutdown].map(|p| deck.net(p));
         let (x, most, soft) = (deck.inner("x"), deck.inner("most"), deck.inner("soft"));
-        // It comes and goes between 3.9 and 4.1 V: a hard step is hard to solve. The real one holds on until about 3.5 V
-        // (page 6, figure 6).
-        let awake = format!("(v({on}) > 1.2 ? max(0, min(1, (v({vin})-3.9)/0.2)) : 0)");
+        // The real one comes at 4 V and goes at 3.55 (page 5, 7.5, and page 6, figure 6). This one gives the less the nearer it is to
+        // that: a hard step makes it come and go without end behind a long lead, and that is hard to solve
+        let awake = format!("(v({on}) > 1.2 ? max(0, min(1, (v({vin})-3.55)/0.45)) : 0)");
         // the soft start: 1 V on 1 uF after `STARTS`
         let (up, full) = (1e-6 / Self::STARTS, format!("max(0, min(1, (1.05-v({soft}))/0.05))"));
         deck.element('B', format!("0 {soft} I = {awake}*{up:e}*{full} - (1-{awake})*10m*v({soft})"));
@@ -1052,14 +1079,16 @@ impl Spice<Sn65hvd233Pins> for Sn65hvd233 {
         let [d, vcc, r, high, low, gnd] =
             [pins.d, pins.vcc, pins.r, pins.canh, pins.canl, pins.gnd].map(|p| deck.net(p));
         deck.resistor(&vcc, &d, ohms(1e5));
-        let says = format!("v({vcc}) > 2.5 && v({d}) < 1.4");
-        deck.element(
-            'B',
-            format!("{high} {gnd} I = {says} ? (v({high})-v({vcc}))/19.5 : (v({high})-0.7*v({vcc}))/50k"),
-        );
-        deck.element('B', format!("{low} {gnd} I = {says} ? v({low})/19.5 : (v({low})-0.7*v({vcc}))/50k"));
+        // slopes and no steps: one that says a word as soon as its supply suffices, and takes it away by that, has no solution
+        let slope = |x: String| format!("max(0, min(1, {x}))");
+        let says = format!("{}*{}", slope(format!("(v({vcc})-2.4)/0.2")), slope(format!("(1.45-v({d}))/0.1")));
+        let line =
+            |to: &str, node: &str| format!("{says}*(v({node})-{to})/19.5 + (1-{says})*(v({node})-0.7*v({vcc}))/50k");
+        deck.element('B', format!("{high} {gnd} I = {}", line(&format!("v({vcc})"), &high)));
+        deck.element('B', format!("{low} {gnd} I = {}", line("0", &low)));
         let out = deck.inner("out");
-        deck.element('B', format!("{out} {gnd} V = v({high})-v({low}) > 0.75 ? 0 : v({vcc})"));
+        let hears = slope(format!("(0.77-(v({high})-v({low})))/0.04"));
+        deck.element('B', format!("{out} {gnd} V = v({vcc})*{hears}"));
         deck.resistor(&out, &r, ohms(50.0));
     }
 }

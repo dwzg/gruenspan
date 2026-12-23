@@ -1,7 +1,10 @@
 //! The models against the numbers of their datasheets.
+use gruenspan::guest::Surroundings;
 use gruenspan::prelude::*;
-use gruenspan::sim::{Sim, Traces, Wave, stands};
+use gruenspan::sim::{Sim, Wave};
+use gruenspan::version::Record;
 use gruenspan_parts::*;
+use gruenspan_worlds::{car_12v, truck_24v};
 
 /// The voltage from `from` to `to` in each run, once it has settled, with so many volts at some nets.
 fn settled(c: &Circuit, drive: &[(Node, f64)], from: Node, to: Node) -> Vec<f64> {
@@ -153,32 +156,45 @@ fn a_converter_runs_with_shutdown_left_open() {
     all_within(&settled(&c, &[(ic.vin.into(), 24.0)], coil.b.into(), ic.gnd.into()), 3.15, 3.45, "3.3 V");
 }
 
-fn truck(input: &CarInput) -> gruenspan::Report {
+/// What goes wrong with this input before a converter, if it is sent there.
+fn sent(place: &Surroundings, input: CarInput) -> Vec<String> {
     let mut c = Circuit::new();
-    let p = c.block("input", input);
+    let p = c.block("power", &CarSupply { input, ..CarSupply::new(amps(0.35)) });
     c.ground(p.gnd);
-    let load = c.part("load", Resistor { ohms: ohms(10e3) });
-    c.join((p.rail, load.a));
-    c.join((p.gnd, load.b));
-    // 100 V behind 2 ohm for a millisecond
-    let points = vec![(0.0, 0.0), (1e-3, 32.0), (20e-3, 32.0), (20.01e-3, 100.0), (21e-3, 100.0), (21.01e-3, 32.0)];
-    let sim = Sim::new(&c).drive_behind(p.lead, Wave::Points(points), ohms(2.0));
-    let runs: Vec<Traces> = sim.corners(4, seconds(40e-3), seconds(2e-5)).unwrap();
-    stands(&runs, (30e-3, 40e-3))
+    let wrong = place.stands(&p.guest(&c, 0.35)).unwrap();
+    let named = place.events.iter().filter(|e| !e.signals()).zip(wrong);
+    named.filter_map(|(e, wrong)| Some(format!("{}: {}", e.name, wrong?))).collect()
 }
 
 #[test]
-fn an_input_for_a_truck_outlives_its_surge_and_one_for_a_car_does_not() {
-    let fits = CarInput {
-        stopper: Tvs::SMCJ33A,
-        bulk: Capacitor::ceramic(4.7e-6, 100.0),
-        ..CarInput::new(volts(18.0).to(32.0))
-    };
-    let report = truck(&fits);
-    assert!(report.ok(), "{report:#}");
-    let weak = CarInput { bulk: Capacitor::ceramic(4.7e-6, 50.0), ..fits };
-    let said: Vec<_> = truck(&weak).failed().map(|f| f.to_string()).collect();
-    assert!(said.len() == 1 && said[0].contains("input.bulk: sees from a to b"), "{said:?}");
+fn an_input_for_a_car_lives_in_a_car_and_one_for_a_truck_in_a_truck() {
+    let wrong = sent(&car_12v(), CarInput::new(volts(9.0).to(16.0)));
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    let wrong = sent(&truck_24v(), CarInput::for_24v(volts(18.0).to(32.0)));
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    let wrong = sent(&truck_24v(), CarInput::new(volts(18.0).to(32.0)));
+    assert!(wrong.iter().any(|w| w.starts_with("the battery comes off while it is charged")), "{wrong:#?}");
+}
+
+#[test]
+fn a_bulk_capacitor_for_a_truck_may_be_too_small_and_too_large() {
+    let with =
+        |farads| CarInput { bulk: Capacitor::electrolytic(farads, 100.0), ..CarInput::for_24v(volts(18.0).to(32.0)) };
+    let small = sent(&truck_24v(), with(4.7e-6));
+    assert!(small.len() == 1 && small[0].contains("power.supply.ic sees from vin to gnd"), "{small:#?}");
+    let large = sent(&truck_24v(), with(220e-6));
+    assert!(!large.is_empty() && large.iter().all(|w| w.contains("power.input.reverse")), "{large:#?}");
+}
+
+/// What this block has proven to do is kept in `records`. If it does less now, the next version has to say so by its number.
+#[test]
+fn the_number_of_the_version_says_what_has_changed() {
+    let mut c = Circuit::new();
+    let p = c.block("power", &CarSupply::new(amps(0.35)));
+    c.ground(p.gnd);
+    let now = Record::of(&p.guest(&c, 0.35), env!("CARGO_PKG_VERSION"), &car_12v()).unwrap();
+    let kept = concat!(env!("CARGO_MANIFEST_DIR"), "/records/car-supply.json");
+    now.check(kept.as_ref()).unwrap_or_else(|e| panic!("{e}"));
 }
 
 #[test]

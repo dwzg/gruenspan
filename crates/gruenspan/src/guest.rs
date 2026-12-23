@@ -1,0 +1,403 @@
+//! Would it live there? Surroundings that know no device, and devices that know no surroundings.
+//!
+//! What a car does to whatever is connected to it is the same for all devices, and somebody has looked it up. A [`Guest`] says once
+//! where its supply comes in, what it does all day, and by what one can tell that it works. [`Surroundings`] say what
+//! happens there. Neither has to know the other: any guest can be sent anywhere.
+use crate::circuit::{Circuit, Node};
+use crate::edge::{Reach, World};
+use crate::quantity::{Quantity, Seconds, Unit, Volts, seconds};
+use crate::scene::{PATIENCE, Scene};
+use crate::sim::{Corner, Sim, Traces, Wave, each};
+use std::collections::BTreeMap;
+use std::fmt;
+
+/// A device or a block, with what one has to know to send it anywhere.
+pub struct Guest<'a> {
+    circuit: &'a Circuit,
+    supply: Node,
+    /// They have the supply's voltage when somebody has switched them on: they get what it gets.
+    switched: Vec<Node>,
+    signals: Vec<Node>,
+    settles: f64,
+    needs: f64,
+    busy: Busy<'a>,
+    expected: Vec<Box<dyn Expects<'a> + 'a>>,
+}
+
+type Busy<'a> = Box<dyn Fn(Sim<'a>, &[f64]) -> Sim<'a> + 'a>;
+
+/// An expectation, whatever its unit.
+trait Expects<'a> {
+    /// `from` and `till`: where all has to be well. And the moments at which a round of work begins.
+    fn on<'b>(&'b self, scene: Scene<'b>, from: f64, till: f64, rounds: Vec<f64>) -> Scene<'b>
+    where
+        'a: 'b;
+}
+
+struct Always<U, F>(String, Quantity<U>, F);
+struct Does<U, F>(String, Quantity<U>, F);
+
+impl<'a, U: Unit, F: Fn(&Traces, f64, f64) -> (f64, f64) + 'a> Expects<'a> for Always<U, F> {
+    fn on<'b>(&'b self, scene: Scene<'b>, from: f64, till: f64, _: Vec<f64>) -> Scene<'b>
+    where
+        'a: 'b,
+    {
+        scene.expect(&self.0, self.1, move |t| (self.2)(t, from, till))
+    }
+}
+
+impl<'a, U: Unit, F: Fn(&Traces, f64) -> (f64, f64) + 'a> Expects<'a> for Does<U, F> {
+    fn on<'b>(&'b self, scene: Scene<'b>, _: f64, _: f64, rounds: Vec<f64>) -> Scene<'b>
+    where
+        'a: 'b,
+    {
+        scene.expect(&self.0, self.1, move |t| {
+            let all: Vec<_> = rounds.iter().map(|at| (self.2)(t, *at)).collect();
+            // (what is not a number once is not a number)
+            match all.iter().any(|(lo, hi)| lo.is_nan() || hi.is_nan()) {
+                true => (f64::NAN, f64::NAN),
+                false => all.into_iter().reduce(|a, b| (a.0.min(b.0), a.1.max(b.1))).unwrap_or((f64::NAN, f64::NAN)),
+            }
+        })
+    }
+}
+
+impl<'a> Guest<'a> {
+    /// `settles`: so long after its supply has come it works. `needs`: so long takes one round of what it does.
+    pub fn new(circuit: &'a Circuit, supply: impl Into<Node>, settles: Seconds, needs: Seconds) -> Self {
+        Guest {
+            circuit,
+            supply: supply.into(),
+            switched: vec![],
+            signals: vec![],
+            settles: settles.mid(),
+            needs: needs.mid(),
+            busy: Box::new(|sim, _| sim),
+            expected: vec![],
+        }
+    }
+
+    /// A line that has the supply's voltage when somebody has switched it on, as it is while the guest works. It gets what the supply
+    /// gets, surges and all.
+    pub fn switched(mut self, line: impl Into<Node>) -> Self {
+        self.switched.push(line.into());
+        self
+    }
+
+    /// A line with a signal to somewhere else. A chafed harness may join it to the supply or to ground.
+    pub fn signal(mut self, line: impl Into<Node>) -> Self {
+        self.signals.push(line.into());
+        self
+    }
+
+    /// What it does by itself, whatever goes on around it. It gets the moments at which a round of it begins.
+    pub fn busy(mut self, does: impl Fn(Sim<'a>, &[f64]) -> Sim<'a> + 'a) -> Self {
+        self.busy = Box::new(does);
+        self
+    }
+
+    /// What has to be so all the time that it works, from one moment to another.
+    pub fn always<U: Unit>(
+        mut self,
+        what: &str,
+        allowed: Quantity<U>,
+        seen: impl Fn(&Traces, f64, f64) -> (f64, f64) + 'a,
+    ) -> Self {
+        self.expected.push(Box::new(Always(what.into(), allowed, seen)));
+        self
+    }
+
+    /// What has to come of a round of work that begins at a moment.
+    pub fn does<U: Unit>(
+        mut self,
+        what: &str,
+        allowed: Quantity<U>,
+        seen: impl Fn(&Traces, f64) -> (f64, f64) + 'a,
+    ) -> Self {
+        self.expected.push(Box::new(Does(what.into(), allowed, seen)));
+        self
+    }
+
+    /// An ordinary day: nothing happens to it.
+    pub(crate) fn day(&self, rest: f64) -> Scene<'_> {
+        let nothing = Event::for_good("an ordinary day", crate::quantity::volts(rest));
+        self.meets(rest, &nothing, rest, Corner::Middle)
+    }
+
+    pub(crate) fn circuit(&self) -> &'a Circuit {
+        self.circuit
+    }
+
+    /// The scene in which an event happens to it, as bad as `level`.
+    fn meets<'b>(&'b self, rest: f64, event: &Event, level: f64, corner: Corner) -> Scene<'b>
+    where
+        'a: 'b,
+    {
+        // it comes to rest, then it happens, and unless it goes on for ever there is time to get up again
+        let (start, round) = (self.settles, self.needs);
+        let wave = match &event.shape {
+            Shape::ForGood => vec![(0.0, level), (self.settles + round, level)],
+            Shape::Passing(points) => points(level, rest),
+        };
+        let over = start + wave.last().map_or(0.0, |p| p.0);
+        let (till, from, rounds) = match event.asks {
+            Asks::ToWork if over - start >= 2.0 * round => {
+                (over + round, start, vec![start, (start + over) / 2.0, over])
+            }
+            Asks::ToWork => (over + 2.0 * round, start, vec![start, over + round]),
+            Asks::ToRecover => (over + self.settles + round, over + self.settles, vec![over + self.settles]),
+        };
+        let on = |points: &[(f64, f64)], before: f64, after: f64| {
+            let mut all = vec![(0.0, before)];
+            all.extend([(start, before)]);
+            let last = points.last().map_or(before, |p| p.1);
+            all.extend(points.iter().map(|p| (start + p.0.max(EDGE), p.1)));
+            if last != after {
+                all.push((over + EDGE, after));
+            }
+            all.dedup_by(|b, a| b.0 <= a.0);
+            all
+        };
+        let up = |points: Vec<(f64, f64)>| {
+            // the supply itself comes up within a tenth of a millisecond
+            let v = points[0].1;
+            [(0.0, 0.0), (1e-4, v)].into_iter().chain(points.into_iter().skip(1)).collect::<Vec<_>>()
+        };
+        let through = |calm: f64| Wave::Points(on(&[(0.0, event.behind), (over - start, event.behind)], calm, calm));
+        let quiet = Wave::Points(up(vec![(0.0, rest), (till, rest)]));
+        let hit = Wave::Points(up(on(&wave, rest, rest)));
+
+        let mut sim = Sim::new(self.circuit).at(corner);
+        let all = [self.supply].into_iter().chain(self.switched.iter().copied());
+        for (i, line) in all.enumerate() {
+            let calm = if i == 0 { BATTERY } else { 10.0 };
+            sim = match event.signals {
+                true => sim.drive_through(line, quiet.clone(), Wave::Steady(calm)),
+                false => sim.drive_through(line, hit.clone(), through(calm)),
+            };
+        }
+        if event.signals {
+            for line in &self.signals {
+                sim = sim.drive_through(*line, Wave::Steady(level), through(1e9));
+            }
+        }
+        let sim = (self.busy)(sim, &rounds);
+        let steady = match event.shape {
+            Shape::ForGood => (over - 0.3 * (over - start), over),
+            Shape::Passing(_) => (till - round, till),
+        };
+        let name = format!("{} {}", event.name, (event.show)(level));
+        let scene = Scene::new(&name, sim, seconds(till), seconds((till / 1500.0).min(2e-4)), steady);
+        self.expected.iter().fold(scene, |scene, e| e.on(scene, from, till, rounds.clone()))
+    }
+}
+
+/// How long it takes until something has happened, in seconds, where nothing else is said.
+const EDGE: f64 = 1e-5;
+/// A battery and the lead to it.
+const BATTERY: f64 = 0.1;
+
+/// What a guest is expected to do about something that happens to it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Asks {
+    /// Go on as if nothing was.
+    ToWork,
+    /// Outlive it, and work again by itself when it is over.
+    ToRecover,
+}
+
+/// Something that happens to whoever is there, more or less badly.
+pub struct Event {
+    pub name: String,
+    /// Who says that it happens, and how badly.
+    pub source: &'static str,
+    pub asks: Asks,
+    pub calm: f64,
+    /// So bad it may get.
+    pub asked: f64,
+    /// Where the search for its limit ends.
+    pub wild: f64,
+    show: fn(f64) -> String,
+    behind: f64,
+    signals: bool,
+    shape: Shape,
+}
+
+enum Shape {
+    ForGood,
+    Passing(WaveOf),
+}
+
+/// From the level and the voltage at rest to points in time.
+type WaveOf = Box<dyn Fn(f64, f64) -> Vec<(f64, f64)>>;
+
+impl Event {
+    fn new<U: Unit>(name: &str, asked: Quantity<U>, shape: Shape) -> Self {
+        let show = |x| Quantity::<U>::new(x, x).to_string();
+        let asked = asked.mid();
+        Event {
+            name: name.into(),
+            source: "",
+            asks: Asks::ToWork,
+            calm: 0.0,
+            asked,
+            wild: 2.0 * asked,
+            show,
+            behind: BATTERY,
+            signals: false,
+            shape,
+        }
+    }
+
+    /// The supply has another voltage, until nothing moves any more.
+    pub fn for_good(name: &str, asked: Volts) -> Self {
+        Event::new(name, asked, Shape::ForGood)
+    }
+
+    /// The supply does something and is back again. `wave`: from the level and the voltage at rest to points in time, in seconds from
+    /// where it begins, and the voltage.
+    pub fn passing<U: Unit>(
+        name: &str,
+        asked: Quantity<U>,
+        wave: impl Fn(f64, f64) -> Vec<(f64, f64)> + 'static,
+    ) -> Self {
+        Event::new(name, asked, Shape::Passing(Box::new(wave)))
+    }
+
+    /// From a level that is nothing special to one that nobody expects it to stand.
+    pub fn from<U: Unit>(self, calm: Quantity<U>, wild: Quantity<U>) -> Self {
+        Event { calm: calm.mid(), wild: wild.mid(), ..self }
+    }
+
+    pub fn source(self, source: &'static str) -> Self {
+        Event { source, ..self }
+    }
+
+    pub fn asks(self, asks: Asks) -> Self {
+        Event { asks, ..self }
+    }
+
+    /// The resistance behind which it happens.
+    pub fn behind(self, ohms: f64) -> Self {
+        Event { behind: ohms, ..self }
+    }
+
+    /// Does it happen to the lines with signals?
+    pub fn signals(&self) -> bool {
+        self.signals
+    }
+
+    /// It happens to the lines with signals and not to the supply.
+    pub fn to_signals(self) -> Self {
+        Event { signals: true, ..self }
+    }
+}
+
+/// Somewhere a device may live.
+pub struct Surroundings {
+    pub name: String,
+    /// The supply's voltage when nothing happens.
+    pub rest: Volts,
+    pub events: Vec<Event>,
+    /// What happens there as well, and is not in here.
+    pub left_out: Vec<&'static str>,
+}
+
+/// What came of one event.
+pub struct Met {
+    pub event: String,
+    pub asks: Asks,
+    pub asked: String,
+    /// What went wrong at the level that was asked for, with all values in the middle, at their lowest or at their highest.
+    pub wrong: Option<String>,
+    /// How far it goes, with all values in the middle. An error if it does not even stand the calm end.
+    pub reach: Result<Reach, String>,
+}
+
+/// How it was.
+pub struct Stay {
+    pub place: String,
+    pub met: Vec<Met>,
+}
+
+impl Stay {
+    pub fn lives(&self) -> bool {
+        self.met.iter().all(|m| m.wrong.is_none())
+    }
+}
+
+impl Surroundings {
+    /// An event with this name: put in its place if there is one, else added.
+    pub fn with(mut self, event: Event) -> Self {
+        self.events.retain(|e| e.name != event.name);
+        self.events.push(event);
+        self
+    }
+
+    pub(crate) fn applies<'e>(&'e self, guest: &'e Guest) -> impl Iterator<Item = &'e Event> {
+        self.events.iter().filter(|e| !e.signals || !guest.signals.is_empty())
+    }
+
+    /// Everything that happens there, each as bad as it may get: for [`sabotage`](crate::fault::sabotage).
+    pub fn scenes<'b>(&self, guest: &'b Guest) -> Vec<Scene<'b>> {
+        let rest = self.rest.mid();
+        self.applies(guest).map(|e| guest.meets(rest, e, e.asked, Corner::Middle)).collect()
+    }
+
+    /// Does it stand all that may happen there? Each event as bad as it may get, with all values in the middle, at their lowest and
+    /// at their highest. For each what went wrong.
+    pub fn stands(&self, guest: &Guest) -> Result<Vec<Option<String>>, String> {
+        let corners = [Corner::Middle, Corner::Lows, Corner::Highs];
+        let events: Vec<_> = self.applies(guest).collect();
+        let scenes: Vec<Scene> =
+            events.iter().flat_map(|e| corners.iter().map(|c| guest.meets(self.rest.mid(), e, e.asked, *c))).collect();
+        let decks = scenes.iter().map(|s| s.deck(&s.sim)).collect::<Result<Vec<_>, _>>()?;
+        let mut wrong = BTreeMap::new();
+        each(&decks, Some(PATIENCE), |i, result| {
+            let told = match scenes[i].judge(&scenes[i].sim, result) {
+                Ok(v) if v.held() => None,
+                Ok(v) => Some(scenes[i].tell(&v)),
+                Err(e) => Some(format!("nobody can tell: {}", e.lines().next().unwrap_or_default())),
+            };
+            wrong.insert(i, told);
+        });
+        let of = |e: usize| {
+            (0..corners.len()).find_map(|c| wrong[&(e * corners.len() + c)].clone().map(|w| (corners[c], w)))
+        };
+        Ok((0..events.len())
+            .map(|e| of(e).map(|(c, w)| if c == Corner::Middle { w } else { format!("with {c}: {w}") }))
+            .collect())
+    }
+
+    /// Send it there: does it stand all that may happen, and how far would it go?
+    pub fn receive(&self, guest: &Guest) -> Result<Stay, String> {
+        let wrong = self.stands(guest)?;
+        let mut met = vec![];
+        for (event, wrong) in self.applies(guest).zip(wrong) {
+            let world = World::plain(&event.name, event.calm, event.wild, event.show, |level| {
+                guest.meets(self.rest.mid(), event, level, Corner::Middle)
+            });
+            let reach = world.reach().map(|mut all| all.remove(0));
+            let asked = (event.show)(event.asked);
+            met.push(Met { event: event.name.clone(), asks: event.asks, asked, wrong, reach });
+        }
+        Ok(Stay { place: self.name.clone(), met })
+    }
+}
+
+/// As a table in Markdown.
+impl fmt::Display for Stay {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        writeln!(f, "| {} | asked | | goes to |\n|---|---|---|---|", self.place)?;
+        for m in &self.met {
+            let asks = if m.asks == Asks::ToWork { "works on" } else { "recovers" };
+            let went = m.wrong.as_ref().map_or(asks.to_string(), |w| format!("**no:** {w}"));
+            let goes = match &m.reach {
+                Err(e) => e.clone(),
+                Ok(r) => r.how_far(),
+            };
+            writeln!(f, "| {} | {} | {went} | {goes} |", m.event, m.asked)?;
+        }
+        Ok(())
+    }
+}

@@ -35,6 +35,7 @@ dependencies = [
  "gruenspan-board",
  "gruenspan-build",
  "gruenspan-parts",
+ "gruenspan-worlds",
 ]
 
 [[package]]
@@ -208,6 +209,7 @@ name = "gruenspan-parts"
 version = "0.1.0"
 dependencies = [
  "gruenspan",
+ "gruenspan-worlds",
 ]
 
 [[package]]
@@ -216,6 +218,13 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "gruenspan-worlds"
+version = "0.1.0"
+dependencies = [
+ "gruenspan",
 ]
 
 [[package]]
@@ -345,6 +354,7 @@ dependencies = [
  "gruenspan-board",
  "gruenspan-build",
  "gruenspan-parts",
+ "gruenspan-worlds",
 ]
 
 [[package]]

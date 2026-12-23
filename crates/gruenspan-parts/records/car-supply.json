@@ -1,0 +1,114 @@
+{
+  "version": "0.1.0",
+  "place": "a car with 12 V",
+  "goes": {
+    "a fuse blows somewhere else": {
+      "stood": true,
+      "calm": 14.0,
+      "to": 0.0,
+      "end": true
+    },
+    "a loose contact, for": {
+      "stood": true,
+      "calm": 0.0001,
+      "to": 0.4,
+      "end": true
+    },
+    "an ordinary day": {
+      "stood": true,
+      "calm": 14.0,
+      "to": 14.0,
+      "end": true
+    },
+    "somebody beside it is switched off": {
+      "stood": true,
+      "calm": 0.0,
+      "to": 220.0,
+      "end": false
+    },
+    "somebody helps with a truck's battery": {
+      "stood": true,
+      "calm": 14.0,
+      "to": 36.0,
+      "end": false
+    },
+    "the alternator's regulator is broken": {
+      "stood": true,
+      "calm": 14.0,
+      "to": 36.0,
+      "end": true
+    },
+    "the battery comes off while it is charged": {
+      "stood": true,
+      "calm": 14.0,
+      "to": 37.3,
+      "end": false
+    },
+    "the battery is full": {
+      "stood": true,
+      "calm": 14.0,
+      "to": 36.0,
+      "end": true
+    },
+    "the battery is low": {
+      "stood": true,
+      "calm": 14.0,
+      "to": 4.98,
+      "end": false
+    },
+    "the battery is the wrong way round": {
+      "stood": true,
+      "calm": 0.0,
+      "to": -56.0,
+      "end": true
+    },
+    "the engine starts, ice-cold": {
+      "stood": true,
+      "calm": 14.0,
+      "to": 0.0,
+      "end": true
+    },
+    "the engine starts, warm": {
+      "stood": true,
+      "calm": 14.0,
+      "to": 4.98,
+      "end": false
+    },
+    "the supply is cut off beside a motor": {
+      "stood": true,
+      "calm": 0.0,
+      "to": -450.0,
+      "end": true
+    }
+  },
+  "shows": {
+    "it gives": {
+      "allowed": [
+        3.16,
+        3.41
+      ],
+      "on_a_day": [
+        3.29,
+        3.29
+      ],
+      "broken": [
+        0.0,
+        12.6
+      ]
+    },
+    "it takes from the battery": {
+      "allowed": [
+        0.0,
+        0.5
+      ],
+      "on_a_day": [
+        0.105,
+        0.105
+      ],
+      "broken": [
+        0.0,
+        80.2
+      ]
+    }
+  }
+}

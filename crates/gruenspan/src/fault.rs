@@ -56,7 +56,9 @@ impl Circuit {
     pub fn faults(&self, under: &str) -> Vec<Fault> {
         let mut out = vec![];
         for part in self.parts().filter(|p| p.modelled && p.path.starts_with(under)) {
-            let joined: Vec<_> = part.pins.iter().copied().filter(|p| !self.alone(*p)).collect();
+            // a pin that is joined to nothing, and not left open on purpose, is where the block goes on to somewhere else
+            let joined: Vec<_> =
+                part.pins.iter().copied().filter(|p| !self.alone(*p) || !self.leaves_open(*p)).collect();
             out.extend(joined.iter().take(if part.pins.len() == 2 { 1 } else { usize::MAX }).map(|p| Fault::Open(*p)));
             let pads: BTreeMap<u32, Pin> = part
                 .table
@@ -152,7 +154,8 @@ pub fn sabotage(c: &Circuit, scenes: &[Scene], faults: &[Fault]) -> Result<Sabot
             let felt = |pin: Pin| {
                 let part = c.parts().find(|p| p.pins.contains(&pin)).expect("a pin is a part's");
                 let others = c.parts().flat_map(|p| &p.pins).filter(|p| !part.pins.contains(p) && c.joined(**p, pin));
-                scene.sim.holds(pin) || others.into_iter().any(|p| scene.sim.uses(*p))
+                let ground = c.ground_net() == Some(c.root(pin));
+                ground || scene.sim.holds(pin) || others.into_iter().any(|p| scene.sim.uses(*p))
             };
             let told = match fault {
                 Fault::Open(a) => (scene.sim.uses(a) || scene.sim.names(a)) && felt(a),

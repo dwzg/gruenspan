@@ -1,6 +1,7 @@
 //! What makes one voltage out of another.
-use crate::circuits::Divider;
+use crate::circuits::{CarInput, CarInputPorts, Divider};
 use crate::parts::*;
+use gruenspan::guest::Guest;
 use gruenspan::prelude::*;
 
 const TI: &str = "TI LMR16006 datasheet (SNVSA24), 11.1 layout guidelines";
@@ -182,5 +183,61 @@ impl Block for Linear {
         c.claim("turns into heat", (from - gives) * drawn, watts(0.0).to(1.2).unchecked("SOT-223 on 2 cm2, a guess"))
             .why("SOT-223 on 2 cm2 of copper, 85 degrees around it");
         SupplyPorts { vin, vout, gnd, gives, input: ic.input, output: ic.out, quiet: vec![] }
+    }
+}
+
+/// All of the way from a car's battery to a controller's supply: [`CarInput`] and what makes the voltage.
+pub struct CarSupply {
+    pub input: CarInput,
+    pub volts: f64,
+    pub amps: Amps,
+    pub makes: fn(Wanted) -> Box<dyn Supply>,
+}
+
+impl CarSupply {
+    /// 3.3 V out of 9 to 16 V.
+    pub fn new(amps: Amps) -> Self {
+        CarSupply {
+            input: CarInput::new(volts(9.0).to(16.0)),
+            volts: 3.3,
+            amps,
+            makes: |wanted| Box::new(Buck(wanted)),
+        }
+    }
+}
+
+pub struct CarSupplyPorts {
+    pub lead: Node,
+    pub vout: Node,
+    pub gnd: Node,
+    pub gives: Volts,
+    pub input: CarInputPorts,
+    pub supply: SupplyPorts,
+}
+
+impl Block for CarSupply {
+    type Ports = CarSupplyPorts;
+
+    fn build(&self, c: &mut Circuit) -> CarSupplyPorts {
+        let input = c.block("input", &self.input);
+        let wanted = Wanted { volts: self.volts, amps: self.amps, from: input.gives };
+        let supply = c.block("supply", &*(self.makes)(wanted));
+        input.feeds(c, &supply);
+        CarSupplyPorts { lead: input.lead, vout: supply.vout, gnd: input.gnd, gives: supply.gives, input, supply }
+    }
+}
+
+impl CarSupplyPorts {
+    /// Ready to be sent anywhere. It has to carry `amps`, and give what it says by its own numbers.
+    pub fn guest<'a>(&'a self, c: &'a Circuit, amps: f64) -> Guest<'a> {
+        let (vout, gives) = (self.vout, self.gives.mid());
+        let from = self.input.reverse.anode;
+        Guest::new(c, self.lead, seconds(20e-3), seconds(2e-3))
+            .busy(move |sim, _| sim.load(vout, ohms(gives / amps)))
+            .always("it gives", self.gives, move |t, a, b| t.of(vout).between(a, b).range())
+            .always("it takes from the battery", gruenspan::amps(0.0).to(0.5), move |t, a, b| {
+                let mean = t.current(from).between(a, b).mean();
+                (mean, mean)
+            })
     }
 }

@@ -4,6 +4,7 @@
 use crate::{CanNode, Ports};
 use gruenspan::edge::World;
 use gruenspan::fault::{Sabotage, sabotage};
+use gruenspan::guest::Guest;
 use gruenspan::prelude::*;
 use gruenspan::scene::Scene;
 use gruenspan::sim::{Sim, Traces, Wave};
@@ -19,6 +20,48 @@ const BUS: Ohms = ohms(60.0);
 /// All scenes.
 pub fn scenes<'a>(c: &'a Circuit, p: &'a Ports) -> Vec<Scene<'a>> {
     vec![works(c, p), starts(c, p), parked(c, p), surge(c, p), harness(c, p), reversed(c, p), gap(c, p)]
+}
+
+/// The node, ready to be sent anywhere: where its supply comes in, what it does all day, and by what one can tell that it works.
+///
+/// The controller takes its current and drives its pins from its own supply: without that it does neither.
+pub fn guest<'a>(c: &'a Circuit, p: &'a Ports) -> Guest<'a> {
+    let ic = &p.mcu.ic;
+    let light = p.mcu.light.expect("this node has a light");
+    let bus = move |from: f64, till: f64| {
+        move |t: &Traces, at: f64| t.across(p.plug.high, p.plug.low).between(at + from, at + till).range()
+    };
+    let seen =
+        |pin: Pin, from: f64, till: f64| move |t: &Traces, at: f64| t.of(pin).between(at + from, at + till).range();
+    // up after 12 ms, and the filter of the battery's voltage takes 6 ms: four times that
+    Guest::new(c, p.plug.battery, seconds(36e-3), seconds(4e-3))
+        .switched(p.plug.ignition)
+        .signal(p.plug.high)
+        .signal(p.plug.low)
+        .busy(move |sim, rounds| {
+            // each round it says a word, from 1 to 2 ms after its beginning
+            let talks = |rest: f64, word: f64| {
+                let word =
+                    |at: &f64| [(at + 1e-3, rest), (at + 1.001e-3, word), (at + 2e-3, word), (at + 2.001e-3, rest)];
+                Wave::Points([(0.0, rest)].into_iter().chain(rounds.iter().flat_map(word)).collect())
+            };
+            sim.across(p.plug.high, p.plug.low, BUS)
+                .across(ic.v33, ic.gnd, ohms(3.3 / WORKS))
+                .across(ic.v33, ic.io7, PIN)
+                .switch(ic.io10, ic.v33, PIN, talks(1.0, 0.0))
+                .switch(ic.io10, ic.gnd, PIN, talks(0.0, 1.0))
+        })
+        .always("the controller's supply", Esp32C3::TAKES, move |t, from, till| {
+            t.across(ic.v33, ic.gnd).between(from, till).range()
+        })
+        .always("it knows that the ignition is on", volts(0.0).to(0.8), move |t, from, till| {
+            t.of(ic.io1).between(from, till).range()
+        })
+        .always("its light", amps(0.8e-3).to(2e-3), move |t, from, till| t.current(light).between(from, till).range())
+        .does("a word on the bus", volts(1.5).to(3.0), bus(1.2e-3, 1.9e-3))
+        .does("silence on the bus", volts(-0.05).to(0.05), bus(2.2e-3, 3.9e-3))
+        .does("it hears a word", volts(0.0).to(0.8), seen(ic.io20, 1.2e-3, 1.9e-3))
+        .does("it hears silence", volts(2.5).to(3.6), seen(ic.io20, 2.2e-3, 3.9e-3))
 }
 
 /// The battery comes at 0, and the bus has its two ends.

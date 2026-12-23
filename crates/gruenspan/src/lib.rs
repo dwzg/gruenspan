@@ -8,6 +8,8 @@
 //! - [`sim::Sim`]: whether it does what it should, in ngspice, and [`sim::stands`]: whether each part outlives it;
 //! - [`fault::sabotage`]: which of its parts nobody would miss, what each fault does, and how to find it;
 //! - [`edge::World`]: how far its surroundings may go before it fails;
+//! - [`guest::Surroundings`]: whether it would live there, with surroundings that somebody else has written;
+//! - [`version::Record`]: what a block has proven to do, kept beside it, and what a change to it means for all who use it;
 //! - [`Circuit::design`]: the board as it is meant to be, a [`design::Design`], for placer, router and checker.
 //!
 //! ```
@@ -57,6 +59,7 @@ mod circuit;
 pub mod design;
 pub mod edge;
 pub mod fault;
+pub mod guest;
 mod names;
 mod part;
 mod quantity;
@@ -64,6 +67,7 @@ mod report;
 pub mod rule;
 pub mod scene;
 pub mod sim;
+pub mod version;
 
 pub use circuit::{Block, Circuit, Node, Nodes, PartInfo, Placed};
 pub use names::Names;

@@ -11,6 +11,7 @@ gruenspan.workspace = true
 gruenspan-parts.workspace = true
 
 [dev-dependencies]
+gruenspan-worlds.workspace = true
 can-node-firmware = { path = "firmware" }
 embedded-can = "0.4"
 embedded-hal = "1"

@@ -6,6 +6,7 @@ use crate::quantity::{Amps, Quantity, Unit, Volts, amps, volts};
 use crate::report::{Claim, Report};
 use crate::rule::{Rule, What};
 use crate::sim::Deck;
+use std::any::Any;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ops::Deref;
 use std::rc::Rc;
@@ -231,6 +232,8 @@ pub struct Circuit {
     rules: Vec<Stated>,
     lines: BTreeMap<Node, Lines>,
     open: HashSet<Pin>,
+    /// By path: a part of the same type that somebody wants there instead, and the name of the type.
+    instead: BTreeMap<String, (Box<dyn Any>, &'static str)>,
 }
 
 impl Circuit {
@@ -280,10 +283,24 @@ impl Circuit {
         n
     }
 
+    /// Another part in the place of one that a block will add: `converter.cout`. It has to be of the same type. Say it before the block is
+    /// added. So one can take a block from somebody else and have another capacitor in it.
+    ///
+    /// What the block has worked out from its own part it does not work out again.
+    pub fn instead<P: Part>(&mut self, path: &str, part: P) {
+        self.instead.insert(path.into(), (Box::new(part), std::any::type_name::<P>()));
+    }
+
     /// Add a part.
     #[track_caller]
     pub fn part<P: Part>(&mut self, name: &str, part: P) -> Placed<P> {
         let (path, id) = (self.path(name), PartId(self.parts.len()));
+        let part = match self.instead.remove(&path) {
+            None => part,
+            Some((other, kind)) => *other.downcast::<P>().unwrap_or_else(|_| {
+                panic!("{path} is a {}, and there is to be a {kind} instead", std::any::type_name::<P>())
+            }),
+        };
         let mut table = P::Pins::TABLE.iter();
         let mut made = vec![];
         let pins = P::Pins::make(|| {
@@ -425,6 +442,11 @@ impl Circuit {
             .all(|n| n == pin.0 || self.nodes[n as usize].pin.is_none() || self.root(Node(n)) != root)
     }
 
+    /// Has somebody said that this pin is to be joined to nothing?
+    pub(crate) fn leaves_open(&self, pin: Pin) -> bool {
+        self.open.contains(&pin)
+    }
+
     /// The nets that a pin is on, each by one of its nodes.
     pub(crate) fn nets(&self) -> BTreeSet<Node> {
         self.parts.iter().flat_map(|p| &p.pins).map(|p| self.root(*p)).collect()
@@ -469,6 +491,9 @@ impl Circuit {
                 (false, true) => say(path, "to be left open, but it is joined".into(), Some(false)),
                 _ => {}
             }
+        }
+        for path in self.instead.keys() {
+            say(path, "another part is to be here instead, but there is none".into(), Some(false));
         }
         let mut supplied: BTreeMap<Node, (Volts, Amps)> = BTreeMap::new();
         for (node, v, a) in &self.sources {

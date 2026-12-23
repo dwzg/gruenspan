@@ -115,6 +115,10 @@ pub enum Limit {
     Steady(Pin, Amps),
     /// The current into a pin at any moment.
     Peak(Pin, Amps),
+    /// The peak of one half sine into a pin, and how long that lasts: 30 A for 8.3 ms. What is shorter may be more, in the way that
+    /// makers of rectifiers count: the square of the current, summed over a stretch, grows with the root of its length. Below 0.1 ms
+    /// that is not said to hold, and what is allowed for 0.1 ms counts.
+    Surge(Pin, Amps, Seconds),
     /// Heat, in its mean for good.
     Heat(Watts),
     /// Heat, in its mean over any stretch so long.

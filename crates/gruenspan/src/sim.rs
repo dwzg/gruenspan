@@ -246,6 +246,19 @@ impl<'a> Sim<'a> {
         self
     }
 
+    /// The same, and the resistance changes as well: a battery behind next to nothing, and a surge behind a few ohm.
+    pub fn drive_through(mut self, node: impl Into<Node>, wave: Wave, ohms: Wave) -> Self {
+        self.corners.extend(wave.corners());
+        self.corners.extend(ohms.corners());
+        self.count += 1;
+        let (n, node) = (self.count, held(node.into()));
+        self.lines.push((format!("Vbench{n} bench{n}_far 0 {}", wave.text()), None));
+        self.lines.push((format!("Vohms{n} bench{n}_ohms 0 {}", ohms.text()), None));
+        let current = format!("(v(bench{n}_far)-v({node}))/v(bench{n}_ohms)");
+        self.lines.push((format!("Bbench{n} 0 {node} I = {current}"), None));
+        self
+    }
+
     /// Take a current out of a net.
     pub fn draw(mut self, node: impl Into<Node>, wave: Wave) -> Self {
         self.corners.extend(wave.corners());
@@ -407,8 +420,10 @@ impl<'a> Sim<'a> {
         }
         let (time, step) = (time.mid(), step.mid());
         out += &self.watch(time);
-        let _ =
-            write!(out, ".options reltol=0.003 gmin=1e-11 minbreak=1e-11\n.tran {step:e} {time:e} 0 {step:e} uic\n");
+        let _ = write!(
+            out,
+            ".options reltol=0.003 gmin=1e-11 minbreak=1e-11 rshunt=1e12\n.tran {step:e} {time:e} 0 {step:e} uic\n"
+        );
         Ok(out)
     }
 
@@ -502,7 +517,13 @@ pub(crate) fn each(
 
 /// Run a deck. Where its equations cannot be solved in the usual way, try others that are slower or a bit less sharp.
 fn ngspice(deck: &str, time: f64, patience: Option<Duration>) -> Result<Columns, String> {
-    const OTHERS: [&str; 3] = ["", ".options method=gear itl4=50\n", ".options method=gear itl4=100 cshunt=1e-12\n"];
+    // Gear's method first: the trapezoidal one rings at every step where a current source works against a coil, and takes thirty times as long
+    const OTHERS: [&str; 4] = [
+        ".options method=gear\n",
+        ".options method=gear itl4=50\n",
+        ".options method=gear itl4=100 cshunt=1e-12\n",
+        "",
+    ];
     let mut said = String::new();
     for options in OTHERS {
         match once(&format!("{deck}{options}"), time, patience) {
@@ -697,6 +718,20 @@ pub fn stands(runs: &[Traces], steady: (f64, f64)) -> Report {
                 claims.push(worst(runs, path, &what, most, amps, |t| {
                     let i = t.current(pin);
                     (i.min(), i.max())
+                }));
+            }
+            Limit::Surge(pin, most, long) => {
+                let what = format!("takes at {} in a surge, as if it were a half sine of {long}", c.field(pin));
+                claims.push(worst(runs, path, &what, most.up_to(), amps, |t| {
+                    let i = t.current(pin);
+                    let square = t.trace(i.points().map(|(_, i)| i.max(0.0).powi(2)).collect::<Vec<_>>());
+                    let long = long.mid();
+                    // each stretch half as long as the one before
+                    let all = std::iter::successors(Some(long), |d| Some(d / 2.0)).take_while(|d| *d > 1e-4);
+                    // a half sine has half the square of its peak in its mean
+                    let like = |d: f64| (2.0 * square.densest(d) * (d / long).sqrt()).sqrt();
+                    let most = all.chain([long.min(1e-4)]).map(like).fold(0.0, f64::max);
+                    (most, most)
                 }));
             }
             Limit::Steady(pin, most) => {

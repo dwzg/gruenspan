@@ -47,7 +47,7 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Four ideas, tried on can-node
+## Six ideas, tried
 
 What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
@@ -81,8 +81,10 @@ what fails everything is taken away that is not needed for it. For cars and aero
 *What it found* for can-node, with six knobs:
 
 - a battery that sinks to 0 V for a moment, or a little for 10 ms, is harmless. To 4.7 V for 5 ms is too much. That is an engine being started;
-- 23 ohm in the harness and a controller that takes 390 mA: either alone is far from any limit;
-- a battery at 25 V that is away for 2.7 ms while the controller works hard. When it comes back, the current into the empty capacitors is more than the input diode stands.
+- 23 ohm in the harness and a controller that takes 385 mA: either alone is far from any limit.
+
+A third one was a false alarm, and stood here for a day: a battery that comes back after 2.7 ms and sends 30.1 A through the input diode, which stands 30. Those 30 A are for 8.3 ms, and this lasted 0.05. A
+limit now knows for how long it is meant (`Limit::Surge`).
 
 ### 4. A device is a part
 
@@ -90,6 +92,45 @@ what fails everything is taken away that is not needed for it. For cars and aero
 
 *What it found:* four, and three are the bus or the battery shorted. The fourth is a bit of solder between two neighbouring pins of the controller, IO10 and ground. The transceiver then says something for ever, as its
 datasheet knows no time after which it would stop, and nobody else gets a word in.
+
+### 5. Worlds as a library
+
+A [`Guest`](../crates/gruenspan/src/guest.rs) says once where its supply comes in, what it does all day, and how one can tell that it works. It knows no surroundings.
+[`car_12v()` and `truck_24v()`](../crates/gruenspan-worlds/src/lib.rs) know no device: 15 and 14 things that happen there, from an engine being started to a battery that comes off while it is charged, each with its level, where that is from,
+and whether the device has to go on working or only to recover. `truck_24v().receive(&guest)` is all that is left to write.
+
+*It was to be dead if* a world fits no second device without changes. The same car took can-node and probe-wink without a changed line, two boards that share the input block and little of what they do.
+*What it found:*
+
+- **can-node** [lives in the car](../examples/can-node/papers.md#where-it-lives), though a battery that comes off leaves it little: asked are 35 V, and it goes to 37.3.
+- **probe-wink** lives there but for one thing. With an empty battery, 6 V, and every value at its highest it no longer knows that UP is live. It is made for 9 to 16 V.
+- **In a truck** can-node dies, of a broken alternator's 36 V, of 58 V when the battery comes off, and of a bus line that touches the battery's.
+- **Our own example was wrong.** `CarInput`'s documentation had an input "for a truck", with a 33 V surge stopper. It passed all numbers and a test. In the truck its stopper has to turn 384 W into heat for a third of a second.
+- **The way out is the opposite of what one reaches for.** [25 inputs](../crates/gruenspan-parts/examples/truck.rs) were tried. A stopper that begins later gets less hot, but up to 48 V each of them burns. The one for 58 V lives, as it
+  does not try: it lets the long surge pass to a converter that stands it, and leaves the short ones to the bulk capacitor. That has to have 22 to 100 uF. With 4.7 the converter sees 71 V, and with 220 the current into it is too much for the diode.
+  This is now `CarInput::for_24v`.
+
+### 6. Versions that mean something
+
+For programs, a new minor version promises that nothing breaks, and a human says so. A block can be measured. Its [`Record`](../crates/gruenspan/src/version.rs) holds how far it goes in each event of a world, what it promises, and
+the worst that any single fault in it does to that. It [lies beside the block](../crates/gruenspan-parts/records/car-supply.json) like a lock file. `cargo test` measures again, and fails if the version's number says less than what has changed.
+
+*It was to be dead if* harmless changes break the promise all the time. For [28 changes](../crates/gruenspan-parts/examples/versions.rs) to the supply of both boards we wrote down beforehand whether they break something:
+
+| | Harmless, by us | Said to break | Breaking, by us | Said to break |
+|---|---|---|---|---|
+| Round 1, 16 changes, first rule | 9 | 1 | 7 | 6 |
+| Round 1 again, second rule | 9 | 0 | 7 | 6 |
+| Round 2, 12 others, second rule | 8 | 0 | 4 | 2 |
+
+The first rule was that nothing may go less far than before. It called smaller input ceramics a break, as a surge was then stood to 211 V and not to 220, where 112 are asked for. The second rule is that all that is *asked for or promised* has to stay; what is there
+beyond that may go, and is only told. It was made after round 1, so only round 2 says anything for it. The first round also showed that the supply had promised what a controller takes and not what it gives itself, so 3.45 V passed for 3.3.
+
+The three that the second rule let through are not alike:
+
+- **3.2 V instead of 3.3** *is* no change. The divider takes the nearest resistor from the E24 row, and that is the same one. We had not known.
+- **A stopper for 58 V** harms nothing in a car: see the truck above. We were wrong.
+- **A bulk capacitor of 2.2 uF instead of 22** still stands all that a car asks, but instead of 220 V of a surge only 132. Whoever had relied on more than was promised gets hurt, and the number does not say so. That is the price of the second rule.
 
 ### By-products
 
@@ -99,7 +140,12 @@ datasheet knows no time after which it would stop, and nobody else gets a word i
 ### What this does not show
 
 Whoever wrote the scenes also wrote the circuit. Only single faults are tried, with everything in the middle of its tolerances unless a scene says otherwise. A loose pin is taken to lie at 0 V. The converter's model knows
-no switching, so of 11 faults there sabotage learns nothing but that. Nothing of this has been held against a real board. And the methods are not new:
+no switching, so of 11 faults there sabotage learns nothing but that.
+
+Of the worlds there are two, both on wheels, and both ask only a supply and signal lines. The levels are what others say of ISO 16750-2 and ISO 7637-2; we have not read the standards. Whether a device has to work or to recover is our choice. Heat, radio, bursts of nanoseconds and
+static discharge are left out, and each world says so. How long the surge stopper takes 39 W is drawn on from a curve that ends at a quarter of that time, and can-node's life in the car hangs on it. A version's number was tried on one block, by those who wrote it, and it means something only for the world it was measured in.
+
+Nothing of this has been held against a real board. And the methods are not new:
 [for chips](https://iris.univr.it/bitstream/11562/1100426/1/Analog_Defect_Injection_and_Fault_Simulation_Techniques_A_Systematic_Literature_Review.pdf),
 [for tests of analogue models](https://ics.jku.at/files/2018DATE_TestbenchQualificationForSystemCAMSTDF.pdf) and
 [for controlled systems](https://arxiv.org/abs/1709.02555) they are well known. What we have not found elsewhere, in a short search, is all of them in one language for boards, and used to find out what nobody has said.
@@ -108,18 +154,15 @@ no switching, so of 11 faults there sabotage learns nothing but that. Nothing of
 
 Each with the experiment that could kill it.
 
-- **Versions that mean something.** For software, a new minor version promises that nothing breaks. A block could keep that promise measurably: it goes at least as far on every knob, no fault is worse, and no reason has
-  gone. `cargo` then knows whether the new `Buck` may be taken. *Dead if* harmless changes, another capacitor of the same kind, break the promise all the time.
-- **Worlds as a library.** `Car12V`, `Truck24V`, `Greenhouse`, `Pocket`, `ChildsHand`: surroundings written once by who knows them, with sources, and lent to every device. "Would it live in a truck?" becomes one word in the
-  program. *Dead if* a world fits no second device without changes.
 - **A device that knows itself.** The firmware already runs on the simulated board. So sabotage can be played with the real program in it, and the guide be reduced to what the controller sees by its own pins, and built into the firmware:
   "I hear nobody, and my own words neither: look at IO10." *Dead if* the pins alone leave too many suspects. The guide already says how many.
 - **Growing against an enemy.** Two programs play against each other: one varies the circuit, the other the world. Every part that nobody misses is taken out, every new edge becomes a scene. What is left is the
   smallest circuit that stands all that has been thought of so far. *Dead if* it only learns to please the models.
 - **Sleeping faults, in pairs.** 18 faults do not show until a second thing happens. Which pairs are deadly, and which test at switching on would wake the first of them? *Dead if* the pairs, some 11,000, tell nothing that the single faults do not.
 - **Age as a knob.** Capacitors dry out, contacts corrode, batteries get weak. A world with years in it says what goes first. *Dead if* no datasheet gives enough numbers for it.
+- **A place that is no vehicle.** A greenhouse, a pocket, a child's hand. *Dead if* what happens there cannot be said as voltages at a few pins.
 
-The first two are next: they are what makes a library out of blocks that one may trust without having written them, and that is what gruenspan was meant to be from the start.
+Growing against an enemy is next. Until now it had no judge from outside: now there are worlds to survive in, and a record that says whether a smaller circuit still keeps its word. The truck's input was a first taste of it, with two knobs and by hand.
 
 ## What is taken over from Leiterbahn
 
@@ -185,7 +228,10 @@ The first two are next: they are what makes a library out of blocks that one may
    A second pilot with whole devices and a change request gave the same: the side without gruenspan got all three right, at half the tokens. For circuits alone
    the framework does not pay for an AI. What it is worth from the circuit to a board that works has not been measured.
 7. **The other way round**: attack the circuit, and ask. *Go on if* it finds in our own boards what their tests did not.
-   *Done for can-node (2026-12-23):* it did, see above. probe-wink has not been through it yet. No board is going to be made: this is theoretical work.
+   *Done for can-node (2026-12-23):* it did, see above. probe-wink has been in the car, but not through sabotage. No board is going to be made: this is theoretical work.
+8. **Blocks one may trust without having written them**: worlds that are lent out, and versions that are measured. *Go on if* a world fits two boards, and harmless changes pass.
+   *Done (2026-12-23):* both, see above, on two boards and one block. On the way the simulation got ngspice's other way of stepping (Gear's): the usual one swung at every step where the
+   converter's model works against its coil. The same voltages came out, in a thirtieth of the time.
 
 ## Risks
 

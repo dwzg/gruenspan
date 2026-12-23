@@ -66,11 +66,8 @@ impl Block for Divider {
 /// ```
 /// use gruenspan::prelude::*;
 /// use gruenspan_parts::*;
-/// let truck = CarInput {
-///     stopper: Tvs::SMCJ33A,
-///     bulk: Capacitor::ceramic(4.7e-6, 100.0),
-///     ..CarInput::new(volts(18.0).to(32.0))
-/// };
+/// let car = CarInput::new(volts(9.0).to(16.0));
+/// let with_more = CarInput { bulk: Capacitor::electrolytic(47e-6, 63.0), ..car };
 /// ```
 pub struct CarInput {
     pub battery: Volts,
@@ -83,6 +80,14 @@ impl CarInput {
     /// For a car with 12 V. The stopper passes 24 V for good: somebody will start it from a truck.
     pub fn new(battery: Volts) -> Self {
         CarInput { battery, stopper: Tvs::SMCJ30A, bulk: Capacitor::electrolytic(22e-6, 63.0) }
+    }
+
+    /// For a truck with 24 V. When its battery comes off there are 58 V for a third of a second, and no stopper outlives stopping
+    /// that: this one lets it pass, so all behind it has to stand it, as [`Buck`] does. What is short, the bulk capacitor swallows.
+    /// Found by trying 25 inputs in `gruenspan_worlds::truck_24v`: see `examples/truck.rs`. With 4.7 uF a surge gets through, and with
+    /// 220 uF what flows into the capacitor is too much for the diode.
+    pub fn for_24v(battery: Volts) -> Self {
+        CarInput { battery, stopper: Tvs::SMCJ58A, bulk: Capacitor::electrolytic(47e-6, 100.0) }
     }
 }
 

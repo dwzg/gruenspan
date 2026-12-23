@@ -22,8 +22,8 @@ pub struct Scene<'a> {
 
 pub(crate) struct Expected<'a> {
     pub what: String,
-    lo: f64,
-    hi: f64,
+    pub lo: f64,
+    pub hi: f64,
     seen: Seen<'a>,
     show: fn(f64, f64) -> String,
 }
@@ -35,6 +35,8 @@ type Seen<'a> = Box<dyn Fn(&Traces) -> (f64, f64) + 'a>;
 pub struct Verdict {
     /// For each expectation how much was left to its limit, as a share of what is allowed. Below 0: not met.
     pub margins: Vec<f64>,
+    /// For each expectation what was seen, from its lowest to its highest.
+    pub(crate) seen: Vec<(f64, f64)>,
     /// What was not met: the number of the expectation, and what was seen.
     pub unmet: Vec<(usize, String)>,
     /// The parts that did not outlive it, each with the reason.
@@ -105,6 +107,7 @@ impl<'a> Scene<'a> {
             // (the solver is no more exact than that: 0 V may be -4 uV)
             let margin = if (-1e-5..0.0).contains(&margin) { 0.0 } else { margin };
             out.margins.push(margin);
+            out.seen.push((lo, hi));
             if margin < 0.0 {
                 // 69 pV are nothing where volts are asked for
                 let seen = |x: f64| if x.abs() < 1e-4 * e.size() { 0.0 } else { x };
@@ -121,7 +124,7 @@ impl<'a> Scene<'a> {
 
 impl Expected<'_> {
     /// What a margin is a share of.
-    fn size(&self) -> f64 {
+    pub(crate) fn size(&self) -> f64 {
         let width = self.hi - self.lo;
         let ends = [width, self.hi.abs(), self.lo.abs()];
         ends.into_iter().find(|x| x.is_finite() && *x > 0.0).unwrap_or(1.0)

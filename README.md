@@ -58,6 +58,13 @@ let reach = car(&c, &p).reach()?;                        // the battery at: hold
 let search = car(&c, &p).trouble(&reach, 64)?;           // together too much: sinks to 4.72 V, for 5.16 ms: ...
 ```
 
+Where it is to live is somebody else's knowledge, and comes from a library. What a block has proven is kept, and the next version is held against it:
+
+```rust
+let stay = truck_24v().receive(&guest(&c, &p))?;         // the battery comes off while it is charged | 58 V | **no:** input.surge turns into heat ...
+now.check("records/car-supply.json".as_ref())?;          // 0.1.1 after 0.1.0 is too little: 0.2.0 at least. breaks: ...
+```
+
 From that a device writes its own papers, with a guide for whoever has to repair it: [can-node's](examples/can-node/papers.md).
 
 ## Where it stands
@@ -76,6 +83,7 @@ Early. The interfaces will change.
 - **Works, for one board:** firmware against the simulated board. [`can-node`](examples/can-node)'s firmware is built for its chip and runs, the same
   source, in `cargo test` on the board in ngspice ([`gruenspan-bench`](crates/gruenspan-bench)). No chip has run it yet.
 - **Works, for one board:** sabotage, the edge, and a car of three nodes. The models are simple ones, and only single faults are tried.
+- **Works, for two boards and one block:** a car and a truck to live in, and versions that are measured. We have not read the standards behind them, only what others say of them.
 
 What comes next, and why it is built this way: [docs/concept.md](docs/concept.md).
 
@@ -105,6 +113,7 @@ cargo run --release -p gruenspan-board -- judge design.json layout.json --footpr
 |---|---|
 | `gruenspan` | The framework: quantities, parts, blocks, circuits, checks, simulation, the design file |
 | `gruenspan-parts` | Parts and circuits that know of no board |
+| `gruenspan-worlds` | Places to live in that know of no device: a car, a truck |
 | `gruenspan-bench` | Firmware on a simulated board, by `embedded-hal` and `embedded-can` |
 | `gruenspan-board` | Footprints, the finished board as geometry, the filling, the print, and the checker |
 | `gruenspan-route` | Placer and router, taken over from Leiterbahn |
