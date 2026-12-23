@@ -1,0 +1,14 @@
+[package]
+name = "gruenspan-board"
+description = "The finished board as geometry: footprints, and a checker that looks at nothing else"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+gruenspan.workspace = true
+i_overlay = "9.4"
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.11.3"

@@ -43,7 +43,8 @@ A state is never better than what is known: *met*, *met by unchecked numbers*, *
 |---|---|---|
 | Design file, requirements with reasons | in Rust, same format | |
 | Router and placer | here, without the KiCad reader | |
-| Reading footprints, checker, pours, print, Gerber, assembly files, the build around them | in Leiterbahn, by `design.json` | step 2 |
+| Reading footprints, checker | in Rust, written anew (`gruenspan-board`) | |
+| Pours, print, Gerber, assembly files, the build around them | in Leiterbahn, by `design.json` | step 2 |
 | Work inside KiCad, skills and agents for it | stays in Leiterbahn | |
 
 ## The way there
@@ -51,6 +52,9 @@ A state is never better than what is known: *met*, *met by unchecked numbers*, *
 1. **The framework** (here). *Tested by:* probe-wink comes out as in Leiterbahn, with the same parts and nets.
 2. **The board without Python.** First the footprints and the checker, because the checker judges everything after it; then
    pours, Gerber, print and the build. *Go on if* both checkers say the same of good boards and of boards broken on purpose.
+   *Footprints and checker are done (2026-12-23):* all 15,473 footprints of KiCad's libraries come out as in Leiterbahn. Both
+   checkers found the same on 12,528 small random boards (291,055 findings), and said the same of 125 broken copies of two
+   finished probe-wink boards. Only the length of a way through copper differs, by up to 0.2 mm where several are about as short.
 3. **Numbers with sources**: each with document and page. *Go on if* probe-wink's report lists none to be looked up.
 4. **A second board** from the same blocks. *Go on if* at least half of it is used without a change. *Otherwise* the blocks are cut
    wrongly, or the idea does not pay.

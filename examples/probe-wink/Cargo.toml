@@ -9,3 +9,7 @@ publish = false
 [dependencies]
 gruenspan.workspace = true
 gruenspan-parts.workspace = true
+
+[dev-dependencies]
+gruenspan-board.workspace = true
+serde_json.workspace = true
