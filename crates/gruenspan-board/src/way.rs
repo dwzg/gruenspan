@@ -122,7 +122,7 @@ pub fn way(
     for (&layer, shape) in copper {
         let (shape, mut inside) = (shape.grown(1e-6), vec![false; nx * ny]);
         for j in 0..ny {
-            for w in shape.crossings(y0 + j as f64 * step).chunks_exact(2) {
+            for w in shape.crossings(y0 + j as f64 * step).as_chunks::<2>().0 {
                 let first = ((w[0] - x0) / step).ceil().max(0.0) as usize;
                 for i in (first..nx).take_while(|&i| x0 + i as f64 * step <= w[1]) {
                     inside[j * nx + i] = true;

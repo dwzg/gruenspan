@@ -373,7 +373,7 @@ impl Shape {
                 }
             }
             let y = (low + high) / 2.0;
-            for w in p.crossings(y).chunks_exact(2) {
+            for w in p.crossings(y).as_chunks::<2>().0 {
                 if w[1] - w[0] > best.0 {
                     best = (w[1] - w[0], [(w[0] + w[1]) / 2.0, y]);
                 }
