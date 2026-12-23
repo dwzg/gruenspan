@@ -1,6 +1,7 @@
 //! Something that is done to a circuit, and what is expected of it then.
 use crate::quantity::{Quantity, Seconds, Unit};
 use crate::sim::{Columns, Sim, Traces, stands};
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 /// How long one try at a run may take. Usually it is less than a second; equations that a fault has made hard may go on for ever.
@@ -41,6 +42,8 @@ pub struct Verdict {
     pub unmet: Vec<(usize, String)>,
     /// The parts that did not outlive it, each with the reason.
     pub dead: Vec<(String, String)>,
+    /// What was left to each limit, of an expectation or of a part, as a share.
+    pub(crate) room: BTreeMap<String, f64>,
     /// The mean voltage of each net in the steady stretch.
     pub(crate) readings: Vec<f64>,
 }
@@ -116,6 +119,13 @@ impl<'a> Scene<'a> {
         }
         let report = stands(std::slice::from_ref(&t), self.steady);
         out.dead = report.failed().map(|c| (c.path.clone(), c.text.clone())).collect();
+        let parts =
+            report.claims.iter().map(|c| (format!("{}: {}", c.path, c.text.split(": ").next().unwrap_or("")), c.left));
+        let asked = self.expected.iter().zip(&out.margins).map(|(e, m)| (e.what.clone(), *m));
+        for (what, left) in parts.chain(asked) {
+            let room = out.room.entry(what).or_insert(left);
+            *room = room.min(left);
+        }
         let mean = |n| t.net(n).map_or(f64::NAN, |v| v.between(self.steady.0, self.steady.1).mean());
         out.readings = sim.circuit().nets().into_iter().map(mean).collect();
         Ok(out)

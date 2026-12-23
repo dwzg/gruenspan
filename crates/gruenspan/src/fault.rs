@@ -55,7 +55,7 @@ impl Circuit {
     /// are one break. Neighbours are pads with numbers that follow each other; of a part with three pads, all.
     pub fn faults(&self, under: &str) -> Vec<Fault> {
         let mut out = vec![];
-        for part in self.parts().filter(|p| p.modelled && p.path.starts_with(under)) {
+        for part in self.parts().filter(|p| p.modelled && !p.gone && p.path.starts_with(under)) {
             // a pin that is joined to nothing, and not left open on purpose, is where the block goes on to somewhere else
             let joined: Vec<_> =
                 part.pins.iter().copied().filter(|p| !self.alone(*p) || !self.leaves_open(*p)).collect();

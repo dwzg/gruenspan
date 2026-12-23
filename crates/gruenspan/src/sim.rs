@@ -33,6 +33,8 @@ pub enum Corner {
     Highs,
     /// Each value at one end of its range or the other, as this number has it: the same number, the same ends.
     Mixed(u32),
+    /// The same, but half as far again from the middle as the range goes: what if the numbers themselves are a bit wrong?
+    Beyond(u32),
 }
 
 impl Corner {
@@ -49,14 +51,22 @@ impl Corner {
             Corner::Middle => return q.mid(),
             Corner::Lows => false,
             Corner::Highs => true,
-            Corner::Mixed(seed) => {
+            Corner::Mixed(seed) | Corner::Beyond(seed) => {
                 // FNV-1a, and its upper bits: the lowest one is hardly mixed
                 let bytes = seed.to_le_bytes().into_iter().chain(count.to_le_bytes()).chain(who.bytes());
                 let hash = bytes.fold(0xcbf29ce484222325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100000001b3));
                 (hash ^ (hash >> 29)) >> 40 & 1 == 1
             }
         };
-        if high { q.hi } else { q.lo }
+        let end = if high { q.hi } else { q.lo };
+        match self {
+            // (what is above nothing stays so)
+            Corner::Beyond(_) if q.lo.is_finite() && q.hi.is_finite() => {
+                let far = q.mid() + 1.5 * (end - q.mid());
+                if q.lo > 0.0 { far.max(q.lo / 2.0) } else { far }
+            }
+            _ => end,
+        }
     }
 }
 
@@ -67,6 +77,7 @@ impl fmt::Display for Corner {
             Corner::Lows => write!(f, "everything at its lowest"),
             Corner::Highs => write!(f, "everything at its highest"),
             Corner::Mixed(seed) => write!(f, "Corner::Mixed({seed})"),
+            Corner::Beyond(seed) => write!(f, "Corner::Beyond({seed})"),
         }
     }
 }
@@ -317,6 +328,9 @@ impl<'a> Sim<'a> {
         let Some((id, part)) = self.circuit.parts().enumerate().find(|(_, p)| p.pins.contains(&pin)) else {
             return false;
         };
+        if part.gone {
+            return false;
+        }
         words(&self.elements(id, part, vec![pin])).any(|w| w == format!("s{}", pin.0))
     }
 
@@ -381,14 +395,25 @@ impl<'a> Sim<'a> {
         let silent: Vec<_> = self
             .circuit
             .parts()
-            .filter(|p| !p.modelled && !self.without.contains(&p.path))
+            .filter(|p| !p.modelled && !p.gone && !self.without.contains(&p.path))
             .map(|p| p.path.as_str())
             .collect();
         if !silent.is_empty() {
             return Err(format!("nobody has said how these behave: {}", silent.join(", ")));
         }
         let mut out = String::from("* gruenspan\n");
-        for (id, part) in self.circuit.parts().enumerate() {
+        // the pads of a part that is not there are still there
+        let left: BTreeSet<String> = self
+            .circuit
+            .parts()
+            .filter(|p| p.gone)
+            .flat_map(|p| &p.pins)
+            .map(|p| name_of(self.circuit, (*p).into()))
+            .collect();
+        for net in left.iter().filter(|n| *n != "0") {
+            let _ = writeln!(out, "Rleft_{net} {net} 0 1e9");
+        }
+        for (id, part) in self.circuit.parts().enumerate().filter(|(_, p)| !p.gone) {
             let open = |p: &Pin| self.broken.contains(&Fault::Open(*p));
             let own = part.pins.iter().copied().filter(|p| self.metered || open(p)).collect();
             let text = self.elements(id, part, own);

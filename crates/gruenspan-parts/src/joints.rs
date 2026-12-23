@@ -46,6 +46,8 @@ impl ControllerPorts {
         c.join((pin, sense.out));
         c.join((self.gnd, sense.gnd));
         c.require(near(sense.filter.a, pin, 8.0), "an ADC input behind 1 M: its filter at the pin");
+        let why = "Espressif ESP32-C3 series, v2.5, page 57, table 5-5: the ADC is as good as that with 100 nF";
+        c.need(Need::Decoupled(pin, self.ic.gnd, farads(100e-9)), why);
     }
 
     /// USB goes to these two pads.

@@ -29,7 +29,7 @@ Sent to [places](../../crates/gruenspan-worlds/src/lib.rs) that know nothing of 
 | a car with 12 V | asked | | goes to |
 |---|---|---|---|
 | an ordinary day | 14 V | works on | 14 V, the end of the scale |
-| the battery is low | 6 V | works on | 4.92 V, at 4.89 V it fails: the controller's supply: 2.82 to 3.3 V, allowed 3 to 3.6 V |
+| the battery is low | 6 V | **no:** with everything at its highest: it knows that the ignition is on: 0 to 3.35 V, allowed 0 to 800 mV | 4.92 V, at 4.89 V it fails: the controller's supply: 2.82 to 3.3 V, allowed 3 to 3.6 V |
 | the battery is full | 16 V | works on | 36 V, the end of the scale |
 | the alternator's regulator is broken | 18 V | recovers | 36 V, the end of the scale |
 | a fuse blows somewhere else | 4.5 V | recovers | 0 V, the end of the scale |
@@ -49,7 +49,7 @@ Sent to [places](../../crates/gruenspan-worlds/src/lib.rs) that know nothing of 
 | a truck with 24 V | asked | | goes to |
 |---|---|---|---|
 | an ordinary day | 28 V | works on | 28 V, the end of the scale |
-| the battery is low | 10 V | works on | 4.92 V, at 4.87 V it fails: the controller's supply: 2.39 to 3.31 V, allowed 3 to 3.6 V; its light: 0.601 to 1.43 mA, allowed 0.8 to 2 mA; a word on the bus: 0 to 1.99 V, allowed 1.5 to 3 V; it hears a word: 0 to 2.39 V, allowed 0 to 800 mV; it hears silence: 2.39 to 3.29 V, allowed 2.5 to 3.6 V |
+| the battery is low | 10 V | works on | 4.92 V, at 4.87 V it fails: the controller's supply: 2.39 to 3.3 V, allowed 3 to 3.6 V; its light: 0.601 to 1.43 mA, allowed 0.8 to 2 mA; a word on the bus: 0 to 1.99 V, allowed 1.5 to 3 V; it hears a word: 0 to 2.39 V, allowed 0 to 800 mV; it hears silence: 2.39 to 3.29 V, allowed 2.5 to 3.6 V |
 | the battery is full | 32 V | works on | 36 V, at 36.1 V it fails: input.surge turns into heat for good: 1.26 W, allowed 0 to 1 W |
 | the alternator's regulator is broken | 36 V | **no:** with everything at its lowest: input.reverse takes at anode for good: 0 to 2.55 A, allowed up to 1 A; input.surge turns into heat for good: 87.3 W, allowed 0 to 1 W | 36 V, at 36.1 V it fails: input.surge turns into heat for good: 1.26 W, allowed 0 to 1 W |
 | a fuse blows somewhere else | 9 V | recovers | 0 V, the end of the scale |

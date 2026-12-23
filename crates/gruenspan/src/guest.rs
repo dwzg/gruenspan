@@ -128,67 +128,110 @@ impl<'a> Guest<'a> {
         self.circuit
     }
 
+    pub(crate) fn has_signals(&self) -> bool {
+        !self.signals.is_empty()
+    }
+
+    /// How long one round of what it does takes, in seconds.
+    pub(crate) fn round(&self) -> f64 {
+        self.needs
+    }
+
     /// The scene in which an event happens to it, as bad as `level`.
     fn meets<'b>(&'b self, rest: f64, event: &Event, level: f64, corner: Corner) -> Scene<'b>
     where
         'a: 'b,
     {
+        self.goes_through(rest, &[Act { event, level, after: 0.0 }], corner)
+    }
+
+    /// The scene in which one thing after the other happens to it. Something that goes on for good has to be alone.
+    pub(crate) fn goes_through<'b>(&'b self, rest: f64, acts: &[Act], corner: Corner) -> Scene<'b>
+    where
+        'a: 'b,
+    {
         // it comes to rest, then it happens, and unless it goes on for ever there is time to get up again
         let (start, round) = (self.settles, self.needs);
-        let wave = match &event.shape {
-            Shape::ForGood => vec![(0.0, level), (self.settles + round, level)],
-            Shape::Passing(points) => points(level, rest),
-        };
-        let over = start + wave.last().map_or(0.0, |p| p.0);
-        let (till, from, rounds) = match event.asks {
-            Asks::ToWork if over - start >= 2.0 * round => {
-                (over + round, start, vec![start, (start + over) / 2.0, over])
+        let (mut supply, mut behind, mut touch) = (vec![], vec![], vec![]);
+        let mut over = start;
+        for act in acts {
+            let wave = match &act.event.shape {
+                Shape::ForGood => vec![(0.0, act.level), (self.settles + round, act.level)],
+                Shape::Passing(points) => points(act.level, rest),
+            };
+            let (begin, long) = (over + act.after, wave.last().map_or(0.0, |p| p.0));
+            if act.event.signals {
+                touch.push((begin, vec![(0.0, act.event.behind), (long, act.event.behind)]));
+            } else {
+                behind.push((begin, vec![(0.0, act.event.behind), (long, act.event.behind)]));
+                supply.push((begin, wave));
             }
-            Asks::ToWork => (over + 2.0 * round, start, vec![start, over + round]),
-            Asks::ToRecover => (over + self.settles + round, over + self.settles, vec![over + self.settles]),
+            over = begin + long;
+        }
+        let recover = acts.iter().any(|a| a.event.asks == Asks::ToRecover);
+        let (till, from, rounds) = match recover {
+            false if over - start >= 2.0 * round => (over + round, start, vec![start, (start + over) / 2.0, over]),
+            false => (over + 2.0 * round, start, vec![start, over + round]),
+            true => (over + self.settles + round, over + self.settles, vec![over + self.settles]),
         };
-        let on = |points: &[(f64, f64)], before: f64, after: f64| {
-            let mut all = vec![(0.0, before)];
-            all.extend([(start, before)]);
-            let last = points.last().map_or(before, |p| p.1);
-            all.extend(points.iter().map(|p| (start + p.0.max(EDGE), p.1)));
-            if last != after {
-                all.push((over + EDGE, after));
+        let on = |all: &[(f64, Vec<(f64, f64)>)], calm: f64| {
+            let mut out = vec![(0.0, calm)];
+            for (begin, points) in all {
+                out.push((*begin, calm));
+                out.extend(points.iter().map(|p| (begin + p.0.max(EDGE), p.1)));
+                let last = points.last().copied().unwrap_or((0.0, calm));
+                if last.1 != calm {
+                    out.push((begin + last.0 + EDGE, calm));
+                }
             }
-            all.dedup_by(|b, a| b.0 <= a.0);
-            all
+            out.dedup_by(|b, a| b.0 <= a.0);
+            out
         };
         let up = |points: Vec<(f64, f64)>| {
             // the supply itself comes up within a tenth of a millisecond
             let v = points[0].1;
             [(0.0, 0.0), (1e-4, v)].into_iter().chain(points.into_iter().skip(1)).collect::<Vec<_>>()
         };
-        let through = |calm: f64| Wave::Points(on(&[(0.0, event.behind), (over - start, event.behind)], calm, calm));
-        let quiet = Wave::Points(up(vec![(0.0, rest), (till, rest)]));
-        let hit = Wave::Points(up(on(&wave, rest, rest)));
+        let gets = match supply.is_empty() {
+            true => Wave::Points(up(vec![(0.0, rest), (till, rest)])),
+            false => Wave::Points(up(on(&supply, rest))),
+        };
+        let through = |calm: f64| match behind.is_empty() {
+            true => Wave::Steady(calm),
+            false => Wave::Points(on(&behind, calm)),
+        };
 
         let mut sim = Sim::new(self.circuit).at(corner);
         let all = [self.supply].into_iter().chain(self.switched.iter().copied());
         for (i, line) in all.enumerate() {
-            let calm = if i == 0 { BATTERY } else { 10.0 };
-            sim = match event.signals {
-                true => sim.drive_through(line, quiet.clone(), Wave::Steady(calm)),
-                false => sim.drive_through(line, hit.clone(), through(calm)),
-            };
+            sim = sim.drive_through(line, gets.clone(), through(if i == 0 { BATTERY } else { 10.0 }));
         }
-        if event.signals {
+        if let Some(act) = acts.iter().find(|a| a.event.signals) {
             for line in &self.signals {
-                sim = sim.drive_through(*line, Wave::Steady(level), through(1e9));
+                sim = sim.drive_through(*line, Wave::Steady(act.level), Wave::Points(on(&touch, 1e9)));
             }
         }
         let sim = (self.busy)(sim, &rounds);
-        let steady = match event.shape {
-            Shape::ForGood => (over - 0.3 * (over - start), over),
-            Shape::Passing(_) => (till - round, till),
+        let steady = match acts {
+            [Act { event: Event { shape: Shape::ForGood, .. }, .. }] => (over - 0.3 * (over - start), over),
+            _ => (till - round, till),
         };
-        let name = format!("{} {}", event.name, (event.show)(level));
+        let name = acts.iter().map(Act::to_string).collect::<Vec<_>>().join(", then ");
         let scene = Scene::new(&name, sim, seconds(till), seconds((till / 1500.0).min(2e-4)), steady);
         self.expected.iter().fold(scene, |scene, e| e.on(scene, from, till, rounds.clone()))
+    }
+}
+
+/// Something that happens, how badly, and how long after what was before, in seconds.
+pub(crate) struct Act<'e> {
+    pub event: &'e Event,
+    pub level: f64,
+    pub after: f64,
+}
+
+impl fmt::Display for Act<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{} {}", self.event.name, (self.event.show)(self.level))
     }
 }
 
@@ -285,6 +328,11 @@ impl Event {
     /// Does it happen to the lines with signals?
     pub fn signals(&self) -> bool {
         self.signals
+    }
+
+    /// Does it go on until nothing moves any more?
+    pub(crate) fn stays(&self) -> bool {
+        matches!(self.shape, Shape::ForGood)
     }
 
     /// It happens to the lines with signals and not to the supply.

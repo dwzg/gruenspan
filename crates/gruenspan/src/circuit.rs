@@ -1,8 +1,8 @@
 //! A circuit while it is being put together, and what follows from it.
 use crate::design::{Component, Design, Kind, Net, Requirement, Side, Spot};
 use crate::names::Names;
-use crate::part::{Limit, Part, Pin, PinInfo, Pins, Rating};
-use crate::quantity::{Amps, Quantity, Unit, Volts, amps, volts};
+use crate::part::{Limit, Need, Part, Pin, PinInfo, Pins, Rating, Role};
+use crate::quantity::{Amps, Farads, Henries, Quantity, Unit, Volts, amps, farads, volts};
 use crate::report::{Claim, Report};
 use crate::rule::{Rule, What};
 use crate::sim::Deck;
@@ -145,6 +145,8 @@ pub struct PartInfo {
     component: Component,
     pub(crate) table: &'static [PinInfo],
     pub(crate) pins: Vec<Pin>,
+    /// It is in the program and not in the circuit: see [`Circuit::leave_out`].
+    pub(crate) gone: bool,
     pub(crate) spice: Box<dyn Fn(&mut Deck)>,
 }
 
@@ -228,12 +230,17 @@ pub struct Circuit {
     machine: Option<(Side, String)>,
     pub(crate) ratings: Vec<(String, Rating)>,
     pub(crate) limits: Vec<(PartId, Limit)>,
+    /// Who needs it, what, and who says so.
+    pub(crate) needs: Vec<(String, Need, String)>,
+    roles: Vec<Role>,
     claims: Vec<Claim>,
     rules: Vec<Stated>,
     lines: BTreeMap<Node, Lines>,
     open: HashSet<Pin>,
     /// By path: a part of the same type that somebody wants there instead, and the name of the type.
     instead: BTreeMap<String, (Box<dyn Any>, &'static str)>,
+    /// By path: a part that is not to be there, and whether a wire takes its place.
+    without: BTreeMap<String, bool>,
 }
 
 impl Circuit {
@@ -291,6 +298,17 @@ impl Circuit {
         self.instead.insert(path.into(), (Box::new(part), std::any::type_name::<P>()));
     }
 
+    /// Go without a part that a block will add: `converter.enable`. Say it before the block is added. Its pins are still there for whoever
+    /// asks for them, and nothing is between them. For trying out, not for building: there is no design of such a circuit.
+    pub fn leave_out(&mut self, path: &str) {
+        self.without.insert(path.into(), false);
+    }
+
+    /// The same, with a wire between its two pins.
+    pub fn wire_instead(&mut self, path: &str) {
+        self.without.insert(path.into(), true);
+    }
+
     /// Add a part.
     #[track_caller]
     pub fn part<P: Part>(&mut self, name: &str, part: P) -> Placed<P> {
@@ -308,8 +326,20 @@ impl Circuit {
             made.push(Pin(self.point(format!("{path}.{}", info.field), Some((id, info)))));
             made[made.len() - 1]
         });
-        self.ratings.extend(part.ratings(&pins).into_iter().map(|r| (path.clone(), r)));
-        self.limits.extend(part.limits(&pins).into_iter().map(|l| (id, l)));
+        let gone = self.without.remove(&path);
+        match gone {
+            None => {
+                self.ratings.extend(part.ratings(&pins).into_iter().map(|r| (path.clone(), r)));
+                self.limits.extend(part.limits(&pins).into_iter().map(|l| (id, l)));
+                self.needs.extend(part.needs(&pins).into_iter().map(|(n, why)| (path.clone(), n, why.to_string())));
+                self.roles.extend(part.roles(&pins));
+            }
+            Some(true) => {
+                assert!(made.len() == 2, "{path} has {} pins, and a wire has two ends", made.len());
+                self.join(made.clone());
+            }
+            Some(false) => {}
+        }
         let part = Rc::new(part);
         let short = std::any::type_name::<P>().split('<').next().unwrap_or_default();
         let component = Component {
@@ -326,7 +356,16 @@ impl Circuit {
                 m.spice(&pins, deck)
             }
         });
-        self.parts.push(PartInfo { path, prefix, modelled, component, table: P::Pins::TABLE, pins: made, spice });
+        self.parts.push(PartInfo {
+            path,
+            prefix,
+            modelled,
+            component,
+            table: P::Pins::TABLE,
+            pins: made,
+            gone: gone.is_some(),
+            spice,
+        });
         Placed { id, pins, part }
     }
 
@@ -404,6 +443,12 @@ impl Circuit {
         self.claims.last_mut().expect("just added")
     }
 
+    /// What has to be around a part, where it is not the part that asks for it: a pin that measures needs a capacitor, and one that
+    /// blinks does not.
+    pub fn need(&mut self, need: Need, why: &str) {
+        self.needs.push((self.here(), need, why.into()));
+    }
+
     /// Something that must be true of the finished board, and the reason for it.
     pub fn require(&mut self, rule: Rule, why: &str) {
         self.rules.push(Stated { path: self.here(), rule, why: why.into() });
@@ -438,8 +483,9 @@ impl Circuit {
     /// Is this the only pin on its net?
     pub(crate) fn alone(&self, pin: Pin) -> bool {
         let root = self.root(pin);
+        let there = |n: &NodeInfo| n.pin.is_some_and(|(part, _)| !self.parts[part.0].gone);
         (0..self.nodes.len() as u32)
-            .all(|n| n == pin.0 || self.nodes[n as usize].pin.is_none() || self.root(Node(n)) != root)
+            .all(|n| n == pin.0 || !there(&self.nodes[n as usize]) || self.root(Node(n)) != root)
     }
 
     /// Has somebody said that this pin is to be joined to nothing?
@@ -482,15 +528,22 @@ impl Circuit {
     pub fn check(&self) -> Report {
         let mut claims = self.claims.clone();
         let mut say = |path: &str, text: String, ok| claims.push(Claim::plain(path.into(), text, ok));
-        for pin in self.parts.iter().flat_map(|p| &p.pins) {
+        // (who has lost a neighbour is alone on purpose)
+        let left = |pin: Pin| self.parts.iter().any(|p| p.gone && p.pins.iter().any(|g| self.joined(*g, pin)));
+        for pin in self.parts.iter().filter(|p| !p.gone).flat_map(|p| &p.pins) {
             let path = &self.nodes[pin.0 as usize].path;
             match (self.alone(*pin), self.open.contains(pin)) {
-                (true, false) => {
+                (true, false) if !left(*pin) => {
                     say(path, "joined to nothing, and nobody says that it is on purpose".into(), Some(false))
                 }
                 (false, true) => say(path, "to be left open, but it is joined".into(), Some(false)),
                 _ => {}
             }
+        }
+        claims.extend(self.surrounded());
+        let mut say = |path: &str, text: String, ok| claims.push(Claim::plain(path.into(), text, ok));
+        for path in self.without.keys() {
+            say(path, "to be left out, but there is none".into(), Some(false));
         }
         for path in self.instead.keys() {
             say(path, "another part is to be here instead, but there is none".into(), Some(false));
@@ -546,6 +599,78 @@ impl Circuit {
         Report { claims }
     }
 
+    /// Is there around each part what it needs? No capacitor counts for two: they stand where they are needed, and in the circuit
+    /// one cannot see that.
+    fn surrounded(&self) -> Vec<Claim> {
+        let same = |a: Pin, b: Pin| self.joined(a, b);
+        let pair = |a: Pin, b: Pin| (self.root(a).min(self.root(b)), self.root(a).max(self.root(b)));
+        // the coil at a pin, and where its other end is
+        let coil = |at: Pin, henries: Henries| {
+            self.roles.iter().find_map(|r| match *r {
+                Role::Chokes(a, b, h) if same(a, at) != same(b, at) && h.mid() >= henries.mid() => {
+                    Some(if same(a, at) { b } else { a })
+                }
+                _ => None,
+            })
+        };
+        // who asks for how much, and between which nets
+        let asked = |need: &Need| match *need {
+            Need::Decoupled(a, b, farads) => Some((pair(a, b), farads.mid())),
+            Need::Choke(at, henries, ground, farads) => Some((pair(coil(at, henries)?, ground), farads.mid())),
+            Need::Rectifier(..) | Need::Tied(..) => None,
+        };
+        let mut all: Vec<_> = self.needs.iter().enumerate().filter_map(|(i, n)| Some((i, asked(&n.1)?))).collect();
+        all.sort_by(|a, b| b.1.1.total_cmp(&a.1.1));
+        let mut there: Vec<_> = self
+            .roles
+            .iter()
+            .filter_map(|r| if let Role::Decouples(a, b, f) = *r { Some((pair(a, b), f.mid())) } else { None })
+            .filter(|(nets, _)| nets.0 != nets.1)
+            .collect();
+        there.sort_by(|a, b| b.1.total_cmp(&a.1));
+        let mut has = vec![0.0; self.needs.len()];
+        for (i, (nets, asked)) in all {
+            // (once 100 nF are a bit less than 100 nF)
+            while has[i] < asked * (1.0 - 1e-9) {
+                let Some(at) = there.iter().position(|(n, _)| *n == nets) else { break };
+                has[i] += there.remove(at).1;
+            }
+        }
+        let claim = |(i, (path, need, why)): (usize, &(String, Need, String))| {
+            let name = |pin: Pin| self.title(self.root(pin));
+            let enough = |asked: Farads| has[i] >= asked.mid() * (1.0 - 1e-9);
+            let (text, ok) = match *need {
+                Need::Decoupled(a, b, asked) => {
+                    let (a, b) = (self.field(a), self.field(b));
+                    (format!("needs {asked} from {a} to {b} for itself, and has {}", farads(has[i])), enough(asked))
+                }
+                Need::Rectifier(a, b) => {
+                    let there = |r: &Role| matches!(*r, Role::Rectifies(c, d) if same(a, c) && same(b, d));
+                    (format!("needs a diode from {} to {}", name(a), name(b)), self.roles.iter().any(there))
+                }
+                Need::Tied(a, b, most) => {
+                    let there = |r: &Role| match *r {
+                        Role::Resists(c, d, ohms) => {
+                            ohms.mid() <= most.mid() && ((same(a, c) && same(b, d)) || (same(a, d) && same(b, c)))
+                        }
+                        _ => false,
+                    };
+                    let text = format!("needs {} at {}, behind {most} at the most", self.field(a), name(b));
+                    (text, same(a, b) || self.roles.iter().any(there))
+                }
+                Need::Choke(at, henries, _, asked) => {
+                    let text =
+                        format!("needs a coil of {henries} at {}, and {asked} behind it for itself", self.field(at));
+                    (text, coil(at, henries).is_some() && enough(asked))
+                }
+            };
+            let mut claim = Claim::plain(path.clone(), text, Some(ok));
+            claim.why(why);
+            claim
+        };
+        self.needs.iter().enumerate().map(claim).collect()
+    }
+
     pub(crate) fn field(&self, pin: Pin) -> &str {
         self.nodes[pin.0 as usize].pin.expect("pins are nodes of parts").1.field
     }
@@ -556,6 +681,7 @@ impl Circuit {
     pub fn design(&self, name: &str, names: &mut Names) -> Result<Design, Vec<String>> {
         names.assign(self.parts.iter().map(|p| (p.path.as_str(), p.prefix.as_str())));
         let mut wrong = vec![];
+        wrong.extend(self.parts.iter().filter(|p| p.gone).map(|p| format!("{} is left out for trial only", p.path)));
         let refs: Vec<&str> = self.parts.iter().map(|p| names.parts[&p.path].as_str()).collect();
         let mut seen = HashSet::new();
         wrong.extend(refs.iter().filter(|r| !seen.insert(**r)).map(|r| format!("{r} is the reference of two parts")));

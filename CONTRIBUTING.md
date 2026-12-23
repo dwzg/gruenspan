@@ -5,6 +5,7 @@
   Only decisions of the design go without.
 - **A reason for every rule.** `require()` takes one: a datasheet and its section, or what went wrong without it.
 - **What nobody can tell is not met.** A missing model, voltage or limit shows up as *not checked*.
+- **A model says what it rests on.** One that knows no switching works without a coil too. `needs()` says what has to be around the part for the model to hold, with the page.
 - **Changed behaviour needs a test**, and a check needs one with a mistake in it that it has to find.
 - **No part without a reason.** On a board with scenes, a fault that nobody notices needs a scene in which it matters, or `because()` with
   the reason why not. "The model does not know it" is a reason, and has to say so.

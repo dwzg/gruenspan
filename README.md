@@ -65,6 +65,13 @@ let stay = truck_24v().receive(&guest(&c, &p))?;         // the battery comes of
 now.check("records/car-supply.json".as_ref())?;          // 0.1.1 after 0.1.0 is too little: 0.2.0 at least. breaks: ...
 ```
 
+And a game asks which parts have to be there at all. One side takes parts out, the other looks for something in that world that kills what is left:
+
+```rust
+let grown = Grower::new(&car, build, guest).keep("plug", "the outside").grow(12)?;
+println!("{grown}");                                     // converter.enable: nothing instead. converter.diode stays. Without it: ... needs a diode from GND to ...
+```
+
 From that a device writes its own papers, with a guide for whoever has to repair it: [can-node's](examples/can-node/papers.md).
 
 ## Where it stands
@@ -83,6 +90,7 @@ Early. The interfaces will change.
 - **Works, for one board:** firmware against the simulated board. [`can-node`](examples/can-node)'s firmware is built for its chip and runs, the same
   source, in `cargo test` on the board in ngspice ([`gruenspan-bench`](crates/gruenspan-bench)). No chip has run it yet.
 - **Works, for one board:** sabotage, the edge, and a car of three nodes. The models are simple ones, and only single faults are tried.
+- **Works, as a question and not as a designer:** growing against an enemy. On can-node it takes out 12 of 39 parts, 5 of them wrongly by our own judgement.
 - **Works, for two boards and one block:** a car and a truck to live in, and versions that are measured. We have not read the standards behind them, only what others say of them.
 
 What comes next, and why it is built this way: [docs/concept.md](docs/concept.md).

@@ -9,6 +9,7 @@
 //! - [`fault::sabotage`]: which of its parts nobody would miss, what each fault does, and how to find it;
 //! - [`edge::World`]: how far its surroundings may go before it fails;
 //! - [`guest::Surroundings`]: whether it would live there, with surroundings that somebody else has written;
+//! - [`grow::Grower`]: which of its parts have to be there at all, and what for, found by playing against an enemy;
 //! - [`version::Record`]: what a block has proven to do, kept beside it, and what a change to it means for all who use it;
 //! - [`Circuit::design`]: the board as it is meant to be, a [`design::Design`], for placer, router and checker.
 //!
@@ -59,6 +60,7 @@ mod circuit;
 pub mod design;
 pub mod edge;
 pub mod fault;
+pub mod grow;
 pub mod guest;
 mod names;
 mod part;
@@ -71,7 +73,7 @@ pub mod version;
 
 pub use circuit::{Block, Circuit, Node, Nodes, PartInfo, Placed};
 pub use names::Names;
-pub use part::{Limit, Part, Pin, PinInfo, PinKind, Pins, Rating};
+pub use part::{Limit, Need, Part, Pin, PinInfo, PinKind, Pins, Rating, Role};
 pub use quantity::{
     Amp, Amps, Basis, Farad, Farads, Henries, Henry, Number, Ohm, Ohms, Quantity, Ratio, Second, Seconds, Unit, Volt,
     Volts, Watt, Watts, amps, farads, henries, ohms, ratio, seconds, volts, watts,
@@ -84,7 +86,7 @@ pub mod prelude {
     pub use crate::rule::{behind, clear, edge, gap, length, near, other, past, path, side, width};
     pub use crate::sim::{Corner, Deck, Spice};
     pub use crate::{
-        Amps, Block, Circuit, Farads, Henries, Limit, Node, Ohms, Part, Pin, Placed, Quantity, Rating, Ratio, Seconds,
-        Volts, Watts, amps, farads, henries, ohms, pins, ratio, seconds, volts, watts,
+        Amps, Block, Circuit, Farads, Henries, Limit, Need, Node, Ohms, Part, Pin, Placed, Quantity, Rating, Ratio,
+        Role, Seconds, Volts, Watts, amps, farads, henries, ohms, pins, ratio, seconds, volts, watts,
     };
 }

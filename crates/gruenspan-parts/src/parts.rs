@@ -176,6 +176,9 @@ impl Part for Resistor {
     fn limits(&self, _: &TwoPins) -> Vec<Limit> {
         vec![Limit::Heat(Self::HEAT)]
     }
+    fn roles(&self, pins: &TwoPins) -> Vec<Role> {
+        vec![Role::Resists(pins.a, pins.b, self.ohms)]
+    }
     simulated!();
 }
 
@@ -193,6 +196,8 @@ pub struct Capacitor {
     pub footprint: &'static str,
     /// As it is printed, and as the supplier's numbers are found by.
     pub value: String,
+    /// Quick enough for what switches: a ceramic one.
+    pub quick: bool,
 }
 
 impl Capacitor {
@@ -203,6 +208,7 @@ impl Capacitor {
             stands: volts(-stands).to(stands),
             footprint: C0805,
             value: format!("{} {stands}V", short(farads_)),
+            quick: true,
         }
     }
 
@@ -218,7 +224,7 @@ impl Capacitor {
     /// 6.3 x 5.4 mm
     pub fn electrolytic(farads_: f64, stands: f64) -> Self {
         let footprint = "Capacitor_SMD:CP_Elec_6.3x5.4";
-        Capacitor { stands: volts(0.0).to(stands), footprint, ..Self::ceramic(farads_, stands) }
+        Capacitor { stands: volts(0.0).to(stands), footprint, quick: false, ..Self::ceramic(farads_, stands) }
     }
 
     const STOCK: Stock = &[
@@ -248,6 +254,9 @@ impl Part for Capacitor {
     fn ratings(&self, pins: &TwoPins) -> Vec<Rating> {
         vec![Rating { from: pins.a, to: pins.b, volts: self.stands }]
     }
+    fn roles(&self, pins: &TwoPins) -> Vec<Role> {
+        if self.quick { vec![Role::Decouples(pins.a, pins.b, self.farads)] } else { vec![] }
+    }
     simulated!();
 }
 
@@ -272,6 +281,9 @@ impl Part for Coil22u {
     sold_as!("L", "Inductor_SMD:L_Sunlord_SWPA5040S", "22u", "C68434", "SWPA5040S220MT");
     fn limits(&self, pins: &TwoPins) -> Vec<Limit> {
         vec![Limit::Peak(pins.a, Self::SATURATES.either_way())]
+    }
+    fn roles(&self, pins: &TwoPins) -> Vec<Role> {
+        vec![Role::Chokes(pins.a, pins.b, Self::INDUCTANCE)]
     }
     simulated!();
 }
@@ -304,6 +316,9 @@ macro_rules! diodes {
             fn limits(&self, pins: &DiodePins) -> Vec<Limit> {
                 let limits: fn(Pin) -> Vec<Limit> = $limits;
                 limits(pins.anode)
+            }
+            fn roles(&self, pins: &DiodePins) -> Vec<Role> {
+                vec![Role::Rectifies(pins.anode, pins.cathode)]
             }
             simulated!();
         }
@@ -828,6 +843,19 @@ impl Part for Lmr16006x {
     fn limits(&self, pins: &Lmr16006Pins) -> Vec<Limit> {
         vec![Limit::Steady(pins.sw, amps(-Self::GIVES.hi).to(0.0).like(Self::GIVES))]
     }
+    fn needs(&self, p: &Lmr16006Pins) -> Vec<(Need, &'static str)> {
+        let (coil, behind) = (henries(15e-6), farads(4.7e-6));
+        vec![
+            (Need::Decoupled(p.vin, p.gnd, farads(1e-6)), sheet!(LMR16006, "page 13, 9.2.2.5: 1 to 10 uF, ceramic")),
+            (Need::Decoupled(p.cb, p.sw, farads(100e-9)), sheet!(LMR16006, "page 14, 9.2.2.6")),
+            (Need::Rectifier(p.gnd, p.sw), sheet!(LMR16006, "page 3: connect SW to coil, diode and Cboot")),
+            // (for 3.3 V out of 16 with a ripple of 40 % of 0.6 A it comes to 15.6 uH: the next smaller usual size)
+            (
+                Need::Choke(p.sw, coil, p.gnd, behind),
+                sheet!(LMR16006, "page 12, equation 1, and page 13: 4.7 to 100 uF"),
+            ),
+        ]
+    }
     simulated!();
 }
 
@@ -1027,6 +1055,13 @@ impl Part for Esp32C3 {
         let stands = volts(-0.3).to(3.6).source(sheet!(WROOM02, "page 21, table 6-1"));
         vec![Rating { from: pins.v33, to: pins.gnd, volts: stands }]
     }
+    fn needs(&self, p: &Esp32C3Pins) -> Vec<(Need, &'static str)> {
+        let small = sheet!(WROOM02, "page 33, peripheral schematics: C2");
+        vec![
+            (Need::Decoupled(p.v33, p.gnd, farads(10e-6)), sheet!(WROOM02, "page 33, peripheral schematics: C1")),
+            (Need::Decoupled(p.v33, p.gnd, farads(100e-9)), small),
+        ]
+    }
     simulated!();
 }
 
@@ -1069,6 +1104,13 @@ impl Part for Sn65hvd233 {
     sold_as!("U", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "SN65HVD233", "C61643", "SN65HVD233DR");
     fn ratings(&self, pins: &Sn65hvd233Pins) -> Vec<Rating> {
         [pins.canh, pins.canl].map(|line| Rating { from: line, to: pins.gnd, volts: Self::STANDS }).into()
+    }
+    fn needs(&self, p: &Sn65hvd233Pins) -> Vec<(Need, &'static str)> {
+        vec![
+            (Need::Decoupled(p.vcc, p.gnd, farads(100e-9)), sheet!(HVD233, "page 28, 12")),
+            // (with 0.75 of its supply there it only listens)
+            (Need::Tied(p.slope, p.gnd, ohms(100e3)), sheet!(HVD233, "pages 21 and 25: 0 to 100 k from RS to ground")),
+        ]
     }
     simulated!();
 }

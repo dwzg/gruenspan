@@ -28,13 +28,17 @@ struct Knob {
 impl Knob {
     /// From calm (0) to wild (1). In equal ratios, if it is tenfold or more.
     fn at(&self, share: f64) -> f64 {
-        let ratio = self.wild / self.calm;
-        match share {
-            0.0 => self.calm,
-            1.0 => self.wild,
-            _ if ratio.is_finite() && (ratio >= 10.0 || (ratio > 0.0 && ratio <= 0.1)) => self.calm * ratio.powf(share),
-            _ => self.calm + share * (self.wild - self.calm),
-        }
+        on_the_way(self.calm, self.wild, share)
+    }
+}
+
+pub(crate) fn on_the_way(calm: f64, wild: f64, share: f64) -> f64 {
+    let ratio = wild / calm;
+    match share {
+        0.0 => calm,
+        1.0 => wild,
+        _ if ratio.is_finite() && (ratio >= 10.0 || (ratio > 0.0 && ratio <= 0.1)) => calm * ratio.powf(share),
+        _ => calm + share * (wild - calm),
     }
 }
 

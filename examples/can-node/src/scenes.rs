@@ -33,8 +33,9 @@ pub fn guest<'a>(c: &'a Circuit, p: &'a Ports) -> Guest<'a> {
     };
     let seen =
         |pin: Pin, from: f64, till: f64| move |t: &Traces, at: f64| t.of(pin).between(at + from, at + till).range();
-    // up after 12 ms, and the filter of the battery's voltage takes 6 ms: four times that
-    Guest::new(c, p.plug.battery, seconds(36e-3), seconds(4e-3))
+    // up after 12 ms, and the filter at the ignition takes 13 ms: four times that. (Once this said 36 ms in all, and nobody saw that with an empty
+    // battery it takes the ignition for off. An enemy did, by beginning with an empty one: see grow.rs.)
+    Guest::new(c, p.plug.battery, seconds(66e-3), seconds(4e-3))
         .switched(p.plug.ignition)
         .signal(p.plug.high)
         .signal(p.plug.low)

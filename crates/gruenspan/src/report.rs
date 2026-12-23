@@ -37,6 +37,8 @@ pub struct Claim {
     pub(crate) ok: Option<bool>,
     pub(crate) basis: Basis,
     pub(crate) leans_on: String,
+    /// What is left to the nearer end of what is allowed, as a share of that end.
+    pub(crate) left: f64,
 }
 
 impl Claim {
@@ -46,11 +48,14 @@ impl Claim {
             (a, _) => a,
         };
         let text = format!("{what}: {value}, allowed {allowed}");
-        Claim { path, text, why: String::new(), ok: Some(value.within(allowed)), basis, leans_on: String::new() }
+        let side = |room: f64, end: f64| if end.is_finite() && end != 0.0 { room / end.abs() } else { f64::INFINITY };
+        let left = side(value.lo - allowed.lo, allowed.lo).min(side(allowed.hi - value.hi, allowed.hi));
+        let ok = Some(value.within(allowed));
+        Claim { path, text, why: String::new(), ok, basis, leans_on: String::new(), left }
     }
 
     pub(crate) fn plain(path: String, text: String, ok: Option<bool>) -> Self {
-        Claim { path, text, why: String::new(), ok, basis: Basis::Given, leans_on: String::new() }
+        Claim { path, text, why: String::new(), ok, basis: Basis::Given, leans_on: String::new(), left: f64::INFINITY }
     }
 
     /// The reason for the limit.

@@ -47,7 +47,7 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Six ideas, tried
+## Seven ideas, tried
 
 What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
@@ -102,8 +102,9 @@ and whether the device has to go on working or only to recover. `truck_24v().rec
 *It was to be dead if* a world fits no second device without changes. The same car took can-node and probe-wink without a changed line, two boards that share the input block and little of what they do.
 *What it found:*
 
-- **can-node** [lives in the car](../examples/can-node/papers.md#where-it-lives), though a battery that comes off leaves it little: asked are 35 V, and it goes to 37.3.
-- **probe-wink** lives there but for one thing. With an empty battery, 6 V, and every value at its highest it no longer knows that UP is live. It is made for 9 to 16 V.
+- **can-node** [lives in the car](../examples/can-node/papers.md#where-it-lives) but for an empty battery, 6 V, with every value at its highest: then it takes the ignition for off. For a day this said that it lives there without an exception. The
+  test had not waited long enough, and the enemy (7) found it. A battery that comes off leaves it little: asked are 35 V, and it goes to 37.3.
+- **probe-wink** has the same weakness: with an empty battery it no longer knows that UP is live. It is made for 9 to 16 V.
 - **In a truck** can-node dies, of a broken alternator's 36 V, of 58 V when the battery comes off, and of a bus line that touches the battery's.
 - **Our own example was wrong.** `CarInput`'s documentation had an input "for a truck", with a 33 V surge stopper. It passed all numbers and a test. In the truck its stopper has to turn 384 W into heat for a third of a second.
 - **The way out is the opposite of what one reaches for.** [25 inputs](../crates/gruenspan-parts/examples/truck.rs) were tried. A stopper that begins later gets less hot, but up to 48 V each of them burns. The one for 58 V lives, as it
@@ -132,6 +133,37 @@ The three that the second rule let through are not alike:
 - **A stopper for 58 V** harms nothing in a car: see the truck above. We were wrong.
 - **A bulk capacitor of 2.2 uF instead of 22** still stands all that a car asks, but instead of 220 V of a surge only 132. Whoever had relied on more than was promised gets hurt, and the number does not say so. That is the price of the second rule.
 
+### 7. Growing against an enemy
+
+Two programs play against each other. The [grower](../crates/gruenspan/src/grow.rs) leaves parts out, or puts a wire or a smaller one in their place, for as long as nothing that has happened so far goes wrong. The enemy
+looks for something that does: any event of the world, less badly too, two in a row, with values at any ends of their tolerances. What it finds is kept, and something has to be put back. The circuit as it was is
+the referee: only what it stands itself, with 10 % to spare, counts. In program synthesis this is known as [counterexample-guided](https://arxiv.org/pdf/2001.09245).
+
+*It was to be dead if* it only learns to please the models. In its first form **it did exactly that.** The converter's model knows no switching, so its coil became a wire, and its diode and all output capacitors went. No enemy helps against that,
+as it plays in the same model. Who [evolves circuits](https://projects.csail.mit.edu/fl/ehw/pmwiki/uploads/Private/hot.pdf) knows that simple models only go so far, and tries the candidates on a chip instead. We have none.
+
+**The cure: a model says what it rests on.** `needs()` says what has to be around a part, with its page: at the converter's SW a coil of 15 uH and a diode, at each chip's supply its own 100 nF. If it is not there, the circuit fails
+whatever the simulation says, and no capacitor counts for two. That is a check of its own now, for every circuit, with or without a game.
+
+For 34 parts of can-node [it was written down](../examples/can-node/examples/grow.rs) before the first run whether it would be right to take them out:
+
+| can-node, 39 parts | Gone | Rightly, by us | Wrongly, by us |
+|---|---|---|---|
+| Models believed blindly | 20 | 6 | 13 |
+| The same, with the enemy (an earlier, weaker one) | 20 | 6 | 13 |
+| Models that say what they rest on | 12 | 6 | 5 |
+| The same, with the enemy | 12 | 6 | 5 |
+
+(One part, the resistor that sets the bus's slope, nobody had thought of. TI allows a wire there, and `needs()` learned that after the third row was first run: it had been left out altogether.) Of the five, three are against noise, of which no scene has any. The other two are straps
+that became a wire: we had said that the controller would not start without them, and with a wire it does. So the idea lives, narrowly, and as somebody who asks and not as somebody who designs.
+
+**About the parts of a whole board the enemy found nothing**, in 381 attacks: a part is either missed at once or by no model at all. What it did find was **a mistake of ours in the board as it was**. With an empty battery and an unlucky mix of tolerances can-node takes
+the ignition for off, as its FET may need 2.5 V at the gate and gets 2.4. Our own test had looked at just that and passed it. It began at 14 V and looked after 36 ms, when the filter at the gate had not come down yet. The enemy began at 6.1 V.
+
+The enemy is worth something as well where the question is *how large*. [Asked for the supply's big capacitor](../crates/gruenspan-parts/examples/smaller.rs), 22 uF, the
+car's world alone is content with 10, without a surge stopper. The enemy finds two surges a few milliseconds apart that kill that, and there are two answers: 22 uF without the stopper, or 4.7 with it. It took three tries to build one that searches well enough: it now remembers for *each*
+limit what came closest to it. Of nine starts with other dice eight find it, after up to 1,100 attacks. Whether two surges ever come so close together is another question: no source of ours asks for it.
+
 ### By-products
 
 - **A repair guide.** The same table read backwards leads from "it says nothing on the bus" with a voltmeter to 7 suspects on average, and says where one more test pad would help the most.
@@ -145,6 +177,9 @@ no switching, so of 11 faults there sabotage learns nothing but that.
 Of the worlds there are two, both on wheels, and both ask only a supply and signal lines. The levels are what others say of ISO 16750-2 and ISO 7637-2; we have not read the standards. Whether a device has to work or to recover is our choice. Heat, radio, bursts of nanoseconds and
 static discharge are left out, and each world says so. How long the surge stopper takes 39 W is drawn on from a curve that ends at a quarter of that time, and can-node's life in the car hangs on it. A version's number was tried on one block, by those who wrote it, and it means something only for the world it was measured in.
 
+What a part needs is said of three chips and of the ADC, so whatever else a model does not know can still be taken from it. The predictions for the game were ours, and so were the needs, written after we had seen what went wrong on the supply. The enemy knows two events in a row and not three, and that it finds nothing
+proves nothing.
+
 Nothing of this has been held against a real board. And the methods are not new:
 [for chips](https://iris.univr.it/bitstream/11562/1100426/1/Analog_Defect_Injection_and_Fault_Simulation_Techniques_A_Systematic_Literature_Review.pdf),
 [for tests of analogue models](https://ics.jku.at/files/2018DATE_TestbenchQualificationForSystemCAMSTDF.pdf) and
@@ -156,13 +191,9 @@ Each with the experiment that could kill it.
 
 - **A device that knows itself.** The firmware already runs on the simulated board. So sabotage can be played with the real program in it, and the guide be reduced to what the controller sees by its own pins, and built into the firmware:
   "I hear nobody, and my own words neither: look at IO10." *Dead if* the pins alone leave too many suspects. The guide already says how many.
-- **Growing against an enemy.** Two programs play against each other: one varies the circuit, the other the world. Every part that nobody misses is taken out, every new edge becomes a scene. What is left is the
-  smallest circuit that stands all that has been thought of so far. *Dead if* it only learns to please the models.
 - **Sleeping faults, in pairs.** 18 faults do not show until a second thing happens. Which pairs are deadly, and which test at switching on would wake the first of them? *Dead if* the pairs, some 11,000, tell nothing that the single faults do not.
 - **Age as a knob.** Capacitors dry out, contacts corrode, batteries get weak. A world with years in it says what goes first. *Dead if* no datasheet gives enough numbers for it.
 - **A place that is no vehicle.** A greenhouse, a pocket, a child's hand. *Dead if* what happens there cannot be said as voltages at a few pins.
-
-Growing against an enemy is next. Until now it had no judge from outside: now there are worlds to survive in, and a record that says whether a smaller circuit still keeps its word. The truck's input was a first taste of it, with two knobs and by hand.
 
 ## What is taken over from Leiterbahn
 
@@ -233,10 +264,13 @@ Growing against an enemy is next. Until now it had no judge from outside: now th
    *Done (2026-12-23):* both, see above, on two boards and one block. On the way the simulation got ngspice's other way of stepping (Gear's): the usual one swung at every step where the
    converter's model works against its coil. The same voltages came out, in a thirtieth of the time.
 
+9. **An enemy**: what may go, and what is it there for? *Go on if* what goes is not only what the models do not know.
+   *Done (2026-12-23):* narrowly, see above. What stays of it is `needs()`: a model that says where it ends.
+
 ## Risks
 
 - **The library is the work, not the framework.** A wrong number is worse than none, because a check then vouches for it.
-- **Simple models.** A simulation that passes says the circuit does what the models say, and nothing more.
+- **Simple models.** A simulation that passes says the circuit does what the models say, and nothing more. `needs()` says where they end, as far as somebody has written it down.
 - **Ranges know nothing of each other.** Two nets that rise together look further apart than they ever are. Where that matters
   the block has to say so (`volts_between`). It makes false alarms, not false passes.
 - **More to write** for a single board. It pays from the second one on.

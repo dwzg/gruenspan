@@ -1,5 +1,5 @@
 //! Parts and their pins.
-use crate::quantity::{Amps, Seconds, Volts, Watts};
+use crate::quantity::{Amps, Farads, Henries, Ohms, Seconds, Volts, Watts};
 use crate::sim::Spice;
 
 /// What a pin is, in the words of KiCad's symbols.
@@ -125,6 +125,34 @@ pub enum Limit {
     Pulse(Watts, Seconds),
 }
 
+/// What has to be around a part for it to work, and for its model to say the truth.
+///
+/// A converter whose model knows nothing of the switching gives its 3.3 V without a coil as well. The model is right only where its assumptions
+/// hold, and here it says them. A circuit in which they do not has failed, whatever the simulation says.
+#[derive(Clone, Copy, Debug)]
+pub enum Need {
+    /// So much from one pin to the other, in capacitors that are good for that ([`Role::Decouples`]) and that count for nobody else. What
+    /// counts is what is printed on them.
+    Decoupled(Pin, Pin, Farads),
+    /// A coil at the first pin, and behind it so much to the second one.
+    Choke(Pin, Henries, Pin, Farads),
+    /// Something that lets current through from the first pin to the second one, and not back.
+    Rectifier(Pin, Pin),
+    /// The first pin on the net of the second one, or behind a resistor of so much at the most.
+    Tied(Pin, Pin, Ohms),
+}
+
+/// What a part can be to others: the answer to a [`Need`].
+#[derive(Clone, Copy, Debug)]
+pub enum Role {
+    /// A capacitor that is quick enough for what switches.
+    Decouples(Pin, Pin, Farads),
+    Chokes(Pin, Pin, Henries),
+    /// From, to.
+    Rectifies(Pin, Pin),
+    Resists(Pin, Pin, Ohms),
+}
+
 /// Something one can buy and solder.
 ///
 /// Only its pins, the letter of its reference and its footprint are asked for. Everything else is an ability it may
@@ -155,6 +183,16 @@ pub trait Part: 'static {
 
     /// Which currents and how much heat it stands.
     fn limits(&self, _pins: &Self::Pins) -> Vec<Limit> {
+        vec![]
+    }
+
+    /// What has to be around it, each with who says so.
+    fn needs(&self, _pins: &Self::Pins) -> Vec<(Need, &'static str)> {
+        vec![]
+    }
+
+    /// What it can be to others.
+    fn roles(&self, _pins: &Self::Pins) -> Vec<Role> {
         vec![]
     }
 
