@@ -78,3 +78,28 @@ All of that has been changed since, and a second pilot with harder tasks is next
 
 `pilot/` has the sealed archive with the tasks, the box and the judge (`sha256sum pilot.tar` gives the number above), the correction, and the six answers.
 Whoever gets a copy of this repository in a later run must get it without that folder.
+
+---
+
+## The second pilot: the rules
+
+Written before its first run. What is compared, and who judges, is as above, but for what is said here. It decides nothing either; it is to show whether harder tasks tell the two sides apart, and what
+that costs. If the side without gets everything right again, that speaks against gruenspan being of use to an AI, and that will be said.
+
+**Two whole devices, and a change.** Six runs:
+
+- *trailer*, once per side: 24 V, 5 V and 3.3 V, an RS-485 bus with its idle state and surges on its lines, a valve, a pressure sensor, a door contact;
+- *lock*, once per side: a lithium cell with charger and USB, a motor, a sensor that is switched off, 40 uA asleep;
+- *a change to the trailer*, once per side: 12 V as well, the dip when the engine starts, a second valve, other thresholds. It goes to a **new** run that knows nothing of the first and gets its side's
+  folder as the first run left it, right or wrong: with gruenspan the described circuit, without it whatever is there. It is told that nobody has checked it. A mistake that was there before counts as well.
+
+**The box** has 34 parts now. Where gruenspan's library has the part, both take their numbers from the same datasheet. The library has no bus driver, no charger and no 3.3 V regulator for the trailer's heat; it has
+got MOSFETs, regulators and surge stoppers since the first pilot, because that one's runs missed them. So it knows more of this box than of the last one.
+
+**The side with** gets this repository as of commit 9cfbe41, without what stands here and without the first pilot.
+
+**The judge** is the one of the first pilot, extended. It passes two different right answers to *trailer* and one each to the others, and finds all 55 wrong ones (24, 23 and 8 for the change), each for the reason it was made wrong.
+On the way it showed two mistakes in the tasks themselves, which were put right before the runs. If it calls something wrong that does not follow from a sentence in the task or the box, that is corrected for both sides alike and told.
+Where the box leaves something open, it is read in favour of the answer.
+
+SHA-256 of the archive with the tasks, the box, the judge and what each run is told: `ced4f9885bd4882f7a3c6ba486f37d7c1a4144a303f672d7d03c4be1e61e26a8`.
