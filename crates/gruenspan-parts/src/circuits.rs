@@ -72,7 +72,7 @@ impl Block for CarInput {
     fn build(&self, c: &mut Circuit) -> CarInputPorts {
         let gives = self.battery - M7::DROP;
         let (lead, gnd) = (c.node("lead"), c.node("gnd"));
-        let rail = c.source("rail", gives, amps(1.0).unchecked("M7, forward current"));
+        let rail = c.source("rail", gives, M7::CARRIES);
         let (reverse, surge) = (c.part("reverse", M7), c.part("surge", Smcj30a));
         let bulk = c.part("bulk", Capacitor::electrolytic(22e-6, 63.0));
         c.join((lead, reverse.anode));
@@ -113,8 +113,7 @@ impl Block for CoilDriver {
     fn build(&self, c: &mut Circuit) -> CoilDriverPorts {
         let coil = self.supply / RelayIm06::COIL;
         let (control, gnd, base) = (c.node("control"), c.node("gnd"), c.node("base"));
-        let rail =
-            c.load("rail", volts(0.0).to(RelayIm06::MOST.hi).unchecked("IM06GR, coil voltage at 85 degrees"), coil);
+        let rail = c.load("rail", RelayIm06::MOST.with(volts(0.0)), coil);
         let relay = c.part("relay", RelayIm06);
         let switch = c.part("switch", Mmbta06);
         let series = c.part("series", Resistor::new(2.2e3));
@@ -126,12 +125,12 @@ impl Block for CoilDriver {
         c.join((gnd, switch.emitter, hold_off.b));
         c.lines(switch.collector).track(0.4);
 
-        // (0.8: a pin that drives gives at least so much of its supply)
-        let on = volts(0.6).to(0.9).unchecked("MMBTA06, base to emitter");
+        // (0.8: a pin that drives gives at least so much of its supply; ESP32-C3-WROOM-02, v1.7, page 21, table 6-3)
+        let on = Mmbta06::BASE;
         let drive = (self.logic * 0.8 - on) / series.part().ohms - on / hold_off.part().ohms;
         c.claim("coil current over base current", coil.most() / drive.least(), ratio(0.0).to(50.0))
-            .why("its gain is at least 100 at 25 degrees; half of that for cold and for saturation");
-        let left = self.supply - volts(0.1).to(0.3).unchecked("MMBTA06, collector to emitter while on");
+            .why("its gain is at least 100 at 25 degrees (onsemi MMBTA05LT1/D, page 2); half of that for cold and for saturation");
+        let left = self.supply - Mmbta06::LEAVES;
         let enough = c.claim("the coil gets", left, RelayIm06::PULLS_IN.most().with(RelayIm06::MOST));
         if let Some(guard) = self.guarded_by {
             enough.leans_on(guard);
@@ -228,7 +227,7 @@ impl Block for SupplySense {
     }
 }
 
-const ESP: &str = "Espressif, ESP32-C3 hardware design guidelines, PCB layout";
+const ESP: &str = "Espressif, ESP32-C3 hardware design guidelines, schematic checklist";
 
 /// An ESP32-C3 module with what it needs to start, and a light.
 pub struct Controller {
@@ -248,7 +247,7 @@ impl Block for Controller {
     type Ports = ControllerPorts;
 
     fn build(&self, c: &mut Circuit) -> ControllerPorts {
-        let supply = c.load("supply", Esp32C3::TAKES, Esp32C3::DRAWS);
+        let supply = c.load("supply", Esp32C3::TAKES, Esp32C3::NEEDS);
         let (gnd, en, boot) = (c.node("gnd"), c.node("en"), c.node("boot"));
         let ic = c.part("ic", Esp32C3);
         let small = c.part("small", Capacitor::small());

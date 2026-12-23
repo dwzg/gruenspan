@@ -68,14 +68,14 @@ impl Block for Buck {
         c.lines(sw).track(0.6);
         c.lines(cb).track(0.4);
         c.volts(sw, volts(-1.0).to(from.hi + 0.5));
-        c.volts_between(cb, sw, volts(0.0).to(7.0).unchecked("LMR16006, CB to SW"));
+        c.volts_between(cb, sw, Lmr16006x::BOOT);
 
         c.require(path(cin.a, ic.vin, 3.0), &format!("{TI}: Cin close to VIN"));
-        let why = format!("{TI}: the loop of Cin, switch and diode is small");
+        let why = format!("{TI}: short ground between diode, Cin and Cout; what switches there radiates");
         c.require(path(cin.b, diode.anode, 5.0), &why);
         c.require(path(diode.cathode, ic.sw, 4.0), &why);
         c.require(path(coil.a, ic.sw, 8.0), &format!("{TI}: short switch node"));
-        let why = format!("{TI}: boot capacitor at CB and SW");
+        let why = "the boot capacitor drives the switch: right at CB and SW".to_string();
         c.require(path(boot.b, ic.sw, 3.0), &why);
         c.require(path(boot.a, ic.cb, 3.0), &why);
         let why = format!("{TI}: Cout at the junction of the coil and the diode");
@@ -90,10 +90,7 @@ impl Block for Buck {
         c.require(near(cout2.a, cout.a, 3.0), "the second output capacitor beside the first");
         c.require(width(sw, 0.4), "it carries the peaks of the coil's current");
         let hot = [cin.a, cin.b, ic.vin, ic.sw, diode.cathode, diode.anode];
-        c.require(
-            clear(hot, (vin, sw, cb, gnd), 0.0),
-            &format!("{TI}: the loop that switches is no place for other nets"),
-        );
+        c.require(clear(hot, (vin, sw, cb, gnd), 0.0), "the loop that switches is no place for other nets");
         let all = [
             cin.a,
             cin.b,
@@ -108,7 +105,16 @@ impl Block for Buck {
             coil.a,
             coil.b,
         ];
-        c.require(clear(all, gnd, 0.0).on(&["back"]), &format!("{TI}: whole ground under the converter"));
+        c.require(
+            clear(all, gnd, 0.0).on(&["back"]),
+            "whole ground under the converter: what switches there comes back the shortest way",
+        );
+
+        // the ripple is greatest with the highest input, the slowest switching and the smallest coil
+        let swing = (from.hi - out) * (out / from.hi) / (Lmr16006x::SWITCHES * Coil22u::INDUCTANCE.lo);
+        let peak = drawn + amps(0.0).to(swing / 2.0).source(sheet!(LMR16006, "page 12, equations 1 to 4"));
+        c.claim("peak current of the coil", peak, amps(0.0).to(Coil22u::SATURATES.hi).source(sheet!(SWPA, "page 12")))
+            .why("beyond it the coil is hardly one any more; the converter itself stops only at 1.2 to 1.7 A");
 
         SupplyPorts { vin, vout, gnd, gives, input: cin3.a, output: coil.b, quiet: vec![d.out] }
     }

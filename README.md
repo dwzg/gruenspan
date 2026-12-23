@@ -45,8 +45,8 @@ Early. The interfaces will change.
   and seconds after a small change.
 - **Works:** the files to order it by: Gerber X2 and drill files, parts list, placement file and a drawing of each side
   ([`gruenspan-fab`](crates/gruenspan-fab)). No board has been made from them yet: look at them before you order.
-- **Not to be trusted yet:** most numbers in `gruenspan-parts` have not been held against a datasheet. They are marked in the
-  code, and a report says which claims rest on them.
+- **Works:** every number that probe-wink's report rests on is from a datasheet, with document and page. What is still open:
+  [docs/datasheets.md](docs/datasheets.md).
 
 What comes next, and why it is built this way: [docs/concept.md](docs/concept.md).
 

@@ -1,6 +1,48 @@
 //! What one can buy.
 use gruenspan::prelude::*;
 
+/// The datasheets the numbers here are from, each with its revision. Where they are to be had: `docs/datasheets.md`.
+/// Every one takes the page, and the table or figure where there are several.
+macro_rules! sheet {
+    (LMR16006, $at:literal) => {
+        concat!("TI LMR16006, SNVSA24, October 2014, ", $at)
+    };
+    (WROOM02, $at:literal) => {
+        concat!("Espressif ESP32-C3-WROOM-02, v1.7, ", $at)
+    };
+    (ESP32C3, $at:literal) => {
+        concat!("Espressif ESP32-C3 series, v2.5, ", $at)
+    };
+    (IM, $at:literal) => {
+        concat!("TE IM relay, 108-98001, Rev. 0116, ", $at)
+    };
+    (M7, $at:literal) => {
+        concat!("MDD M1 thru M7, Rev. 2025A5, ", $at)
+    };
+    (D4148, $at:literal) => {
+        concat!("Semtech 1N4148W, Rev. 05, ", $at)
+    };
+    (PMEG10010, $at:literal) => {
+        concat!("Nexperia PMEG10010ELR, 1 January 2023, ", $at)
+    };
+    (BZT52, $at:literal) => {
+        concat!("JSCJ BZT52C2V4S to BZT52C39S, D, January 2014, ", $at)
+    };
+    (SMCJ, $at:literal) => {
+        concat!("Littelfuse SMCJ series, 20 November 2015, ", $at)
+    };
+    (MMBTA06, $at:literal) => {
+        concat!("onsemi MMBTA05LT1/D, Rev. 12, ", $at)
+    };
+    (N7002, $at:literal) => {
+        concat!("JSCJ 2N7002, J, September 2016, ", $at)
+    };
+    (SWPA, $at:literal) => {
+        concat!("Sunlord SWPA series, 1 April 2019, ", $at)
+    };
+}
+pub(crate) use sheet;
+
 const R0805: &str = "Resistor_SMD:R_0805_2012Metric";
 const C0805: &str = "Capacitor_SMD:C_0805_2012Metric";
 const C1206: &str = "Capacitor_SMD:C_1206_3216Metric";
@@ -176,6 +218,13 @@ impl Spice<TwoPins> for Capacitor {
 /// Sunlord SWPA5040S, 22 uH.
 pub struct Coil22u;
 
+impl Coil22u {
+    pub const INDUCTANCE: Henries = henries(17.6e-6).to(26.4e-6).source(sheet!(SWPA, "page 12"));
+    pub const RESISTANCE: Ohms = ohms(0.129).to(0.168).source(sheet!(SWPA, "page 12"));
+    /// Where it has lost some 30 % of its inductance.
+    pub const SATURATES: Amps = amps(1.6).source(sheet!(SWPA, "pages 12 and 20"));
+}
+
 impl Part for Coil22u {
     type Pins = TwoPins;
     sold_as!("L", "Inductor_SMD:L_Sunlord_SWPA5040S", "22u", "C68434", "SWPA5040S220MT");
@@ -185,8 +234,8 @@ impl Part for Coil22u {
 impl Spice<TwoPins> for Coil22u {
     fn spice(&self, pins: &TwoPins, deck: &mut Deck) {
         let inner = deck.inner("coil");
-        deck.inductor(&deck.net(pins.a), &inner, henries(22e-6));
-        deck.resistor(&inner, &deck.net(pins.b), ohms(0.1).unchecked("resistance of the coil, a guess"));
+        deck.inductor(&deck.net(pins.a), &inner, Self::INDUCTANCE);
+        deck.resistor(&inner, &deck.net(pins.b), Self::RESISTANCE);
     }
 }
 
@@ -219,13 +268,13 @@ macro_rules! diodes {
 diodes! {
     /// 1 A, 1000 V, slow.
     M7 { "D", "Diode_SMD:D_SMA", "M7", "C95872", "M7",
-        blocks Some(volts(1000.0).unchecked("M7, reverse voltage")), model "D(is=1n n=1.8 rs=0.05)" }
+        blocks Some(volts(1000.0).source(sheet!(M7, "page 1"))), model "D(is=1n n=1.8 rs=0.05)" }
     /// Small and fast.
     Diode4148 { "D", "Diode_SMD:D_SOD-123", "1N4148W", "C81598", "1N4148W",
-        blocks Some(volts(75.0).unchecked("1N4148W, reverse voltage")), model "D(is=1n n=1.8 rs=0.05)" }
+        blocks Some(volts(75.0).source(sheet!(D4148, "page 1"))), model "D(is=1n n=1.8 rs=0.05)" }
     /// 100 V, 1 A, with little leakage when hot.
     SchottkyPmeg10010 { "D", "Diode_SMD:Nexperia_CFP3_SOD-123W", "PMEG10010ELR", "C179426", "PMEG10010ELRX",
-        blocks Some(volts(100.0).unchecked("PMEG10010ELR, reverse voltage")), model "D(is=1u n=1.05 rs=0.08)" }
+        blocks Some(volts(100.0).source(sheet!(PMEG10010, "page 2, table 5"))), model "D(is=1u n=1.05 rs=0.08)" }
     /// 12 V at 5 mA.
     Zener12 { "D", "Diode_SMD:D_SOD-323", "BZT52C12S", "C14643", "BZT52C12S",
         blocks None, model "D(is=1n n=1.8 bv=12 ibv=5m rs=5)" }
@@ -234,13 +283,17 @@ diodes! {
 }
 
 impl M7 {
-    pub const DROP: Volts = volts(0.6).to(1.1).unchecked("M7, forward voltage from a few mA to 1 A");
+    /// Up to 1 A. Nobody says how little it is with next to no current, and hot.
+    pub const DROP: Volts = volts(0.0).to(1.1).source(sheet!(M7, "page 1"));
+    pub const CARRIES: Amps = amps(1.0).source(sheet!(M7, "page 1"));
 }
 impl Diode4148 {
-    pub const DROP: Volts = volts(0.6).to(1.1).unchecked("1N4148W, forward voltage at some 15 mA");
+    /// Up to 150 mA.
+    pub const DROP: Volts = volts(0.0).to(1.25).source(sheet!(D4148, "page 1"));
 }
 impl Zener12 {
-    pub const CLAMPS: Volts = volts(11.4).to(12.7).unchecked("BZT52C12S, zener voltage at 5 mA");
+    /// At 5 mA and 25 degrees.
+    pub const CLAMPS: Volts = volts(11.4).to(12.7).source(sheet!(BZT52, "page 2"));
 }
 
 pins! { pub struct TvsPins { cathode: Passive "A1" [1], anode: Passive "A2" [2] } }
@@ -249,8 +302,9 @@ pins! { pub struct TvsPins { cathode: Passive "A1" [1], anode: Passive "A2" [2] 
 pub struct Smcj30a;
 
 impl Smcj30a {
-    pub const PASSES: Volts = volts(0.0).to(30.0).unchecked("SMCJ30A, stand-off voltage");
-    pub const CLAMPS: Volts = volts(33.3).to(48.4).unchecked("SMCJ30A, from breakdown to clamping");
+    pub const PASSES: Volts = volts(0.0).to(30.0).source(sheet!(SMCJ, "page 2"));
+    /// From breakdown at 1 mA to the peak at 31 A.
+    pub const CLAMPS: Volts = volts(33.3).to(48.4).source(sheet!(SMCJ, "page 2"));
 }
 
 impl Part for Smcj30a {
@@ -271,11 +325,18 @@ pins! { pub struct NpnPins { base: Input "B" [1], emitter: Passive "E" [2], coll
 /// NPN, 80 V.
 pub struct Mmbta06;
 
+impl Mmbta06 {
+    /// Base to emitter while on: at most at 100 mA, at least at some 15 mA and 150 degrees.
+    pub const BASE: Volts = volts(0.4).to(1.2).source(sheet!(MMBTA06, "page 2, and page 3, figure 7"));
+    /// Collector to emitter while on: at most at 100 mA.
+    pub const LEAVES: Volts = volts(0.0).to(0.25).source(sheet!(MMBTA06, "page 2"));
+}
+
 impl Part for Mmbta06 {
     type Pins = NpnPins;
     sold_as!("Q", SOT23, "MMBTA06", "C77760", "MMBTA06LT1G");
     fn ratings(&self, pins: &NpnPins) -> Vec<Rating> {
-        let stands = volts(-0.5).to(80.0).unchecked("MMBTA06, collector to emitter");
+        let stands = volts(-0.5).to(80.0).source(sheet!(MMBTA06, "page 1"));
         vec![Rating { from: pins.collector, to: pins.emitter, volts: stands }]
     }
     simulated!();
@@ -295,7 +356,8 @@ pins! { pub struct NmosPins { gate: Input "G" [1], source: Passive "S" [2], drai
 pub struct Nmos2n7002;
 
 impl Nmos2n7002 {
-    pub const THRESHOLD: Volts = volts(1.0).to(2.5).unchecked("2N7002, gate threshold at 25 degrees");
+    /// At 25 degrees. The datasheet does not say how it moves with heat.
+    pub const THRESHOLD: Volts = volts(1.0).to(2.5).source(sheet!(N7002, "page 2"));
 }
 
 impl Part for Nmos2n7002 {
@@ -303,16 +365,8 @@ impl Part for Nmos2n7002 {
     sold_as!("Q", SOT23, "2N7002", "C8545", "2N7002");
     fn ratings(&self, pins: &NmosPins) -> Vec<Rating> {
         vec![
-            Rating {
-                from: pins.gate,
-                to: pins.source,
-                volts: volts(-20.0).to(20.0).unchecked("2N7002, gate to source"),
-            },
-            Rating {
-                from: pins.drain,
-                to: pins.source,
-                volts: volts(-0.5).to(60.0).unchecked("2N7002, drain to source"),
-            },
+            Rating { from: pins.gate, to: pins.source, volts: volts(-20.0).to(20.0).source(sheet!(N7002, "page 1")) },
+            Rating { from: pins.drain, to: pins.source, volts: volts(-0.5).to(60.0).source(sheet!(N7002, "page 1")) },
         ]
     }
     simulated!();
@@ -337,11 +391,13 @@ pins! {
 pub struct RelayIm06;
 
 impl RelayIm06 {
-    pub const COIL: Ohms = ohms(926.0).to(1132.0).unchecked("IM06GR, 1029 ohm; the 10 % are a guess");
+    /// 1029 ohm, 10 % either way, at 23 degrees.
+    pub const COIL: Ohms = ohms(926.0).to(1132.0).source(sheet!(IM, "page 1, coil code 06"));
     /// At 23 degrees, and at 85.
-    pub const PULLS_IN: Volts = volts(9.0).to(11.3).unchecked("IM06GR, pull-in voltage as in probe-wink's notes");
-    /// At 85 degrees.
-    pub const MOST: Volts = volts(20.0).unchecked("IM06GR, coil voltage at 85 degrees as in probe-wink's notes");
+    pub const PULLS_IN: Volts =
+        volts(9.0).to(11.4).source(sheet!(IM, "page 1, coil code 06 and the curve of its operating range"));
+    /// At 85 degrees, with 1 A through each contact. (20 V without.)
+    pub const MOST: Volts = volts(16.8).source(sheet!(IM, "page 1, curve of its operating range"));
 }
 
 impl Part for RelayIm06 {
@@ -354,7 +410,7 @@ impl Spice<RelayPins> for RelayIm06 {
     fn spice(&self, pins: &RelayPins, deck: &mut Deck) {
         let (warm, end) = (deck.inner("warm"), deck.inner("end"));
         deck.resistor(&deck.net(pins.coil_plus), &warm, Self::COIL);
-        // a guess that gives about 0.5 ms: no datasheet at hand says it
+        // a guess: the datasheet has no inductance. With the armature it comes to the 1 to 3 ms it gives for operating
         deck.inductor(&warm, &end, henries(0.5));
         let current = deck.element('V', format!("{end} {} 0", deck.net(pins.coil_minus)));
         // the armature: it follows the current with 1 ms
@@ -382,9 +438,14 @@ pins! {
 pub struct Lmr16006x;
 
 impl Lmr16006x {
-    pub const TAKES: Volts = volts(4.0).to(60.0).unchecked("LMR16006, input voltage, from the title of its datasheet");
-    pub const GIVES: Amps = amps(0.6).unchecked("LMR16006, output current, from the title of its datasheet");
-    pub const FEEDBACK: Volts = volts(0.7497).to(0.7803).unchecked("LMR16006, 0.765 V at FB; the 2 % are a guess");
+    pub const TAKES: Volts = volts(4.0).to(60.0).source(sheet!(LMR16006, "page 4, 7.3"));
+    pub const GIVES: Amps = amps(0.6).source(sheet!(LMR16006, "page 1"));
+    /// 0.765 V, from -40 to 125 degrees.
+    pub const FEEDBACK: Volts = volts(0.747).to(0.782).source(sheet!(LMR16006, "page 5, 7.5"));
+    /// The most the capacitor between CB and SW ever sees.
+    pub const BOOT: Volts = volts(0.0).to(7.0).source(sheet!(LMR16006, "page 4, 7.1"));
+    /// The slowest it switches.
+    pub const SWITCHES: f64 = 595e3; // page 5, 7.6
 }
 
 impl Part for Lmr16006x {
@@ -446,9 +507,12 @@ pins! {
 pub struct Esp32C3;
 
 impl Esp32C3 {
-    pub const TAKES: Volts = volts(3.0).to(3.6).unchecked("ESP32-C3-WROOM-02, supply voltage");
-    pub const DRAWS: Amps = amps(0.35).unchecked("ESP32-C3-WROOM-02, peak while it sends");
-    pub const ADC: Volts = volts(0.0).to(2.5).unchecked("ESP32-C3, ADC range at 12 dB");
+    pub const TAKES: Volts = volts(3.0).to(3.6).source(sheet!(WROOM02, "page 21, table 6-2"));
+    /// Its peak while it sends.
+    pub const DRAWS: Amps = amps(0.345).source(sheet!(WROOM02, "page 22, table 6-4"));
+    /// What its supply has to be good for.
+    pub const NEEDS: Amps = amps(0.5).source(sheet!(WROOM02, "page 21, table 6-2"));
+    pub const ADC: Volts = volts(0.0).to(2.5).source(sheet!(ESP32C3, "page 57, table 5-6"));
 }
 
 impl Part for Esp32C3 {

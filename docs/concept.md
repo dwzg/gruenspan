@@ -66,6 +66,8 @@ A state is never better than what is known: *met*, *met by unchecked numbers*, *
    to 0.003 mm, once ties between equally good places for a text are broken alike; on the last one a text beside a round pad
    goes elsewhere. With that a board needs no Python any more.
 3. **Numbers with sources**: each with document and page. *Go on if* probe-wink's report lists none to be looked up.
+   *Done (2026-12-23):* it lists none. Of 34 claims 33 are met and one leans on the firmware. Some numbers were off, none by so much
+   that a claim failed. What is still open: [datasheets.md](datasheets.md).
 4. **A second board** from the same blocks. *Go on if* at least half of it is used without a change. *Otherwise* the blocks are cut
    wrongly, or the idea does not pay.
 5. **Firmware against the simulated board**, where it is Rust as well.

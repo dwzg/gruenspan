@@ -3,7 +3,8 @@
 ## Unreleased
 
 - `gruenspan`: quantities with units and origins, parts, blocks, circuits, checks by numbers, simulation with ngspice, `design.json`.
-- `gruenspan-parts`: the parts and circuits of probe-wink, for any board.
+- `gruenspan-parts`: the parts and circuits of probe-wink, for any board. Its numbers are from datasheets, with document and page
+  (`docs/datasheets.md`).
 - `gruenspan-route`: placer and router of Leiterbahn 0.47.0 (commit `9ed6157`), without its KiCad reader. `race` tries several orders of
   the nets side by side.
 - `gruenspan-board`: reads footprints (its own format and KiCad's), puts a finished board together as geometry and judges it
