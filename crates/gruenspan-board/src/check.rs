@@ -437,11 +437,14 @@ pub fn check(layout: &Layout) -> Report {
         let runs: Vec<_> = tests.into_iter().map(|test| s.spawn(move || test(layout))).collect();
         runs.into_iter().flat_map(|r| r.join().expect("a test that does not panic")).collect()
     });
-    let mut lost: Vec<(&str, usize)> = vec![];
-    for u in &layout.unread {
-        match lost.iter_mut().find(|l| l.0 == u.0) {
+    let mut lost: Vec<(String, usize)> = vec![];
+    let empty =
+        layout.pours.iter().filter(|p| !layout.copper.iter().any(|c| c.kind == CopperKind::Pour && c.id == p.id));
+    let empty = empty.map(|p| format!("the fill of {} without copper: nobody made it, or it has no room", p.net));
+    for u in layout.unread.iter().map(|u| u.0.clone()).chain(empty) {
+        match lost.iter_mut().find(|l| l.0 == u) {
             Some(l) => l.1 += 1,
-            None => lost.push((&u.0, 1)),
+            None => lost.push((u, 1)),
         }
     }
     Report {
@@ -451,6 +454,6 @@ pub fn check(layout: &Layout) -> Report {
             .filter(|u| **u != "silkscreen" || layout.silk.is_none())
             .map(|u| u.to_string())
             .collect(),
-        unread: lost.iter().map(|&(w, n)| if n > 1 { format!("{w} ({n} times)") } else { w.into() }).collect(),
+        unread: lost.into_iter().map(|(w, n)| if n > 1 { format!("{w} ({n} times)") } else { w }).collect(),
     }
 }

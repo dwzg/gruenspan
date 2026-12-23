@@ -117,6 +117,15 @@ fn overlay<'a>(
     clip: impl Iterator<Item = &'a Ring>,
     rule: OverlayRule,
 ) -> Shape {
+    overlay_as(subject, clip, rule, FillRule::NonZero)
+}
+
+fn overlay_as<'a>(
+    subject: impl Iterator<Item = &'a Ring>,
+    clip: impl Iterator<Item = &'a Ring>,
+    rule: OverlayRule,
+    fill: FillRule,
+) -> Shape {
     let mut o = Overlay::<i64>::new(256);
     for r in subject {
         o.add_contour(&to_grid(r), ShapeType::Subject);
@@ -125,7 +134,7 @@ fn overlay<'a>(
         o.add_contour(&to_grid(r), ShapeType::Clip);
     }
     let back = |r: Grid| r.iter().map(|p| [p.x as f64 / GRID, p.y as f64 / GRID]).collect::<Ring>();
-    let made = o.overlay(rule, FillRule::NonZero);
+    let made = o.overlay(rule, fill);
     Shape::of(made.into_iter().map(|s| s.into_iter().map(back).collect()).collect())
 }
 
@@ -235,8 +244,12 @@ impl Shape {
         if by == 0.0 || self.is_empty() {
             return self.clone();
         }
+        // The band beside a ring is a rectangle on each edge and a fan on each outer corner. The sides where they meet
+        // cancel out, so ring and band together are one line: along the far sides of the rectangles, and at an inner
+        // corner by the corner itself. It crosses itself; a place is in the result if the line goes round it the right
+        // way more often than the wrong way.
         let (r, step) = (by.abs(), FRAC_PI_2 / steps(by.abs()) as f64);
-        let mut band: Vec<Ring> = vec![];
+        let mut lines: Vec<Ring> = vec![];
         for ring in self.rings() {
             let mut ring = ring.clone();
             ring.dedup();
@@ -248,38 +261,62 @@ impl Shape {
                 let d = dist(a, b);
                 [(b[1] - a[1]) / d * r, (a[0] - b[0]) / d * r]
             };
+            let mut line = Ring::with_capacity(3 * ring.len());
             for i in 0..ring.len() {
                 let (a, b, c) = (ring[i], ring[(i + 1) % ring.len()], ring[(i + 2) % ring.len()]);
                 if a == b || b == c {
                     continue;
                 }
-                let (n, m) = (out(a, b), out(b, c));
-                band.push(vec![b, a, [a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]]]);
-                let turn = cross(n, m).atan2(n[0] * m[0] + n[1] * m[1]);
-                if turn <= 1e-12 {
-                    continue;
-                }
                 let on = |p: Point| [b[0] + p[0], b[1] + p[1]];
-                let (from, k) = (n[1].atan2(n[0]), (turn / step - 1e-9).ceil().max(1.0) as usize);
+                let (n, m) = (out(a, b), out(b, c));
+                let turn = cross(n, m).atan2(n[0] * m[0] + n[1] * m[1]);
+                line.push(on(n));
                 let far = 1.0 / (turn / 2.0).cos().powi(2);
-                let mut fan = vec![b, on(n)];
-                if sharp && far < 25.0 {
-                    fan.push(on([(n[0] + m[0]) / 2.0 * far, (n[1] + m[1]) / 2.0 * far]));
+                if turn <= 1e-12 {
+                    line.push(b);
+                } else if sharp && far < 25.0 {
+                    line.push(on([(n[0] + m[0]) / 2.0 * far, (n[1] + m[1]) / 2.0 * far]));
                 } else {
-                    fan.extend((1..k).map(|i| {
+                    let (from, k) = (n[1].atan2(n[0]), (turn / step - 1e-9).ceil().max(1.0) as usize);
+                    line.extend((1..k).map(|i| {
                         let t = from + turn * i as f64 / k as f64;
                         on([r * t.cos(), r * t.sin()])
                     }));
                 }
-                fan.push(on(m));
-                band.push(fan);
+                line.push(on(m));
             }
+            if by < 0.0 {
+                line.reverse();
+            }
+            lines.push(line);
         }
-        if by > 0.0 {
-            overlay(self.rings().chain(&band), [].iter(), OverlayRule::Subject)
-        } else {
-            overlay(self.rings(), band.iter(), OverlayRule::Difference)
-        }
+        overlay_as(lines.iter(), [].iter(), OverlayRule::Subject, FillRule::Positive)
+    }
+
+    /// Without the corners that matter less than `by`: no edge moves farther than that.
+    pub fn simpler(&self, by: f64) -> Shape {
+        let thin = |ring: &Ring| {
+            let far = |p: Point| (0..ring.len()).max_by(|&i, &j| dist(ring[i], p).total_cmp(&dist(ring[j], p)));
+            let mid = far(ring[0]).unwrap_or(0);
+            let at = |i: usize| ring[i % ring.len()];
+            let mut keep = vec![false; ring.len()];
+            let mut todo = vec![(0, mid), (mid, ring.len())];
+            while let Some((a, b)) = todo.pop() {
+                keep[a] = true;
+                let off = |i: usize| point_to_line(at(i), (at(a), at(b))).0;
+                if let Some((d, i)) = (a + 1..b).map(|i| (off(i), i)).max_by(|x, y| x.0.total_cmp(&y.0))
+                    && d > by
+                {
+                    todo.extend([(a, i), (i, b)]);
+                }
+            }
+            let mut kept = keep.iter();
+            ring.iter().filter(|_| *kept.next().expect("one for each")).copied().collect::<Ring>()
+        };
+        let thin = |p: &Vec<Ring>| p.iter().map(thin).collect::<Vec<Ring>>();
+        // (a polygon whose outer ring is gone takes its holes with it)
+        let all = self.parts().iter().map(thin).filter(|p| p[0].len() > 2);
+        Shape::polygons(&all.collect::<Vec<_>>())
     }
 
     /// Every point put through `f`, which may turn and move but not mirror.
@@ -454,9 +491,19 @@ impl Shape {
         self.gap(other, f64::INFINITY).map_or(f64::INFINITY, |g| g.mm)
     }
 
+    /// Is the point in the shape or no farther than that from it?
+    pub fn is_near(&self, p: Point, by: f64) -> bool {
+        self.contains(p) || self.edges().nearest(&Edges::along(&[p]), by).is_some()
+    }
+
+    /// Do they overlap or share an edge?
+    pub fn touches(&self, other: &Shape) -> bool {
+        self.gap(other, 1e-9).is_some()
+    }
+
     /// Do they share more than an edge?
     pub fn overlaps(&self, other: &Shape, more_than: f64) -> bool {
-        self.gap(other, 1e-9).is_some() && self.intersection(other).area() > more_than
+        self.touches(other) && self.intersection(other).area() > more_than
     }
 }
 
@@ -868,6 +915,27 @@ mod tests {
     fn a_line_stays_inside_or_not() {
         let l = Shape::polygon(&[[0.0, 0.0], [4.0, 0.0], [4.0, 1.0], [1.0, 1.0], [1.0, 4.0], [0.0, 4.0]]);
         assert!(l.covers_line([0.5, 3.5], [0.5, 0.5]) && !l.covers_line([0.5, 3.5], [3.5, 0.5]));
+    }
+
+    #[test]
+    fn corners_that_do_not_matter_go() {
+        let ring = Shape::disc([0.0, 0.0], 5.0).difference(&Shape::disc([1.0, 0.0], 2.0));
+        let thin = ring.simpler(0.01);
+        let corners = |s: &Shape| s.rings().map(Vec::len).sum::<usize>();
+        assert!(corners(&thin) * 3 < corners(&ring) && thin.rings().count() == 2);
+        assert!(ring.grown(0.0101).covers(&thin) && thin.grown(0.0101).covers(&ring));
+        assert!(Shape::rect(0.0, 0.0, 5.0, 0.005).simpler(0.01).is_empty(), "thinner than that");
+    }
+
+    #[test]
+    fn shrinking_past_nothing_leaves_nothing() {
+        let l = Shape::polygon(&[[0.0, 0.0], [4.0, 0.0], [4.0, 1.0], [1.0, 1.0], [1.0, 4.0], [0.0, 4.0]]);
+        // in the corner, round the inner corner, the place for a disc is larger than in the arms
+        assert!(l.grown(-0.49).parts().len() == 1 && l.grown(-0.7).is_empty());
+        assert!([0.6, 1.0, 3.0].iter().all(|by| Shape::rect(0.0, 0.0, 1.0, 1.0).grown(-by).is_empty()));
+        // a hole that is grown shut, and one that eats all round it
+        let frame = Shape::rect(0.0, 0.0, 9.0, 9.0).difference(&Shape::rect(4.0, 4.0, 5.0, 5.0));
+        assert!(frame.grown(0.6).rings().count() == 1 && !frame.grown(-2.3).is_empty() && frame.grown(-2.4).is_empty());
     }
 
     #[test]

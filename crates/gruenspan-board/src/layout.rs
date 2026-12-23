@@ -142,6 +142,35 @@ pub struct Keepout {
     pub id: String,
 }
 
+/// An area to be filled with copper of one net round whatever else is there: what is asked for. [`crate::pour::fill`]
+/// makes copper of the same id from it. Of pours of one rank the earlier goes first.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Pour {
+    pub net: String,
+    pub shape: Shape,
+    pub layers: Vec<usize>,
+    /// What it asks for itself; the nets' and the board's hold as well.
+    pub clearance: f64,
+    /// No neck of it is narrower.
+    pub least: f64,
+    /// To pads of its net, as in [`Join::how`]. Vias are always joined solid.
+    pub join: String,
+    /// Round a pad on spokes.
+    pub gap: f64,
+    /// Width of a spoke.
+    pub spoke: f64,
+    /// The highest goes first.
+    pub rank: i32,
+    /// Its outer corners: "", round or cut.
+    pub corner: String,
+    pub radius: f64,
+    /// Pieces that reach no pad are kept from this size on, in mm2; nothing: none is.
+    pub islands: Option<f64>,
+    pub name: String,
+    pub id: String,
+}
+
 /// Least values in mm; 0 asks for nothing.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Rules {
@@ -198,6 +227,8 @@ pub struct Layout {
     pub holes: Vec<Hole>,
     pub parts: Vec<PartArea>,
     pub keepouts: Vec<Keepout>,
+    /// What is asked for; the copper made of it is in `copper`.
+    pub pours: Vec<Pour>,
     pub rules: Rules,
     /// Openings in the solder mask, front and back.
     pub mask: [Vec<Shape>; 2],

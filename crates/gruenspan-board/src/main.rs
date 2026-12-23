@@ -1,7 +1,8 @@
 //! `gruenspan-board`: what is wrong with a design, whether a finished board is right, and footprints from KiCad.
 use gruenspan::design::Design;
-use gruenspan_board::board::{Filled, Routed, draw, footprints, problems};
+use gruenspan_board::board::{Routed, draw, footprints, problems};
 use gruenspan_board::kicad::take;
+use gruenspan_board::pour::filled;
 use gruenspan_board::verdict::{Outcome, judge};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -9,7 +10,7 @@ use std::process::ExitCode;
 const USAGE: &str = "\
 gruenspan-board problems design.json --footprints folder
     what is wrong with a design by itself; ends with 1 if anything is
-gruenspan-board judge design.json layout.json --footprints folder [--fills fills.json] [--json]
+gruenspan-board judge design.json layout.json --footprints folder [--json]
     whether a finished board is right; ends with 0 only if every requirement is met and nothing else was found
 gruenspan-board take design.json --footprints folder --from kicad-footprints [--from ...]
     copies the footprints a design needs and the folder does not have from KiCad's libraries";
@@ -17,18 +18,16 @@ gruenspan-board take design.json --footprints folder --from kicad-footprints [--
 struct Asked {
     files: Vec<String>,
     footprints: PathBuf,
-    fills: Option<String>,
     from: Vec<PathBuf>,
     json: bool,
 }
 
 fn asked(mut args: impl Iterator<Item = String>) -> Result<Asked, String> {
-    let mut out = Asked { files: vec![], footprints: PathBuf::new(), fills: None, from: vec![], json: false };
+    let mut out = Asked { files: vec![], footprints: PathBuf::new(), from: vec![], json: false };
     while let Some(a) = args.next() {
         let mut value = || args.next().ok_or(format!("{a} needs a value"));
         match a.as_str() {
             "--footprints" => out.footprints = value()?.into(),
-            "--fills" => out.fills = Some(value()?),
             "--from" => out.from.push(value()?.into()),
             "--json" => out.json = true,
             a if a.starts_with('-') => return Err(format!("{a} is not known\n{USAGE}")),
@@ -73,11 +72,7 @@ fn run() -> Result<bool, String> {
                 return Err(wrong.join("\n"));
             }
             let routed = read(routed, Routed::from_json)?;
-            let fills = a
-                .fills
-                .as_deref()
-                .map(|path| read(path, |text| serde_json::from_str::<Vec<Filled>>(text).map_err(|e| e.to_string())));
-            let layout = draw(&design, &prints, &routed, fills.transpose()?.as_deref()).map_err(|w| w.join("\n"))?;
+            let layout = filled(draw(&design, &prints, &routed).map_err(|w| w.join("\n"))?);
             let verdict = judge(&layout, Some(&design));
             if a.json {
                 println!("{}", serde_json::to_string_pretty(&verdict).map_err(|e| e.to_string())?);

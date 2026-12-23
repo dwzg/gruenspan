@@ -112,19 +112,20 @@ fn the_parts_come_together_on_their_nets() {
     d.areas.push(Area { area: rectangle(0.0, 0.0, 2.0, 2.0), layers: names(&["front"]), ..Area::default() });
     let mut routed = Routed::new("small");
     routed.spots.insert("U1".into(), Spot { at: [5.0, 5.0], ..Spot::default() });
-    let wrong = draw(&d, &prints(), &routed, None).unwrap_err();
+    let wrong = draw(&d, &prints(), &routed).unwrap_err();
     assert_eq!(wrong, ["C1 has no place"]);
     routed.spots.insert("C1".into(), Spot { at: [5.0, 2.0], side: Side::Back, ..Spot::default() });
-    let l = draw(&d, &prints(), &routed, None).unwrap();
+    let l = draw(&d, &prints(), &routed).unwrap();
     let nets: BTreeMap<&str, &str> = l.copper.iter().map(|c| (c.name.as_str(), c.net.as_str())).collect();
     let want = [("U1.1", "3V3"), ("U1.2", ""), ("U1.3", ""), ("U1.4", "GND"), ("C1.1", "3V3"), ("C1.2", "GND")];
     assert_eq!(nets, BTreeMap::from(want));
     assert_eq!(l.outline.as_ref().unwrap().bounds(), [0.0, 0.0, 20.0, 10.0]);
     assert_eq!((l.rules.of("GND"), l.rules.edge, &l.keepouts[0].layers[..]), (0.15, 0.3, &[0][..]));
-    assert!(l.unread[0].0.contains("nobody has filled them"), "a fill nobody made is not passed over");
+    let (fill, all) = (&l.pours[0], l.outline.as_ref().unwrap());
+    assert_eq!((fill.net.as_str(), &fill.shape, &fill.layers[..], fill.least), ("GND", all, &[0, 1][..], 0.2));
     d.parts.get_mut("U1").unwrap().fixed = Some(Spot { at: [6.0, 5.0], ..Spot::default() });
     d.parts.get_mut("C1").unwrap().side = Some(Side::Front);
-    let wrong = draw(&d, &prints(), &routed, None).unwrap_err();
+    let wrong = draw(&d, &prints(), &routed).unwrap_err();
     assert_eq!(wrong, ["C1 may only be on the front", "U1 is fixed and cannot be elsewhere"]);
 }
 
@@ -135,8 +136,8 @@ fn a_loose_line_of_the_edge_is_told() {
         routed.spots.insert(name.into(), Spot { at: [x, 5.0], ..Spot::default() });
     }
     d.fills.clear();
-    assert!(draw(&d, &prints(), &routed, None).unwrap().unread.is_empty());
+    assert!(draw(&d, &prints(), &routed).unwrap().unread.is_empty());
     d.edge.lines.push(vec![[2.0, 2.0], [3.0, 2.0]]);
-    let l = draw(&d, &prints(), &routed, None).unwrap();
+    let l = draw(&d, &prints(), &routed).unwrap();
     assert!(l.outline.is_some() && l.unread.len() == 1 && l.unread[0].0.contains("closes nothing"));
 }

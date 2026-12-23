@@ -10,6 +10,7 @@ pub mod check;
 pub mod footprint;
 pub mod kicad;
 pub mod layout;
+pub mod pour;
 mod sexp;
 pub mod shape;
 pub mod verdict;

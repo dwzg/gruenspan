@@ -1,15 +1,17 @@
 //! The finished board against the design, and the same board broken in ways a checker has to find.
 use gruenspan::design::Design;
-use gruenspan_board::board::{Filled, Footprints, Routed, draw, footprints, problems};
+use gruenspan_board::board::{Footprints, Routed, draw, footprints, problems};
+use gruenspan_board::layout::CopperKind;
+use gruenspan_board::pour::filled;
 use gruenspan_board::shape::Shape;
 use gruenspan_board::verdict::{Outcome, State, Verdict, judge};
+use std::collections::BTreeSet;
 use std::path::Path;
 
 struct Board {
     design: Design,
     prints: Footprints,
     routed: Routed,
-    fills: Vec<Filled>,
 }
 
 fn board() -> Board {
@@ -19,12 +21,12 @@ fn board() -> Board {
     let (prints, wrong) = footprints(&design, &folder.join("parts/footprints"));
     assert!(wrong.is_empty(), "{wrong:?}");
     let routed = Routed::from_json(&read("layout.json")).unwrap();
-    Board { design, prints, routed, fills: serde_json::from_str(&read("fills.json")).unwrap() }
+    Board { design, prints, routed }
 }
 
 impl Board {
     fn judged(&self) -> Verdict {
-        let layout = draw(&self.design, &self.prints, &self.routed, Some(&self.fills)).unwrap();
+        let layout = filled(draw(&self.design, &self.prints, &self.routed).unwrap());
         judge(&layout, Some(&self.design))
     }
 }
@@ -60,9 +62,24 @@ fn a_broken_board_does_not_pass() {
     has(after(|b| b.routed.spots.get_mut("U1").unwrap().at[0] += 5.0), "courtyards");
     has(after(|b| b.routed.spots.get_mut("K1").unwrap().at[0] += 60.0), "edge");
     has(after(|b| b.design.edge.size = b.design.edge.size.map(|s| [s[0] - 1.0, s[1]])), "edge");
-    has(after(|b| b.fills.clear()), "open");
-    has(after(|b| b.fills[0].shape = b.fills[0].shape.grown(0.1)), "clearance");
-    has(after(|b| b.fills[0].shape = Shape::polygons(b.fills[0].shape.moved(|p| [p[0] + 0.5, p[1]]).parts())), "short");
+    has(after(|b| b.design.fills.clear()), "open");
+}
+
+/// The checker does not take the fills' word for anything: one a little too large, and one beside its place.
+#[test]
+fn wrong_fills_are_found() {
+    let b = board();
+    let whole = filled(draw(&b.design, &b.prints, &b.routed).unwrap());
+    let kinds = |change: &dyn Fn(&Shape) -> Shape| {
+        let mut l = whole.clone();
+        l.copper.iter_mut().filter(|c| c.kind == CopperKind::Pour).for_each(|c| c.shape = change(&c.shape));
+        judge(&l, Some(&b.design)).report.findings.into_iter().map(|f| f.kind).collect::<BTreeSet<String>>()
+    };
+    assert!(kinds(&|s| s.clone()).is_empty());
+    let large = kinds(&|s| s.grown(0.05));
+    assert!(large.contains("clearance") && large.contains("edge") && !large.contains("short"), "{large:?}");
+    let beside = kinds(&|s| s.moved(|p| [p[0] + 0.5, p[1]]));
+    assert!(beside.contains("short") && beside.contains("hole"), "{beside:?}");
 }
 
 /// One track left out, for every sixth: something has to be found. Not so for the ground, which its fills

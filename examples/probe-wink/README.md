@@ -10,7 +10,6 @@ One module for each pop-up headlamp of a Ford Probe: a relay swaps the retractor
 | `design.json` | written by `cargo run -p probe-wink` |
 | `parts/footprints/` | the footprints |
 | `layout.json` | the finished board: places, tracks, vias. Made by Leiterbahn |
-| `fills.json` | its filled ground, made by Leiterbahn too, until gruenspan can fill |
 | `tests/numbers.rs` | the numbers, and mistakes they have to find |
 | `tests/behaviour.rs` | the same in ngspice |
 | `tests/board.rs` | the finished board, and broken ones the checker must not pass |

@@ -1,6 +1,6 @@
 //! From a design and what placer and router made of it to the board as geometry.
 use crate::footprint::{Footprint, Margins, surround};
-use crate::layout::{Copper, CopperKind, Keepout, Layout, Rules, Unread};
+use crate::layout::{CopperKind, Keepout, Layout, Pour, Rules};
 use crate::shape::{Point, Shape, arc, closed};
 use gruenspan::design::{Design, Edge, Requirement, Side, Spot};
 use serde::{Deserialize, Serialize};
@@ -67,16 +67,6 @@ impl Routed {
     }
 }
 
-/// The copper of one fill of a design on one layer. Until gruenspan fills them itself they come from elsewhere.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Filled {
-    /// Its number in the design.
-    pub fill: usize,
-    pub layer: String,
-    pub shape: Shape,
-}
-
 /// The lines of the board's edge.
 pub fn edge_lines(edge: &Edge) -> Vec<Vec<Point>> {
     let mut out = edge.lines.clone();
@@ -113,14 +103,9 @@ pub fn footprints(design: &Design, folder: &Path) -> (Footprints, Vec<String>) {
     (out, wrong)
 }
 
-/// The board with its parts at their places, joined by tracks and vias, and with its fills if somebody made them. The
-/// parts that are fixed need no spot.
-pub fn draw(
-    design: &Design,
-    prints: &Footprints,
-    routed: &Routed,
-    fills: Option<&[Filled]>,
-) -> Result<Layout, Vec<String>> {
+/// The board with its parts at their places, joined by tracks and vias. The parts that are fixed need no spot. Its fills
+/// are asked for in [`Layout::pours`]; [`crate::pour::filled`] makes them.
+pub fn draw(design: &Design, prints: &Footprints, routed: &Routed) -> Result<Layout, Vec<String>> {
     let (mut spots, mut wrong) = (routed.spots.clone(), vec![]);
     for (name, part) in &design.parts {
         match (&part.fixed, spots.get(name)) {
@@ -142,12 +127,8 @@ pub fn draw(
         spots.keys().filter(|n| !design.parts.contains_key(*n)).map(|n| format!("there is no part {n} to be placed")),
     );
     let layer_of = |name: &str| design.layers.iter().position(|l| l == name);
-    let layers = routed.tracks.iter().map(|t| &t.layer).chain(fills.into_iter().flatten().map(|f| &f.layer));
-    for layer in layers.filter(|l| layer_of(l).is_none()).collect::<BTreeSet<_>>() {
+    for layer in routed.tracks.iter().map(|t| &t.layer).filter(|l| layer_of(l).is_none()).collect::<BTreeSet<_>>() {
         wrong.push(format!("there is no layer {layer}"));
-    }
-    for f in fills.into_iter().flatten().filter(|f| f.fill >= design.fills.len()) {
-        wrong.push(format!("the design has no fill number {}", f.fill));
     }
     if !wrong.is_empty() {
         return Err(wrong);
@@ -168,6 +149,25 @@ pub fn draw(
         lines.extend(prints[&part.footprint].place(&mut layout, name, &spots[name], |p| net(&p.number), margins));
     }
     surround(&mut layout, &lines);
+    for (i, f) in design.fills.iter().enumerate() {
+        layout.pours.push(Pour {
+            net: f.net.clone(),
+            // (a board whose edge does not close is told as such)
+            shape: f.area.as_ref().map(|a| Shape::polygon(a)).or(layout.outline.clone()).unwrap_or_default(),
+            layers: layout.layers_named(&f.layers),
+            clearance: f.clearance,
+            least: f.least,
+            join: f.join.clone(),
+            gap: f.gap,
+            spoke: f.spoke,
+            rank: f.rank,
+            corner: f.corner.clone(),
+            radius: f.radius,
+            islands: f.islands,
+            name: f.name.clone(),
+            id: format!("fill{i}"),
+        });
+    }
     for (i, a) in design.areas.iter().enumerate() {
         layout.keepouts.push(Keepout {
             name: a.name.clone(),
@@ -182,18 +182,6 @@ pub fn draw(
     }
     for (i, v) in routed.vias.iter().enumerate() {
         layout.via(&v.net, v.at, v.size, v.drill, &format!("v{i}"));
-    }
-    for f in fills.into_iter().flatten() {
-        let (fill, layer) = (&design.fills[f.fill], layer_of(&f.layer).expect("looked at above"));
-        let name = if fill.name.is_empty() { "pour" } else { &fill.name };
-        for piece in f.shape.pieces() {
-            let copper = Copper::new(CopperKind::Pour, &fill.net, layer, piece, name, &format!("fill{}", f.fill));
-            layout.copper.push(Copper { clearance: Some(fill.clearance).filter(|c| *c > 0.0), ..copper });
-        }
-    }
-    if fills.is_none() && !design.fills.is_empty() {
-        let what = "the design's fills: nobody has filled them, so nets they join count as open";
-        layout.unread.push(Unread(what.into(), 0.0, 0.0));
     }
     Ok(layout)
 }

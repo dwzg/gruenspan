@@ -168,7 +168,6 @@ dependencies = [
  "gruenspan",
  "gruenspan-board",
  "gruenspan-parts",
- "serde_json",
 ]
 
 [[package]]
