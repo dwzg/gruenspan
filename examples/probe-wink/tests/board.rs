@@ -5,6 +5,7 @@ use gruenspan_board::layout::CopperKind;
 use gruenspan_board::pour::filled;
 use gruenspan_board::shape::Shape;
 use gruenspan_board::verdict::{Outcome, State, Verdict, judge};
+use gruenspan_build::{Options, build};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -105,4 +106,23 @@ fn a_missing_track_is_noticed() {
         all.into_iter().flat_map(|t| t.join().unwrap()).collect()
     });
     assert!(missed.is_empty(), "tracks {missed:?} of {tracks}");
+}
+
+#[test]
+fn a_layout_is_written_as_it_was_read() {
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("layout.json")).unwrap();
+    let mut routed = Routed::from_json(&text).unwrap();
+    routed.tracks.reverse();
+    routed.vias.reverse();
+    assert_eq!(routed.to_json(), text);
+}
+
+/// Building it again from its layout keeps every part and track where it is.
+#[test]
+fn a_build_that_has_nothing_to_do_changes_nothing() {
+    let b = board();
+    let built = build(&b.design, &b.prints, Some(&b.routed), &Options::default()).unwrap();
+    assert_eq!(built.verdict.state, Outcome::Passed, "{}", built.verdict);
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("layout.json")).unwrap();
+    assert_eq!(built.routed.to_json(), text);
 }

@@ -43,7 +43,7 @@ pub struct Shape {
     pub pads: HashMap<String, [f64; 2]>,
 }
 
-#[derive(Deserialize, Serialize, Clone, Debug)]
+#[derive(Deserialize, Serialize, Clone, Debug, Default)]
 pub struct Part {
     pub name: String,
     /// Origin, rotation in degrees, on the back.
@@ -161,6 +161,34 @@ pub struct Problem {
     pub chains: usize,
     #[serde(default = "d_hottest")]
     pub hottest: f64,
+}
+
+impl Problem {
+    /// An empty board of this size, with the usual values.
+    pub fn new(size: [f64; 2]) -> Problem {
+        Problem {
+            size,
+            edge: 0.0,
+            gap: 0.0,
+            back_cost: 0.0,
+            keeps: Vec::new(),
+            parts: Vec::new(),
+            nets: Vec::new(),
+            tethers: Vec::new(),
+            moves: d_moves(),
+            seed: d_seed(),
+            grid: d_grid(),
+            warm: d_warm(),
+            cold: d_cold(),
+            dense: None,
+            crowd: one(),
+            spread: false,
+            spill: d_spill(),
+            reach: None,
+            chains: d_chains(),
+            hottest: d_hottest(),
+        }
+    }
 }
 
 fn d_chains() -> usize {

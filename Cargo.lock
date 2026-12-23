@@ -72,6 +72,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "gruenspan-build"
+version = "0.1.0"
+dependencies = [
+ "gruenspan",
+ "gruenspan-board",
+ "gruenspan-route",
+ "serde_json",
+]
+
+[[package]]
 name = "gruenspan-parts"
 version = "0.1.0"
 dependencies = [
@@ -167,6 +177,7 @@ version = "0.1.0"
 dependencies = [
  "gruenspan",
  "gruenspan-board",
+ "gruenspan-build",
  "gruenspan-parts",
 ]
 

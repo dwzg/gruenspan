@@ -792,3 +792,31 @@ fn no_via_in_a_round_pad() {
     assert!(nearest(true) > 0.8, "{}", nearest(true));
     assert!(nearest(false) < 0.8, "{}", nearest(false));
 }
+
+/// Several orders of the nets: the winner is as clean as any of them alone, and the same one each time.
+#[test]
+fn a_race_has_the_best_result_and_the_same_one_each_time() {
+    let nets: Vec<_> = (0..12)
+        .map(|n| {
+            let (a, b) = (1.0 + 0.8 * n as f64, 1.0 + 0.8 * ((n * 7) % 12) as f64);
+            json!({"name": format!("N{n}"), "width": 0.2, "clearance": 0.2, "pieces": [[pad(a, 1.0, 0)], [pad(b, 7.0, 0)]]})
+        })
+        .collect();
+    let p: Problem = serde_json::from_value(json!({
+        "box": [0, 0, 11, 8], "step": 0.1, "layers": 2, "via": {"d": 0.6, "hole": 0.3, "cost": 3.0}, "nets": nets, "max_iter": 30
+    }))
+    .unwrap();
+    let open = |s: &Solution| s.nets.iter().map(|n| n.open.len()).sum::<usize>();
+    let alone: Vec<_> = (0..4u64)
+        .map(|seed| {
+            let s = gruenspan_route::route(&Problem { seed, ..p.clone() }, &mut |_| {});
+            ((open(&s), s.iterations, seed), serde_json::to_string(&s.nets).unwrap())
+        })
+        .collect();
+    let best = alone.iter().min_by_key(|a| a.0).unwrap();
+    for _ in 0..3 {
+        let won = gruenspan_route::race(&p, 4);
+        assert_eq!((open(&won), won.iterations), (best.0 .0, best.0 .1), "{alone:?}");
+        assert_eq!(serde_json::to_string(&won.nets).unwrap(), best.1);
+    }
+}

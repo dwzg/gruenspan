@@ -15,6 +15,7 @@ pub mod problem;
 use problem::{Heat, Path, Problem, Role, Routed, Shape, Solution, Stuck};
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 mod smooth;
 mod untangle;
@@ -1852,6 +1853,11 @@ impl Router<'_> {
 
 /// Route the problem. `say` gets a line per round.
 pub fn route(problem: &Problem, say: &mut dyn FnMut(String)) -> Solution {
+    route_while(problem, say, &|_| true).expect("nothing ends it early")
+}
+
+/// The same as long as `go_on` says so: it is asked with the number of rounds the result will have taken at least.
+pub fn route_while(problem: &Problem, say: &mut dyn FnMut(String), go_on: &dyn Fn(u32) -> bool) -> Option<Solution> {
     let started = std::time::Instant::now();
     let step = problem.step;
     let [x0, y0, x1, y1] = problem.area;
@@ -2152,7 +2158,7 @@ pub fn route(problem: &Problem, say: &mut dyn FnMut(String)) -> Solution {
             });
         }
         solution.expanded = router.search.expanded;
-        return solution;
+        return Some(solution);
     }
     // A piece that has no way to the rest of its net even with the net alone on the board has
     // none with the others on it. Left in, it is laid across another net round after round,
@@ -2193,6 +2199,9 @@ pub fn route(problem: &Problem, say: &mut dyn FnMut(String)) -> Solution {
     };
     let mut knot = new_knot(&router.grids);
     for round in 0..problem.max_iter {
+        if !go_on(round + 1) {
+            return None;
+        }
         let (mut found, mut again) = (0u64, 0usize);
         // Two nets that lie on each other and are each laid again only where the other is on them
         // can go on so for ever: the way out for the one is through a track of the other that
@@ -2372,7 +2381,7 @@ pub fn route(problem: &Problem, say: &mut dyn FnMut(String)) -> Solution {
             });
         }
         solution.expanded = router.search.expanded;
-        return solution;
+        return Some(solution);
     }
     if !clean {
         // out of rounds: take out the net with the most conflicts until none is left, then give
@@ -2449,6 +2458,9 @@ pub fn route(problem: &Problem, say: &mut dyn FnMut(String)) -> Solution {
     }
     say(format!("each net alone: {:.0} s", clock.elapsed().as_secs_f64()));
     for pass in 0..problem.relax {
+        if !go_on(solution.iterations) {
+            return None;
+        }
         // What the pass before has moved may have cut a pour: what that held is joined by a track
         // where a free way exists, and where none does the net is the first to be tried below,
         // across others.
@@ -2736,7 +2748,38 @@ pub fn route(problem: &Problem, say: &mut dyn FnMut(String)) -> Solution {
             },
         });
     }
-    solution
+    Some(solution)
+}
+
+/// The problem in that many orders of its nets side by side (see `Problem::seed`), and the result with the fewest
+/// connections open, then the fewest rounds, then the lowest seed. Whoever takes more rounds than one that came clean is
+/// stopped, so this takes about as long as the winner, and gives the same result every time.
+pub fn race(problem: &Problem, runs: u64) -> Solution {
+    if runs <= 1 {
+        return route(problem, &mut |_| {});
+    }
+    let clean = AtomicU32::new(u32::MAX);
+    let one = |seed: u64| {
+        let own = Problem { seed, ..problem.clone() };
+        let found = route_while(&own, &mut |_| {}, &|rounds| rounds <= clean.load(Ordering::Relaxed))?;
+        let open: usize = found.nets.iter().map(|n| n.open.len()).sum();
+        if open == 0 {
+            clean.fetch_min(found.iterations, Ordering::Relaxed);
+        }
+        Some(((open, found.iterations, seed), found))
+    };
+    let done: Vec<_> = std::thread::scope(|s| {
+        let all: Vec<_> = (0..runs)
+            .map(|seed| {
+                s.spawn({
+                    let one = &one;
+                    move || one(seed)
+                })
+            })
+            .collect();
+        all.into_iter().filter_map(|run| run.join().expect("a run that does not panic")).collect()
+    });
+    done.into_iter().min_by_key(|d| d.0).expect("only the winner stops others").1
 }
 
 #[cfg(test)]

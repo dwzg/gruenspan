@@ -44,7 +44,8 @@ A state is never better than what is known: *met*, *met by unchecked numbers*, *
 | Design file, requirements with reasons | in Rust, same format | |
 | Router and placer | here, without the KiCad reader | |
 | Reading footprints, pours, checker | in Rust, written anew (`gruenspan-board`) | |
-| Print, Gerber, assembly files, the build around them | in Leiterbahn, by `design.json` | step 2 |
+| The build around placer and router | in Rust, written anew (`gruenspan-build`) | |
+| Print, Gerber, assembly files | in Leiterbahn, by `design.json` | step 2 |
 | Work inside KiCad, skills and agents for it | stays in Leiterbahn | |
 
 ## The way there
@@ -58,6 +59,9 @@ A state is never better than what is known: *met*, *met by unchecked numbers*, *
    *Pours are done (2026-12-23):* the two finished boards get the same copper as in Leiterbahn. So do 175 broken copies of them
    but for specks on 11, the largest 0.8 mm2: a spoke that reaches the ground or misses it by micrometres. Leiterbahn's checker
    finds nothing wrong with any of these pours.
+   *The build is done (2026-12-23):* placer and router get the same problems as from Leiterbahn on 513 changed copies of the
+   finished boards, but for two where two slivers of a fill have the same size and either may count as the larger. Of 24 placements of probe-wink 6
+   come out with nothing wrong, from Leiterbahn 5, and its checker passes the board that gruenspan makes from nothing.
 3. **Numbers with sources**: each with document and page. *Go on if* probe-wink's report lists none to be looked up.
 4. **A second board** from the same blocks. *Go on if* at least half of it is used without a change. *Otherwise* the blocks are cut
    wrongly, or the idea does not pay.

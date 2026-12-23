@@ -11,6 +11,8 @@ repository = "https://github.com/dwzg/gruenspan"
 [workspace.dependencies]
 gruenspan = { path = "crates/gruenspan", version = "0.1.0" }
 gruenspan-board = { path = "crates/gruenspan-board", version = "0.1.0" }
+gruenspan-route = { path = "crates/gruenspan-route", version = "0.1.0" }
+gruenspan-build = { path = "crates/gruenspan-build", version = "0.1.0" }
 gruenspan-parts = { path = "crates/gruenspan-parts", version = "0.1.0" }
 serde = { version = "1", features = ["derive"] }
 # float_roundtrip: a number read is the number that was written
@@ -19,10 +21,12 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 [profile.release]
 opt-level = 3
 
-# router and checker in a debug build take many times as long
+# solvers and checker in a debug build take many times as long
 [profile.dev.package.gruenspan-route]
 opt-level = 3
 [profile.dev.package.gruenspan-board]
+opt-level = 3
+[profile.dev.package.gruenspan-build]
 opt-level = 3
 [profile.dev.package.i_overlay]
 opt-level = 3

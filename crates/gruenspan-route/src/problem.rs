@@ -103,6 +103,38 @@ fn d_shy() -> f64 {
     3.0
 }
 
+impl Problem {
+    /// An empty board: with nothing on it, and the usual values for all that has one.
+    pub fn new(area: [f64; 4], step: f64, layers: usize, via: Via) -> Problem {
+        Problem {
+            area,
+            step,
+            layers,
+            via,
+            hole_clear: 0.0,
+            hole_to_hole: 0.0,
+            edge: None,
+            edge_clear: 0.0,
+            keepouts: Vec::new(),
+            fixed: Vec::new(),
+            rooms: Vec::new(),
+            nets: Vec::new(),
+            max_iter: d_iter(),
+            relax: d_relax(),
+            limit: d_limit(),
+            stall: d_stall(),
+            alone: false,
+            apart: 0.0,
+            relay: true,
+            glance: false,
+            seed: 0,
+            untangle: true,
+            straight: true,
+            shy: d_shy(),
+        }
+    }
+}
+
 /// What a net is to others: `quiet` nets (a feedback node, a sense line) and `noisy` ones (a
 /// switch node, a gate, a clock) are kept apart, see `Problem::apart`.
 #[derive(Deserialize, Serialize, Clone, Copy, Debug, Default, PartialEq)]
@@ -135,7 +167,7 @@ pub struct Keepout {
 
 /// A piece of copper: a rectangle (`box`, a pad) or a line with round ends (`seg` and `r`;
 /// a via is a line of no length).
-#[derive(Deserialize, Serialize, Clone, Debug)]
+#[derive(Deserialize, Serialize, Clone, Debug, Default)]
 pub struct Shape {
     #[serde(rename = "box")]
     pub rect: Option<[f64; 4]>,

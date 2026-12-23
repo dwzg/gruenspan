@@ -1,0 +1,13 @@
+[package]
+name = "gruenspan-build"
+description = "From a design to a checked board: place, route, fill, judge"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+gruenspan.workspace = true
+gruenspan-board.workspace = true
+gruenspan-route.workspace = true
+serde_json.workspace = true

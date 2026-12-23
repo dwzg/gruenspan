@@ -5,6 +5,7 @@ use crate::shape::{Point, Shape, arc, closed};
 use gruenspan::design::{Design, Edge, Requirement, Side, Spot};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::Write;
 use std::path::Path;
 
 pub const FORMAT: u32 = 1;
@@ -65,6 +66,68 @@ impl Routed {
         let out: Routed = serde_json::from_str(text).map_err(|e| e.to_string())?;
         if out.format == FORMAT { Ok(out) } else { Err(format!("not a layout of format {FORMAT}")) }
     }
+
+    /// As JSON, one line for each part, track and via, in an order that does not depend on how they were found: a small
+    /// change shows as a small difference.
+    pub fn to_json(&self) -> String {
+        #[derive(Serialize)]
+        struct Place {
+            at: Point,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            turn: Option<f64>,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            side: Option<Side>,
+        }
+        let spots = self.spots.iter().map(|(name, s)| {
+            let turn = Some(fine(s.turn)).filter(|t| *t != 0.0);
+            let place = Place { at: s.at.map(fine), turn, side: Some(s.side).filter(|s| *s == Side::Back) };
+            format!("  {}: {}", line(name), line(&place))
+        });
+        let tracks = self.tracks.iter().map(|t| {
+            let path = t.path.iter().map(|p| p.map(fine)).collect();
+            format!("  {}", line(&Track { width: fine(t.width), path, ..t.clone() }))
+        });
+        let vias = self.vias.iter().map(|v| {
+            let v = Via { at: v.at.map(fine), size: fine(v.size), drill: fine(v.drill), ..v.clone() };
+            format!("  {}", line(&v))
+        });
+        let rows = |all: Vec<String>| if all.is_empty() { String::new() } else { format!("\n{}\n ", all.join(",\n")) };
+        let sorted = |all: &mut dyn Iterator<Item = String>| {
+            let mut all: Vec<String> = all.collect();
+            all.sort();
+            rows(all)
+        };
+        format!(
+            "{{\n \"format\": {FORMAT},\n \"name\": {},\n \"spots\": {{{}}},\n \"tracks\": [{}],\n \"vias\": [{}]\n}}\n",
+            line(&self.name),
+            rows(spots.collect()),
+            sorted(&mut { tracks }),
+            sorted(&mut { vias }),
+        )
+    }
+}
+
+fn fine(v: f64) -> f64 {
+    (v * 1e9).round() / 1e9 + 0.0
+}
+
+/// JSON on one line, with a space after commas and colons.
+fn line(v: &impl Serialize) -> String {
+    struct Airy;
+    impl serde_json::ser::Formatter for Airy {
+        fn begin_array_value<W: ?Sized + Write>(&mut self, w: &mut W, first: bool) -> std::io::Result<()> {
+            w.write_all(if first { b"" } else { b", " })
+        }
+        fn begin_object_key<W: ?Sized + Write>(&mut self, w: &mut W, first: bool) -> std::io::Result<()> {
+            w.write_all(if first { b"" } else { b", " })
+        }
+        fn begin_object_value<W: ?Sized + Write>(&mut self, w: &mut W) -> std::io::Result<()> {
+            w.write_all(b": ")
+        }
+    }
+    let mut out = vec![];
+    v.serialize(&mut serde_json::Serializer::with_formatter(&mut out, Airy)).expect("texts and numbers");
+    String::from_utf8(out).expect("JSON is text")
 }
 
 /// The lines of the board's edge.
