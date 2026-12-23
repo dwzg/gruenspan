@@ -142,7 +142,7 @@ pub struct PartInfo {
     /// Can it be simulated?
     pub modelled: bool,
     component: Component,
-    table: &'static [PinInfo],
+    pub(crate) table: &'static [PinInfo],
     pub(crate) pins: Vec<Pin>,
     pub(crate) spice: Box<dyn Fn(&mut Deck)>,
 }
@@ -418,6 +418,18 @@ impl Circuit {
         self.root(a) == self.root(b)
     }
 
+    /// Is this the only pin on its net?
+    pub(crate) fn alone(&self, pin: Pin) -> bool {
+        let root = self.root(pin);
+        (0..self.nodes.len() as u32)
+            .all(|n| n == pin.0 || self.nodes[n as usize].pin.is_none() || self.root(Node(n)) != root)
+    }
+
+    /// The nets that a pin is on, each by one of its nodes.
+    pub(crate) fn nets(&self) -> BTreeSet<Node> {
+        self.parts.iter().flat_map(|p| &p.pins).map(|p| self.root(*p)).collect()
+    }
+
     /// The voltage of a net, where anybody has said it.
     pub fn voltage(&self, node: impl Into<Node>) -> Option<Volts> {
         let root = self.root(node);
@@ -449,10 +461,8 @@ impl Circuit {
         let mut claims = self.claims.clone();
         let mut say = |path: &str, text: String, ok| claims.push(Claim::plain(path.into(), text, ok));
         for pin in self.parts.iter().flat_map(|p| &p.pins) {
-            let alone = (0..self.nodes.len() as u32)
-                .all(|n| n == pin.0 || self.nodes[n as usize].pin.is_none() || self.root(Node(n)) != self.root(*pin));
             let path = &self.nodes[pin.0 as usize].path;
-            match (alone, self.open.contains(pin)) {
+            match (self.alone(*pin), self.open.contains(pin)) {
                 (true, false) => {
                     say(path, "joined to nothing, and nobody says that it is on purpose".into(), Some(false))
                 }
@@ -482,7 +492,11 @@ impl Circuit {
             let most = supplied[root].1;
             claims.push(Claim::new(self.title(*root).into(), "has to give", *sum, amps(0.0).to(most.lo).like(most)));
         }
-        for (path, r) in &self.ratings {
+        let for_good = self.limits.iter().filter_map(|(id, l)| match *l {
+            Limit::Across(from, to, volts) => Some((self.parts[id.0].path.clone(), Rating { from, to, volts })),
+            _ => None,
+        });
+        for (path, r) in self.ratings.iter().cloned().chain(for_good) {
             let what = format!("from {} to {}", self.field(r.from), self.field(r.to));
             let between = self.between.iter().find_map(|(a, b, v)| match () {
                 _ if self.joined(*a, r.from) && self.joined(*b, r.to) => Some(*v),
@@ -491,13 +505,13 @@ impl Circuit {
             });
             claims.push(match (self.voltage(r.from), self.voltage(r.to)) {
                 _ if self.joined(r.from, r.to) => continue,
-                _ if between.is_some() => Claim::new(path.clone(), &what, between.unwrap_or(r.volts), r.volts),
-                (Some(a), Some(b)) => Claim::new(path.clone(), &what, a - b, r.volts),
+                _ if between.is_some() => Claim::new(path, &what, between.unwrap_or(r.volts), r.volts),
+                (Some(a), Some(b)) => Claim::new(path, &what, a - b, r.volts),
                 (a, _) => {
                     let missing = if a.is_none() { r.from } else { r.to };
                     let net = self.title(self.root(missing));
                     Claim::plain(
-                        path.clone(),
+                        path,
                         format!("{what}: allowed {}, but nobody says the voltage of {net}", r.volts),
                         None,
                     )

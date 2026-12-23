@@ -13,13 +13,15 @@ while the ignition is on.
 | | |
 |---|---|
 | `src/lib.rs` | the node and its board |
+| `src/scenes.rs` | what the node goes through, the car around it, and the reason for each part that nobody would miss |
+| `papers.md` | how far it goes, what each fault does and how to find it. Written by `cargo run --release -p can-node --example papers` |
 | `names.json` | which part has which reference; kept, like a lock file |
 | `design.json` | written by `cargo run -p can-node` |
 | `parts/footprints/` | the footprints |
 | `layout.json` | the finished board: places, tracks, vias. Made by `gruenspan-build`, which puts the files to order it by in `fab/` |
 | `firmware/` | what the node does, for the chip and for the simulation. `src/board.rs` is written by `cargo run -p can-node` |
 | `chip/` | the firmware with the pins of the ESP32-C3: `cd chip && cargo run --release` builds it and, with `espflash`, puts it on the board |
-| `tests/` | the numbers, the bus in ngspice, the firmware on the simulated board, the finished board |
+| `tests/` | the numbers, the bus in ngspice, the firmware on the simulated board, every fault in every scene, the finished board |
 
 ## The plug (JST XH, 6 pins)
 

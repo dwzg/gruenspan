@@ -826,7 +826,11 @@ impl Spice<Lmr16006Pins> for Lmr16006x {
         deck.element('D', format!("{x} {most} {clip}"));
         deck.element('V', format!("{most} 0 1.0"));
         deck.element('D', format!("0 {x} {clip}"));
-        let current = format!("{awake}*max(0, min(1.2, v({x}) + 6*{wrong}))");
+        let current = {
+            // it cannot give more than it has: 0.9 ohm, at most 96 % of the time (page 5, 7.5 and 7.6)
+            let left = format!("(0.96*v({vin})-v({sw}))/0.9");
+            format!("{awake}*max(0, min(min(1.2, {left}), v({x}) + 6*{wrong}))")
+        };
         deck.element('B', format!("0 {sw} I = {current}"));
         deck.element('B', format!("{vin} 0 I = {current}*max(v({sw}),0)/max(v({vin}),1)/0.85"));
         deck.resistor(&deck.net(pins.cb), "0", ohms(1e6));
@@ -999,10 +1003,17 @@ impl Part for Esp32C3 {
     simulated!();
 }
 
-/// 70 mA, and pins that do nothing: what they do is for the test bench to say.
+/// 70 mA, and pins that only listen: what they say is for the test bench. They leak 50 nA at most (v1.7, page 21, table 6-3), here to
+/// ground, and IO9 has a weak pull-up of its own, 45 k.
 impl Spice<Esp32C3Pins> for Esp32C3 {
-    fn spice(&self, pins: &Esp32C3Pins, deck: &mut Deck) {
-        deck.resistor(&deck.net(pins.v33), "0", ohms(47.0));
+    fn spice(&self, p: &Esp32C3Pins, deck: &mut Deck) {
+        let (v33, gnd) = (deck.net(p.v33), deck.net(p.gnd));
+        deck.resistor(&v33, &gnd, ohms(47.0));
+        let pins = [p.en, p.io0, p.io1, p.io2, p.io3, p.io4, p.io5, p.io6, p.io7, p.io8, p.io9, p.io10, p.io18, p.io19];
+        for pin in pins.into_iter().chain([p.io20, p.io21]) {
+            deck.resistor(&deck.net(pin), &gnd, ohms(66e6));
+        }
+        deck.resistor(&v33, &deck.net(p.io9), ohms(45e3));
     }
 }
 
@@ -1067,8 +1078,10 @@ impl Nup2105 {
 impl Part for Nup2105 {
     type Pins = BusGuardPins;
     sold_as!("D", SOT23, "NUP2105L", "C14486", "NUP2105LT1G");
-    fn ratings(&self, pins: &BusGuardPins) -> Vec<Rating> {
-        [pins.one, pins.two].map(|line| Rating { from: line, to: pins.gnd, volts: Self::PASSES }).into()
+    fn limits(&self, pins: &BusGuardPins) -> Vec<Limit> {
+        let takes = amps(8.0).source(sheet!(NUP2105, "page 2, for 8/20 us")).either_way();
+        let of = |line| [Limit::Across(line, pins.gnd, Self::PASSES), Limit::Peak(line, takes)];
+        [of(pins.one), of(pins.two)].concat()
     }
     simulated!();
 }

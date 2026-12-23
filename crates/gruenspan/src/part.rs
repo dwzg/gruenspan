@@ -108,6 +108,9 @@ pub struct Rating {
 /// What a part stands besides voltages. A simulation tells what it sees: [`stands`](crate::sim::stands).
 #[derive(Clone, Copy, Debug)]
 pub enum Limit {
+    /// The voltage from one pin to another, in its mean for good: what stops surges sees more for a moment. Checked against the
+    /// voltages of the nets like a [`Rating`].
+    Across(Pin, Pin, Volts),
     /// The current into a pin, in its mean for good. What flows out of it is negative.
     Steady(Pin, Amps),
     /// The current into a pin at any moment.

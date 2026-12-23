@@ -5,16 +5,18 @@
 //!
 //! One run takes one value out of each range. [`Sim::at`] says which, [`Sim::corners`] tries many, and [`stands`] holds
 //! every part against what it saw. Currents and heat are there after [`Sim::metered`] and [`Sim::corners`].
-use crate::circuit::{Circuit, Node, PartId, Placed};
+use crate::circuit::{Circuit, Node, PartId, PartInfo, Placed};
+use crate::fault::Fault;
 use crate::part::{Limit, Part, Pin};
 use crate::quantity::{Farads, Henries, Ohms, Quantity, Seconds, Unit, amps, volts, watts};
 use crate::report::{Claim, Report};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{self, Write};
-use std::process::Command;
-use std::sync::Mutex;
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
+use std::sync::mpsc::channel;
+use std::time::{Duration, Instant};
 
 /// A part that can be simulated. Name it in [`Part::spice`](crate::Part::spice).
 pub trait Spice<P> {
@@ -74,19 +76,19 @@ pub struct Deck<'a> {
     circuit: &'a Circuit,
     id: usize,
     corner: Corner,
-    /// The pins of the part, where the current into them is asked for.
-    metered: Vec<Pin>,
+    /// The pins of the part that have a name of their own: where the current is asked for, or where it is broken.
+    own: Vec<Pin>,
     count: usize,
     picked: usize,
     text: String,
 }
 
 impl Deck<'_> {
-    /// How ngspice calls the net of a pin. Where currents are metered, a pin of this part has a
-    /// name of its own.
+    /// How ngspice calls the net of a pin. Where currents are metered or something is broken, a pin of this part has a name
+    /// of its own.
     pub fn net(&self, node: impl Into<Node>) -> String {
         let node = node.into();
-        let own = self.metered.iter().any(|p| Node::from(*p) == node);
+        let own = self.own.iter().any(|p| Node::from(*p) == node);
         if own { format!("s{}", node.0) } else { name_of(self.circuit, node) }
     }
 
@@ -139,6 +141,11 @@ fn name_of(c: &Circuit, node: Node) -> String {
     if c.ground_net() == Some(root) { "0".into() } else { format!("n{}", root.0) }
 }
 
+/// A node in a line of the bench, until it is known what is broken.
+fn held(node: Node) -> String {
+    format!("@{}@", node.0)
+}
+
 /// A voltage or a current over time.
 #[derive(Clone, Debug)]
 pub enum Wave {
@@ -186,6 +193,7 @@ pub struct Sim<'a> {
     count: usize,
     without: Vec<String>,
     corners: Vec<f64>,
+    broken: Vec<Fault>,
 }
 
 impl<'a> Sim<'a> {
@@ -198,7 +206,12 @@ impl<'a> Sim<'a> {
             count: 0,
             without: vec![],
             corners: vec![],
+            broken: vec![],
         }
+    }
+
+    pub(crate) fn circuit(&self) -> &'a Circuit {
+        self.circuit
     }
 
     /// Where in their ranges the values lie. In the middle, where nothing is said.
@@ -213,7 +226,7 @@ impl<'a> Sim<'a> {
 
     fn add(mut self, letter: char, node: Node, value: &str, ohms: Option<Ohms>) -> Self {
         self.count += 1;
-        self.lines.push((format!("{letter}bench{} {} 0 {value}", self.count, name_of(self.circuit, node)), ohms));
+        self.lines.push((format!("{letter}bench{} {} 0 {value}", self.count, held(node)), ohms));
         self
     }
 
@@ -227,7 +240,7 @@ impl<'a> Sim<'a> {
     pub fn drive_behind(mut self, node: impl Into<Node>, wave: Wave, ohms: Ohms) -> Self {
         self.corners.extend(wave.corners());
         self.count += 1;
-        let (n, node) = (self.count, name_of(self.circuit, node.into()));
+        let (n, node) = (self.count, held(node.into()));
         self.lines.push((format!("Vbench{n} bench{n}_far 0 {}", wave.text()), None));
         self.lines.push((format!("Rbench{n} bench{n}_far {node} {{ohms}}"), Some(ohms)));
         self
@@ -247,21 +260,21 @@ impl<'a> Sim<'a> {
     /// A resistor from one net to another: the far end of a bus.
     pub fn across(mut self, a: impl Into<Node>, b: impl Into<Node>, ohms: Ohms) -> Self {
         self.count += 1;
-        let (a, b) = (name_of(self.circuit, a.into()), name_of(self.circuit, b.into()));
+        let (a, b) = (held(a.into()), held(b.into()));
         self.lines.push((format!("Rbench{} {a} {b} {{ohms}}", self.count), Some(ohms)));
         self
     }
 
     /// A net tied to a voltage through a resistor, as far as `on` says: 1 is on, 0 is off.
     pub fn pull(mut self, node: impl Into<Node>, volts: f64, ohms: Ohms, on: Wave) -> Self {
-        let node = name_of(self.circuit, node.into());
+        let node = held(node.into());
         self.switched(&format!("(v({node})-{volts:e})"), &format!("{node} 0"), ohms, on);
         self
     }
 
     /// The same between two nets.
     pub fn switch(mut self, a: impl Into<Node>, b: impl Into<Node>, ohms: Ohms, on: Wave) -> Self {
-        let (a, b) = (name_of(self.circuit, a.into()), name_of(self.circuit, b.into()));
+        let (a, b) = (held(a.into()), held(b.into()));
         self.switched(&format!("(v({a})-v({b}))"), &format!("{a} {b}"), ohms, on);
         self
     }
@@ -278,6 +291,55 @@ impl<'a> Sim<'a> {
     pub fn without(mut self, path: &str) -> Self {
         self.without.push(path.into());
         self
+    }
+
+    /// Something in the circuit is broken from the start. More than once: all of these are.
+    pub fn broken(mut self, fault: Fault) -> Self {
+        self.broken.push(fault);
+        self
+    }
+
+    /// Can a break at this pin be told? Only if the part's model takes notice of the pin.
+    pub(crate) fn uses(&self, pin: Pin) -> bool {
+        let Some((id, part)) = self.circuit.parts().enumerate().find(|(_, p)| p.pins.contains(&pin)) else {
+            return false;
+        };
+        words(&self.elements(id, part, vec![pin])).any(|w| w == format!("s{}", pin.0))
+    }
+
+    /// A part with two pins is as open at one as at the other. If the bench holds one of them, the break is at the other: it would
+    /// go on feeding the part behind the break.
+    pub(crate) fn beyond_the_bench(&self, fault: Fault) -> Fault {
+        let Fault::Open(pin) = fault else { return fault };
+        match self.circuit.parts().find(|p| p.pins.contains(&pin)).map(|p| &p.pins[..]) {
+            Some([a, b]) if self.names(pin) => Fault::Open(if pin == *a { *b } else { *a }),
+            _ => fault,
+        }
+    }
+
+    /// Does the bench take hold of this very pin?
+    pub(crate) fn names(&self, pin: Pin) -> bool {
+        self.lines.iter().any(|l| l.0.contains(&held(pin.into())))
+    }
+
+    /// Does the bench do something to the net of this pin?
+    pub(crate) fn holds(&self, pin: Pin) -> bool {
+        let on = |text: &str| text.parse().is_ok_and(|n| self.circuit.joined(Node(n), pin));
+        self.lines.iter().any(|l| l.0.split('@').skip(1).step_by(2).any(on))
+    }
+
+    /// The net of a node, but a pin that is open has a name of its own.
+    fn side_of(&self, node: Node) -> String {
+        let open = self.broken.iter().any(|f| matches!(f, Fault::Open(p) if Node::from(*p) == node));
+        if open { format!("s{}", node.0) } else { name_of(self.circuit, node) }
+    }
+
+    /// What a part writes, with names of their own for these of its pins.
+    fn elements(&self, id: usize, part: &PartInfo, own: Vec<Pin>) -> String {
+        let (circuit, corner) = (self.circuit, self.corner);
+        let mut deck = Deck { circuit, id, corner, own, count: 0, picked: 0, text: String::new() };
+        (part.spice)(&mut deck);
+        deck.text
     }
 
     /// A source tied to nothing that bends just before and just after each corner of the others.
@@ -314,19 +376,34 @@ impl<'a> Sim<'a> {
         }
         let mut out = String::from("* gruenspan\n");
         for (id, part) in self.circuit.parts().enumerate() {
-            let (circuit, corner) = (self.circuit, self.corner);
-            let metered = if self.metered { part.pins.clone() } else { vec![] };
-            let mut deck = Deck { circuit, id, corner, metered, count: 0, picked: 0, text: String::new() };
-            (part.spice)(&mut deck);
-            let used: BTreeSet<&str> = words(&deck.text).collect();
-            for pin in part.pins.iter().filter(|p| used.contains(format!("s{}", p.0).as_str())) {
-                let _ = writeln!(out, "Vs{0} {1} s{0} 0", pin.0, name_of(self.circuit, (*pin).into()));
+            let open = |p: &Pin| self.broken.contains(&Fault::Open(*p));
+            let own = part.pins.iter().copied().filter(|p| self.metered || open(p)).collect();
+            let text = self.elements(id, part, own);
+            let used: BTreeSet<&str> = words(&text).collect();
+            for pin in &part.pins {
+                let _ = match open(pin) {
+                    // where it goes nobody knows. Next to nothing pulls it, and that to ground
+                    true => writeln!(out, "Ro{0} s{0} 0 1e9", pin.0),
+                    false if !used.contains(format!("s{}", pin.0).as_str()) => Ok(()),
+                    false => writeln!(out, "Vs{0} {1} s{0} 0", pin.0, name_of(self.circuit, (*pin).into())),
+                };
             }
-            out += &deck.text;
+            out += &text;
+        }
+        for (i, fault) in self.broken.iter().enumerate() {
+            if let Fault::Bridge(a, b) = fault {
+                let (a, b) = (name_of(self.circuit, (*a).into()), name_of(self.circuit, (*b).into()));
+                let _ = writeln!(out, "Rbridge{i} {a} {b} 0.01");
+            }
         }
         for (i, (line, ohms)) in self.lines.iter().enumerate() {
             let value = ohms.map(|q| format!("{:e}", self.corner.pick(q, "bench", i))).unwrap_or_default();
-            let _ = writeln!(out, "{}", line.replace("{ohms}", &value));
+            // what the bench takes hold of is the pin, if a pin is named, and not what is left of the net without it
+            let named = line.split('@').enumerate().map(|(i, text)| match text.parse::<u32>() {
+                Ok(n) if i % 2 == 1 => self.side_of(Node(n)),
+                _ => text.to_string(),
+            });
+            let _ = writeln!(out, "{}", named.collect::<String>().replace("{ohms}", &value));
         }
         let (time, step) = (time.mid(), step.mid());
         out += &self.watch(time);
@@ -338,7 +415,7 @@ impl<'a> Sim<'a> {
     /// Run it from everything at rest: no voltage on any capacitor.
     pub fn run(self, time: Seconds, step: Seconds) -> Result<Traces<'a>, String> {
         let deck = self.deck(time, step)?;
-        self.traces(ngspice(&deck, time.mid()))
+        self.traces(ngspice(&deck, time.mid(), None))
     }
 
     /// Run it with everything in the middle, at its lowest, at its highest, and with so many mixtures of the two: see
@@ -348,25 +425,13 @@ impl<'a> Sim<'a> {
     pub fn corners(self, mixed: u32, time: Seconds, step: Seconds) -> Result<Vec<Traces<'a>>, String> {
         let sims: Vec<_> = Corner::all(mixed).into_iter().map(|c| self.clone().metered().at(c)).collect();
         let decks: Vec<String> = sims.iter().map(|s| s.deck(time, step)).collect::<Result<_, _>>()?;
-        let (next, done) = (AtomicUsize::new(0), Mutex::new(BTreeMap::new()));
-        let cores = std::thread::available_parallelism().map_or(1, usize::from).min(decks.len());
-        std::thread::scope(|s| {
-            for _ in 0..cores {
-                s.spawn(|| {
-                    while let Some((i, deck)) =
-                        Some(next.fetch_add(1, Ordering::Relaxed)).and_then(|i| Some((i, decks.get(i)?)))
-                    {
-                        let result = ngspice(deck, time.mid());
-                        done.lock().expect("nobody panics with it").insert(i, result);
-                    }
-                });
-            }
-        });
-        let done = done.into_inner().expect("nobody panics with it");
-        sims.iter().zip(done.into_values()).map(|(sim, result)| sim.traces(result)).collect()
+        let decks: Vec<_> = decks.into_iter().map(|d| (d, time.mid())).collect();
+        let mut done: BTreeMap<usize, Result<Traces, String>> = BTreeMap::new();
+        each(&decks, None, |i, result| drop(done.insert(i, sims[i].traces(result))));
+        done.into_values().collect()
     }
 
-    fn traces(&self, result: Result<Columns, String>) -> Result<Traces<'a>, String> {
+    pub(crate) fn traces(&self, result: Result<Columns, String>) -> Result<Traces<'a>, String> {
         let c = self.circuit;
         let (times, mut columns) = result.map_err(|e| format!("with {}: {}", self.corner, self.for_people(&e)))?;
         let mut currents = BTreeMap::new();
@@ -376,7 +441,8 @@ impl<'a> Sim<'a> {
             }
         }
         let nets = columns.into_iter().map(|(k, v)| (k[2..k.len() - 1].to_string(), v)).collect();
-        let traces = Traces { circuit: c, corner: self.corner, times, nets, currents, metered: self.metered };
+        let open = self.broken.iter().filter_map(|f| if let Fault::Open(p) = f { Some(*p) } else { None }).collect();
+        let traces = Traces { circuit: c, corner: self.corner, times, nets, currents, metered: self.metered, open };
         Ok(traces)
     }
 
@@ -402,18 +468,44 @@ impl<'a> Sim<'a> {
 }
 
 /// The moments, and by its name in ngspice each voltage and current.
-type Columns = (Vec<f64>, BTreeMap<String, Vec<f64>>);
+pub(crate) type Columns = (Vec<f64>, BTreeMap<String, Vec<f64>>);
 
 fn words(text: &str) -> impl Iterator<Item = &str> {
     text.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').filter(|w| !w.is_empty())
 }
 
+/// Run decks, each up to its time in seconds, as many at a time as the computer has cores. `take` gets each result as it comes.
+/// One that takes longer than `patience` is given up.
+pub(crate) fn each(
+    decks: &[(String, f64)],
+    patience: Option<Duration>,
+    mut take: impl FnMut(usize, Result<Columns, String>),
+) {
+    let next = AtomicUsize::new(0);
+    let (send, got) = channel();
+    std::thread::scope(|s| {
+        for _ in 0..std::thread::available_parallelism().map_or(1, usize::from).min(decks.len()) {
+            let (send, next) = (send.clone(), &next);
+            s.spawn(move || {
+                while let Some((i, (deck, time))) =
+                    Some(next.fetch_add(1, Ordering::Relaxed)).and_then(|i| Some((i, decks.get(i)?)))
+                {
+                    // (nobody listens any more only if this thread's parent has panicked)
+                    let _ = send.send((i, ngspice(deck, *time, patience)));
+                }
+            });
+        }
+        drop(send);
+        got.iter().for_each(|(i, result)| take(i, result));
+    });
+}
+
 /// Run a deck. Where its equations cannot be solved in the usual way, try others that are slower or a bit less sharp.
-fn ngspice(deck: &str, time: f64) -> Result<Columns, String> {
+fn ngspice(deck: &str, time: f64, patience: Option<Duration>) -> Result<Columns, String> {
     const OTHERS: [&str; 3] = ["", ".options method=gear itl4=50\n", ".options method=gear itl4=100 cshunt=1e-12\n"];
     let mut said = String::new();
     for options in OTHERS {
-        match once(&format!("{deck}{options}"), time) {
+        match once(&format!("{deck}{options}"), time, patience) {
             Ok(columns) => return Ok(columns),
             Err(e) if said.is_empty() => said = e,
             Err(_) => {}
@@ -422,10 +514,11 @@ fn ngspice(deck: &str, time: f64) -> Result<Columns, String> {
     Err(said)
 }
 
-fn once(deck: &str, time: f64) -> Result<Columns, String> {
+fn once(deck: &str, time: f64, patience: Option<Duration>) -> Result<Columns, String> {
     static RUNS: AtomicU32 = AtomicU32::new(0);
     // only nets that some element touches are in ngspice's results
-    let nets: BTreeSet<&str> = words(deck).filter(|w| is_net(w)).collect();
+    let open = |w: &str| w.strip_prefix('s').is_some_and(|n| deck.contains(&format!("\nRo{n} ")));
+    let nets: BTreeSet<&str> = words(deck).filter(|w| is_net(w) || open(w)).collect();
     let meters = deck.lines().filter_map(|l| l.split(' ').next()).filter(|w| w.starts_with("Vs"));
     let meters = meters.map(|w| format!("i({})", w.to_lowercase()));
     let columns: Vec<String> = nets.iter().map(|n| format!("v({n})")).chain(meters).collect();
@@ -436,12 +529,26 @@ fn once(deck: &str, time: f64) -> Result<Columns, String> {
     std::fs::create_dir_all(&folder)
         .and_then(|_| std::fs::write(folder.join("deck.cir"), format!("{deck}{end}")))
         .map_err(|e| e.to_string())?;
-    let ran = Command::new("ngspice").args(["-b", "deck.cir"]).current_dir(&folder).output();
+    let ran = std::fs::File::create(folder.join("said")).and_then(|said| {
+        let mut command = Command::new("ngspice");
+        command.args(["-b", "deck.cir"]).current_dir(&folder).stdin(Stdio::null());
+        let mut run = command.stderr(said.try_clone()?).stdout(said).spawn()?;
+        let start = Instant::now();
+        while let (None, Some(patience)) = (run.try_wait()?, patience) {
+            if start.elapsed() > patience {
+                run.kill()?;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        run.wait()
+    });
+    let said = std::fs::read(folder.join("said")).unwrap_or_default();
     let data =
         std::fs::read_to_string(folder.join("out.data")).or_else(|_| std::fs::read_to_string(folder.join("out")));
     let _ = std::fs::remove_dir_all(&folder);
-    let ran = ran.map_err(|e| format!("ngspice does not start: {e}"))?;
-    let said = String::from_utf8_lossy(&ran.stdout) + String::from_utf8_lossy(&ran.stderr);
+    ran.map_err(|e| format!("ngspice does not start: {e}"))?;
+    let said = String::from_utf8_lossy(&said);
     let lines: Vec<_> = said.lines().collect();
     let tail = lines[lines.len().saturating_sub(15)..].join("\n");
     let data = data.map_err(|_| format!("ngspice gave no result:\n{tail}"))?;
@@ -474,6 +581,8 @@ pub struct Traces<'a> {
     nets: BTreeMap<String, Vec<f64>>,
     currents: BTreeMap<Pin, Vec<f64>>,
     metered: bool,
+    /// Pins that are off their nets: they have voltages of their own.
+    open: Vec<Pin>,
 }
 
 impl Traces<'_> {
@@ -483,7 +592,14 @@ impl Traces<'_> {
 
     /// The voltage of a net against ground, if anything in the simulation touches the net.
     pub fn get(&self, node: impl Into<Node>) -> Option<Trace<'_>> {
-        let name = name_of(self.circuit, node.into());
+        let node = node.into();
+        let open = self.open.iter().any(|p| Node::from(*p) == node);
+        if open { Some(self.trace(self.nets.get(&format!("s{}", node.0))?.as_slice())) } else { self.net(node) }
+    }
+
+    /// The voltage of a net, whatever pin has come off it.
+    pub(crate) fn net(&self, node: Node) -> Option<Trace<'_>> {
+        let name = name_of(self.circuit, node);
         if name == "0" {
             return Some(self.trace(vec![0.0; self.times.len()]));
         }
@@ -557,12 +673,25 @@ pub fn stands(runs: &[Traces], steady: (f64, f64)) -> Report {
     let metered = runs.iter().all(|t| t.metered);
     for (id, limit) in &c.limits {
         let path = &named[id.0].path;
+        if let Limit::Across(from, to, most) = *limit {
+            let what = format!("sees from {} to {} for good", c.field(from), c.field(to));
+            if runs.iter().any(|t| t.get(from).is_none() || t.get(to).is_none()) {
+                claims.push(Claim::plain(path.clone(), format!("{what}: not in the simulation"), None));
+                continue;
+            }
+            claims.push(worst(runs, path, &what, most, volts, |t| {
+                let v = t.across(from, to).between(steady.0, steady.1).mean();
+                (v, v)
+            }));
+            continue;
+        }
         if !metered {
             let text = "its currents and heat: not metered, see Sim::metered()";
             claims.push(Claim::plain(path.clone(), text.into(), None));
             continue;
         }
         match *limit {
+            Limit::Across(..) => {} // above, as it needs no currents
             Limit::Peak(pin, most) => {
                 let what = format!("takes at {} at any moment", c.field(pin));
                 claims.push(worst(runs, path, &what, most, amps, |t| {
@@ -622,7 +751,11 @@ fn worst<U: Unit>(
     let over = |(lo, hi): (f64, f64)| (allowed.lo - lo).max(hi - allowed.hi);
     let at = all.iter().max_by(|a, b| over(a.1).total_cmp(&over(b.1))).expect("there is a run").0;
     let (lo, hi) = all.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |s, (_, x)| (s.0.min(x.0), s.1.max(x.1)));
-    let mut claim = Claim::new(path.into(), what, unit(lo).to(hi), allowed);
+    // the solver is no more exact than that: a capacitor at 0 V may have -4 uV
+    let ends = [allowed.lo, allowed.hi].into_iter().filter(|x| x.is_finite());
+    let blur = 1e-5 * ends.map(f64::abs).fold(0.0, f64::max);
+    let round = |x: f64| if x < allowed.lo { (x + blur).min(allowed.lo) } else { (x - blur).max(allowed.hi.min(x)) };
+    let mut claim = Claim::new(path.into(), what, unit(round(lo)).to(round(hi)), allowed);
     claim.why(&format!("the worst with {at}"));
     claim
 }
@@ -659,6 +792,11 @@ impl<'a> Trace<'a> {
             (Some(k), None) => self.values[k],
             (None, _) => self.values.first().copied().unwrap_or(f64::NAN),
         }
+    }
+
+    /// Its lowest and its highest.
+    pub fn range(&self) -> (f64, f64) {
+        (self.min(), self.max())
     }
 
     pub fn max(&self) -> f64 {

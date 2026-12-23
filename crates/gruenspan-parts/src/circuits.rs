@@ -301,6 +301,8 @@ pub struct ControllerPorts {
     pub boot: Node,
     /// IO7. With a light: it shines while this is high.
     pub led: Node,
+    /// The light's own pin, for its current.
+    pub light: Option<Pin>,
 }
 
 impl Block for Controller {
@@ -320,19 +322,21 @@ impl Block for Controller {
         c.join((ic.io2, strap2.b));
         c.join((ic.io8, strap8.b));
         c.join((gnd, ic.gnd, small.b, bulk.b, wait.b));
+        let mut light = None;
         if self.light {
             let (led, led_r) = (c.part("led", RedLed), c.part("led_r", Resistor::new(1e3)));
             c.join((ic.io7, led_r.a));
             c.join((led_r.b, led.anode));
             c.join((gnd, led.cathode));
             c.volts(led.anode, volts(0.0).with(self.supply));
+            light = Some(led.anode);
         }
         c.volts(en, volts(0.0).with(self.supply));
         c.require(path(small.a, ic.v33, 4.0), &format!("{ESP}: 100 nF at the supply pin"));
         c.require(path(bulk.a, ic.v33, 7.0), &format!("{ESP}: 10 uF at the supply pin"));
         c.require(path(wait.a, ic.en, 6.0), &format!("{ESP}: RC at EN, away from noise"));
         c.require(path(pull_en.b, ic.en, 10.0), &format!("{ESP}: RC at EN, away from noise"));
-        ControllerPorts { led: ic.io7.into(), ic, supply, gnd, en, boot }
+        ControllerPorts { led: ic.io7.into(), light, ic, supply, gnd, en, boot }
     }
 }
 

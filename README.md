@@ -46,6 +46,20 @@ assert!(report.ok(), "{report}");                                               
 assert!(runs.iter().all(|t| t.of(p.logic).between(12e-3, 32e-3).min() > 3.0));
 ```
 
+What a device goes through can be written as scenes. Then gruenspan attacks it: every pin off its pad, every two neighbours joined, one at a time, and the
+surroundings turned up until it fails.
+
+```rust
+let s = sabotage(&c, &scenes(&c, &p), &c.faults(""))?;   // nobody notices input.reverse shorted: what is it there for?
+let s = s.because("level.filter open", "against noise in the harness, of which no scene has any");
+assert!(s.questions().is_empty(), "{s}");                // no part without a reason
+
+let reach = car(&c, &p).reach()?;                        // the battery at: holds to 36 V, fails at 36.1 V: ...
+let search = car(&c, &p).trouble(&reach, 64)?;           // together too much: sinks to 4.72 V, for 5.16 ms: ...
+```
+
+From that a device writes its own papers, with a guide for whoever has to repair it: [can-node's](examples/can-node/papers.md).
+
 ## Where it stands
 
 Early. The interfaces will change.
@@ -59,9 +73,9 @@ Early. The interfaces will change.
   ([`gruenspan-fab`](crates/gruenspan-fab)). No board has been made from them yet: look at them before you order.
 - **Works:** every number that probe-wink's report rests on is from a datasheet, with document and page. What is still open:
   [docs/datasheets.md](docs/datasheets.md).
-
 - **Works, for one board:** firmware against the simulated board. [`can-node`](examples/can-node)'s firmware is built for its chip and runs, the same
   source, in `cargo test` on the board in ngspice ([`gruenspan-bench`](crates/gruenspan-bench)). No chip has run it yet.
+- **Works, for one board:** sabotage, the edge, and a car of three nodes. The models are simple ones, and only single faults are tried.
 
 What comes next, and why it is built this way: [docs/concept.md](docs/concept.md).
 

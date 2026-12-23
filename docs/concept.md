@@ -4,18 +4,28 @@
 without KiCad. gruenspan puts a framework in front of that: circuits as types, with their electrical limits and behaviour.
 Everything is to be Rust in the end, the board part too.
 
-## Why
+## What it is for
 
-An AI writes code well, but guesses at physics. On 300 board-level tasks with real datasheets the best model
-[passed 8 %](https://arxiv.org/abs/2603.18102). What helps is an answer that is quick and exact: with a checker that names the
-wrong pin, a small model [passed 81 %](https://arxiv.org/abs/2602.00510) of another benchmark. So everything here is made to give
-such answers, each as early as it can be given:
+It began as a help for an AI that writes circuits: quick, exact answers, so that it does not guess. The [two pilots](measurement.md) say that this AI needs no such help
+for circuits of up to 76 parts whose data fits on a few pages: without gruenspan it was right six times out of six, at half the tokens.
+
+They said something else on the way. The *circuits* were wrong once, by three resistor values. The *judge*, which had to say what is right, had to be put right four times
+in the second pilot alone, and by its author it was thought complete. **Making a circuit has become easy. Saying what is right, all of it, is what is left**, and it does not get easier
+with better models, because it is not in any datasheet: it is in the head of who wants the thing, and part of it not even there.
+
+So the direction turns round. The AI, or whoever else, writes the circuit. gruenspan does not help with that. It is the one who
+
+- **attacks it**, and shows how little is enough to bring it down;
+- **asks**: this part could go and nobody would notice, so what is it there for?
+- **keeps the answers** in the program, where they are tested for as long as the circuit lives.
 
 | When | Finds |
 |---|---|
 | Compiler | a pin that is not there, units that do not fit, an interface not kept |
 | Numbers | a wrong voltage, too much heat, a part that does not stand what it sees, a loose pin |
 | Simulation | wrong behaviour |
+| **Sabotage** | **what the requirements forgot, tests that test nothing, and what each fault does** |
+| **The edge** | **how far it goes, and what is harmless one by one and too much together** |
 | Finished board | a broken layout rule |
 
 ## How it is built
@@ -36,6 +46,80 @@ such answers, each as early as it can be given:
 
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
+
+## Four ideas, tried on can-node
+
+What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
+
+### 1. A scene is said once and played a thousand times
+
+A test says: the battery is reversed, and everything lives. As a [`Scene`](../crates/gruenspan/src/scene.rs) that is no yes or no any more, but something that can be done again with a part broken, or with
+another battery. The rest of this list is made of that.
+
+### 2. No part without a reason
+
+[`sabotage`](../crates/gruenspan/src/fault.rs) takes every pin off its pad and joins every two neighbours, one at a time, and plays all scenes. In software that is called mutation testing, with chips fault
+simulation, and in a car's papers it is an FMEA. Here all of these are one table, and its most useful column is the empty one: *nobody notices*. Then there are three possibilities. The part is there for
+nothing. Or a scene is missing. Or the model does not know what the part is for. Which one it is, a human has to say, and the answer stands in the program (`because`). It is
+reported as soon as it is not needed any more.
+
+*What it found:* with the five scenes that the old tests came to, nobody missed 48 of 150 faults, and nobody could tell of 28 more. Among the 48:
+
+- the diode against a reversed battery, because no test had ever reversed it;
+- the surge stopper: the test's surge was so weak that the board lived without one. The bulk capacitor: no test took the battery away for a moment;
+- the resistor at the converter's enable pin, which TI's datasheet does not ask for. Nobody had noticed that on either board;
+- a converter that made 47 V out of 12 when its divider was broken. That was the model, which every simulation until then had rested on.
+
+And the bus guard was said to die of any surge that it stops, as its limit was meant for good and taken for every moment. Now there are seven scenes: 97 faults are noticed, 34 have a reason, and of 19 nobody can tell.
+**18 of the 97 sleep:** the board works as on the first day, until a surge comes, or the next start.
+
+### 3. The edge
+
+A [`World`](../crates/gruenspan/src/edge.rs) is a scene with knobs. How far each goes alone is what a datasheet promises as operating conditions; here it is found. Then come the combinations, and of
+what fails everything is taken away that is not needed for it. For cars and aeroplanes this is known as falsification, and the taking away comes from testing programs with random input.
+
+*What it found* for can-node, with six knobs:
+
+- a battery that sinks to 0 V for a moment, or a little for 10 ms, is harmless. To 4.7 V for 5 ms is too much. That is an engine being started;
+- 23 ohm in the harness and a controller that takes 390 mA: either alone is far from any limit;
+- a battery at 25 V that is away for 2.7 ms while the controller works hard. When it comes back, the current into the empty capacitors is more than the input diode stands.
+
+### 4. A device is a part
+
+`CanNode` is a block, so a car is a circuit with three of them, 144 parts. Then one can ask what no single board can answer: which fault in one node keeps the *others* from talking?
+
+*What it found:* four, and three are the bus or the battery shorted. The fourth is a bit of solder between two neighbouring pins of the controller, IO10 and ground. The transceiver then says something for ever, as its
+datasheet knows no time after which it would stop, and nobody else gets a word in.
+
+### By-products
+
+- **A repair guide.** The same table read backwards leads from "it says nothing on the bus" with a voltmeter to 7 suspects on average, and says where one more test pad would help the most.
+- **Tests that test nothing** are those that no fault ever breaks. One was found, and is gone.
+
+### What this does not show
+
+Whoever wrote the scenes also wrote the circuit. Only single faults are tried, with everything in the middle of its tolerances unless a scene says otherwise. A loose pin is taken to lie at 0 V. The converter's model knows
+no switching, so of 11 faults there sabotage learns nothing but that. Nothing of this has been held against a real board. And the methods are not new:
+[for chips](https://iris.univr.it/bitstream/11562/1100426/1/Analog_Defect_Injection_and_Fault_Simulation_Techniques_A_Systematic_Literature_Review.pdf),
+[for tests of analogue models](https://ics.jku.at/files/2018DATE_TestbenchQualificationForSystemCAMSTDF.pdf) and
+[for controlled systems](https://arxiv.org/abs/1709.02555) they are well known. What we have not found elsewhere, in a short search, is all of them in one language for boards, and used to find out what nobody has said.
+
+## Ideas that are not built
+
+Each with the experiment that could kill it.
+
+- **Versions that mean something.** For software, a new minor version promises that nothing breaks. A block could keep that promise measurably: it goes at least as far on every knob, no fault is worse, and no reason has
+  gone. `cargo` then knows whether the new `Buck` may be taken. *Dead if* harmless changes, another capacitor of the same kind, break the promise all the time.
+- **Worlds as a library.** `Car12V`, `Truck24V`, `Greenhouse`, `Pocket`, `ChildsHand`: surroundings written once by who knows them, with sources, and lent to every device. "Would it live in a truck?" becomes one word in the
+  program. *Dead if* a world fits no second device without changes.
+- **A device that knows itself.** The firmware already runs on the simulated board. So sabotage can be played with the real program in it, and the guide be reduced to what the controller sees by its own pins, and built into the firmware:
+  "I hear nobody, and my own words neither: look at IO10." *Dead if* the pins alone leave too many suspects. The guide already says how many.
+- **Growing against an enemy.** Two programs play against each other: one varies the circuit, the other the world. Every part that nobody misses is taken out, every new edge becomes a scene. What is left is the
+  smallest circuit that stands all that has been thought of so far. *Dead if* it only learns to please the models.
+- **Sleeping faults, in pairs.** 18 faults do not show until a second thing happens. Which pairs are deadly, and which test at switching on would wake the first of them? *Dead if* the pairs, some 11,000, tell nothing that the single faults do not.
+- **Age as a knob.** Capacitors dry out, contacts corrode, batteries get weak. A world with years in it says what goes first. *Dead if* no datasheet gives enough numbers for it.
+
+The first two are next: they are what makes a library out of blocks that one may trust without having written them, and that is what gruenspan was meant to be from the start.
 
 ## What is taken over from Leiterbahn
 
@@ -95,11 +179,13 @@ A state is never better than what is known: *met*, *met by unchecked numbers*, *
    - The bench knows pins, an analogue input, CAN and delays. No interrupts, no sleep, no radio, no I2C, no clocks that are off.
    - A node that nobody confirms repeats itself without a pause, and a long simulation of that takes minutes.
 6. **The measurement**: the same tasks for an AI with and without this. *Go on if* clearly more boards come out right.
-   *Begun (2026-12-23):* [the rules and the pilot](measurement.md). All six answers of the pilot are right, with one correction to the judge: its tasks are too easy to tell anything.
+   *Ended after two pilots (2026-12-23), without the main run:* there is nothing to win where the side without is always right. [the rules and the pilot](measurement.md). All six answers of the pilot are right, with one correction to the judge: its tasks are too easy to tell anything.
    What the runs with gruenspan complained of is done: the simulation goes to the ends of the tolerances, tells currents and heat, and
    holds each part against its limits; there are MOSFETs, regulators and surge stoppers in the library; the blocks' values can be set.
    A second pilot with whole devices and a change request gave the same: the side without gruenspan got all three right, at half the tokens. For circuits alone
    the framework does not pay for an AI. What it is worth from the circuit to a board that works has not been measured.
+7. **The other way round**: attack the circuit, and ask. *Go on if* it finds in our own boards what their tests did not.
+   *Done for can-node (2026-12-23):* it did, see above. probe-wink has not been through it yet. No board is going to be made: this is theoretical work.
 
 ## Risks
 

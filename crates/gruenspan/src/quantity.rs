@@ -288,7 +288,10 @@ impl<U: Unit> fmt::Display for Quantity<U> {
         } else {
             short(if self.lo.is_finite() { self.lo.abs().max(self.hi.abs()) } else { self.hi })
         };
-        let (lo, hi) = (digits(self.lo / by), digits(self.hi / by));
+        // next to 34 V, 0.2 nV is nothing
+        let size = self.lo.abs().max(self.hi.abs());
+        let seen = |x: f64| if size.is_finite() && x.abs() < size * 1e-5 { 0.0 } else { x / by };
+        let (lo, hi) = (digits(seen(self.lo)), digits(seen(self.hi)));
         let unit = format!("{prefix}{}", U::SYMBOL);
         let space = if unit.is_empty() { "" } else { " " };
         if self.lo == f64::NEG_INFINITY && self.hi.is_finite() {
@@ -344,5 +347,7 @@ mod tests {
         assert_eq!(volts(0.0).to(20.0).to_string(), "0 to 20 V");
         assert_eq!(ohms(100.0).to_string(), "100 ohm");
         assert_eq!(watts(1.0).to_string(), "1 W");
+        assert_eq!(volts(-1.6e-10).to(34.3).to_string(), "0 to 34.3 V");
+        assert_eq!(seconds(50e-6).to(20e-3).to_string(), "0.05 to 20 ms");
     }
 }

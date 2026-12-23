@@ -1,0 +1,58 @@
+//! What the node goes through, with every fault there is, and how far its surroundings may go.
+use can_node::scenes::{broken, car, node, scenes, talk_of_two, three};
+use gruenspan::fault::sabotage;
+
+#[test]
+fn it_holds_in_every_scene() {
+    let (c, p) = node();
+    for scene in scenes(&c, &p) {
+        let verdict = scene.play().unwrap();
+        assert!(verdict.held(), "{}: {}", scene.name, scene.tell(&verdict));
+    }
+}
+
+/// Each part is missed by somebody, or there is a reason in `scenes.rs` why not.
+#[test]
+fn no_part_is_there_for_nothing() {
+    let (c, p) = node();
+    let s = broken(&c, &p).unwrap();
+    assert!(s.questions().is_empty() && s.outdated().is_empty() && s.idle().is_empty(), "{s}");
+    // what the scenes were made for
+    let missed = |name: &str| s.cases.iter().any(|c| c.faults.iter().any(|f| f == name) && c.noticed() == Some(true));
+    for name in
+        ["input.reverse shorted", "input.surge open", "input.bulk open", "bus.guard.gnd open", "mcu.strap8 open"]
+    {
+        assert!(missed(name), "nobody misses {name}");
+    }
+    let guide = s.guide(&c, 0, &[("12V", p.plug.battery.into()), ("CAN H", p.plug.high.into()), ("EN", p.mcu.en)]);
+    assert!(guide.left < 10.0, "a voltmeter leaves {} suspects", guide.left);
+}
+
+/// The battery sinks while the engine is started: neither how deep nor how long is too much alone, both together are.
+#[test]
+fn it_knows_how_far_it_goes() {
+    let (c, p) = node();
+    let car = car(&c, &p);
+    let reach = car.reach().unwrap();
+    let of = |name: &str| reach.iter().find(|r| r.knob == name).unwrap();
+    assert!(of("the battery at").holds > 24.0, "somebody starts it from a truck: {}", of("the battery at"));
+    assert!(of("sinks to").fails.is_none() && of("for").fails.is_none());
+    let search = car.trouble(&reach, 0).unwrap();
+    let knobs = |t: &gruenspan::edge::Trouble| t.settings.iter().map(|s| s.0.clone()).collect::<Vec<_>>();
+    assert!(search.troubles.iter().any(|t| knobs(t) == ["sinks to", "for"]), "{search}");
+}
+
+/// Which fault in one node keeps the other two from talking? The transceiver has nothing that stops it when its input stays low, and
+/// that input is beside a ground pin.
+#[test]
+fn one_node_can_silence_the_others() {
+    let (c, nodes) = three();
+    let s = sabotage(&c, &[talk_of_two(&c, &nodes)], &c.faults("front.")).unwrap();
+    let silent: Vec<_> = s.cases.iter().filter(|c| c.scenes.iter().flatten().any(|v| !v.unmet.is_empty())).collect();
+    let names: Vec<&str> = silent.iter().map(|c| c.faults[0].as_str()).collect();
+    assert!(names.contains(&"front.mcu.ic.gnd to io10") && names.contains(&"front.bus.ic.canl to canh"), "{names:?}");
+    // and no fault in it breaks anything in the others
+    let beyond = |c: &gruenspan::fault::Case| c.victims().iter().any(|v| !v.starts_with("front."));
+    assert!(!s.cases.iter().any(beyond), "{}", s.effects());
+    assert!(silent.len() <= 6, "{names:?}");
+}

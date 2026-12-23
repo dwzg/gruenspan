@@ -26,6 +26,8 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 opt-level = 3
 
 # solvers and checker in a debug build take many times as long
+[profile.dev.package.gruenspan]
+opt-level = 3
 [profile.dev.package.gruenspan-route]
 opt-level = 3
 [profile.dev.package.gruenspan-board]

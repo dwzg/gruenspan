@@ -7,6 +7,8 @@ use gruenspan::prelude::*;
 use gruenspan::{Names, pins};
 use gruenspan_parts::*;
 
+pub mod scenes;
+
 pins! {
     /// What goes to the car.
     pub struct PlugPins {
