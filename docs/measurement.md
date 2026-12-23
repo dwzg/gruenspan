@@ -40,3 +40,39 @@ The tasks, the box and the judge are kept back until the runs are over. SHA-256 
 New tasks, several runs of each per side; how many is said here before the first. *Go on if* the share of right answers with gruenspan is higher by at least 25 points and
 chance alone would do that in less than one of twenty cases (Fisher's exact test, one-sided). *Otherwise* the framework does not pay for an AI as it is, and that is what the result says.
 What it costs, in tokens and time, is told beside it.
+
+---
+
+## What the pilot gave (2026-12-23)
+
+| | Without | With gruenspan |
+|---|---|---|
+| truck | right | right |
+| valve | right | right |
+| cell | **wrong** by the judge as sealed, right after a correction | right |
+| tokens for all three | 252 000 | 489 000 |
+| of them written by the AI | 44 000 | 94 000 |
+| time, each run | 2 to 5 minutes | 5 to 7 minutes |
+
+**It shows no gain from gruenspan, and it could not have shown one**: the tasks are too easy. Where the side without it gets everything right there is nothing to win.
+What it does show is the price, about twice the tokens.
+
+**The correction.** The sealed judge counted *cell, without* as wrong, because the second regulator gives 0.9 A for a moment while it charges the capacitors behind it,
+and the box says 0.6 A. The 0.9 A is the limit in the judge's own model, the box does not say whether 0.6 A holds for moments, and the same moment at the first regulator was let
+pass. So the mean counts now. That was decided *after* the answer was seen, and it is in favour of the side without. The other five answers come out the same either way.
+
+**The judge.** As corrected, it passes a right answer to each task and finds all 34 wrong ones: 14 for truck, 10 for valve, 10 for cell. An eleventh for valve, without the surge stopper at the
+input, was taken off the list before the runs because the judge let it pass. Looked at afterwards, the judge was right: the second surge stopper keeps the switch at 34 V of its 60 V.
+
+**The runs.** By the commands they gave, none of the six looked outside its folder or used the internet.
+
+**What was in the way**, by the reports of the runs with gruenspan:
+
+- the simulation takes middle values only, so each had to bring the ends of the tolerances in by hand (three of three);
+- parts were missing and had to be described first (three of three);
+- traces show voltages, no currents and no power (two of three), and there is no check of heat and current for each part (one);
+- ready-made blocks could not be used, because their values are fixed for a car with 12 V (one) or they bring parts nobody asked for (one);
+- the LMR16006 model stops with "singular matrix" when SHDN is open, which the box allows (one).
+
+`pilot/` has the sealed archive with the tasks, the box and the judge (`sha256sum pilot.tar` gives the number above), the correction, and the six answers.
+Whoever gets a copy of this repository in a later run must get it without that folder.

@@ -1,0 +1,11 @@
+--- judge/judge.py
++++ judge/judge.py
+@@ -144,7 +144,7 @@
+             for x in b.of('SWPA5040S220MT', 'SWPA3012S220MT'):
+                 if b.pin(ref, 'SW') in (b.n(x, '1'), b.n(x, '2')): good(f'{x} peak A', abs(r.mean(r.i(x), a, z)) + .3, CARDS[b.parts[x]['part']]['sat'])
+         elif k == 'ldo':
+-            limit(f'{ref} VIN', V('VIN', 'GND'), -.35, c['vmax']); i = r.i(ref); limit(f'{ref} A', np.where(r.t > .003, i, 0), -.1, c['imax']); good(f'{ref} W', r.mean(V('VIN', 'VOUT') * i, a, z), c['p'])
++            limit(f'{ref} VIN', V('VIN', 'GND'), -.35, c['vmax']); i = r.i(ref); limit(f'{ref} A', i, -.1, 1e3); good(f'{ref} A', r.mean(i, a, z), c['imax']); good(f'{ref} W', r.mean(V('VIN', 'VOUT') * i, a, z), c['p'])
+         elif k == 'esp':
+             limit(f'{ref} 3V3', V('3V3', 'GND'), -.35, 3.6)
+             for pad, name in c['pads'].items():

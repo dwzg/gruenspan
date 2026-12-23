@@ -95,7 +95,7 @@ A state is never better than what is known: *met*, *met by unchecked numbers*, *
    - The bench knows pins, an analogue input, CAN and delays. No interrupts, no sleep, no radio, no I2C, no clocks that are off.
    - A node that nobody confirms repeats itself without a pause, and a long simulation of that takes minutes.
 6. **The measurement**: the same tasks for an AI with and without this. *Go on if* clearly more boards come out right.
-   *Begun (2026-12-23):* [the rules](measurement.md).
+   *Begun (2026-12-23):* [the rules and the pilot](measurement.md). All six answers of the pilot are right, with one correction to the judge: its tasks are too easy to tell anything.
 
 ## Risks
 
