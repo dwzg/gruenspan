@@ -547,8 +547,8 @@ fn asked(d: &Design, r: &Requirement, on: &BTreeMap<&str, &str>, say: &mut dyn F
     if kind == "past" {
         let nets: BTreeSet<_> =
             r.of.iter().chain(&r.to).map(|p| on.get(p.as_str()).copied().unwrap_or("none")).collect();
-        if r.of.len() != 1 || r.to.len() != 2 {
-            say("needs one pad in `of` and two in `to`".into());
+        if r.of.len() != 1 || r.to.len() < 2 {
+            say("needs one pad in `of`, and in `to` one and those it is to be apart from".into());
         } else if nets.len() > 1 {
             say(format!("is about several nets: {}", nets.into_iter().collect::<Vec<_>>().join(", ")));
         }

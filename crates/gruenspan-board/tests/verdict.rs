@@ -184,6 +184,12 @@ fn a_guard_on_a_stub_guards_nothing() {
     assert_eq!(state(&round, 0.1).state, State::Met, "one via is missing");
     round.via("N", [12.0, 8.0], 0.6, 0.3, "v2");
     assert_eq!(state(&round, 0.1).state, State::Failed);
+    // several that are to be behind it: each is looked at
+    let mut more = through.clone();
+    more.copper.push(pad("V.1", [2.0, 6.0], "N", 0));
+    more.track("N", 0, &[[2.0, 2.0], [2.0, 6.0]], 0.2, "v");
+    let a = one(&more, asks("past", &["G.1"], &["J.1", "U.1", "V.1"], Some(0.1)));
+    assert!(a.state == State::Failed && a.text.contains("a way to V.1"), "{a}");
     // on one net, but not joined: that is no way past the guard either
     let a = state(&board(&[&[[2.0, 2.0], [6.0, 4.0]]]), 0.1);
     assert!(a.state == State::Failed && a.text.contains("not joined"), "{a}");

@@ -612,6 +612,16 @@ impl Circuit {
             What::Near(a, b) => ("near", pads(&[*a]), pads(&[*b]), ""),
             What::Path(a, b) => ("path", pads(&[*a]), pads(&[*b]), ""),
             What::Past(guard, a, b) => ("past", pads(&[*guard]), pads(&[*a, *b]), ""),
+            What::Behind(guard, pin) => {
+                let own = format!("{}.", s.path);
+                let net = self.root(*guard);
+                let outside = |p: &Pin| self.root(*p) == net && !self.nodes[p.0 as usize].path.starts_with(&own);
+                let all: Vec<Pin> = self.parts.iter().flat_map(|p| &p.pins).copied().filter(outside).collect();
+                if s.path.is_empty() || all.is_empty() {
+                    return Err(format!("nothing joins {} from outside", self.nodes[guard.0 as usize].path));
+                }
+                ("past", pads(&[*guard]), [pads(&[*pin]), pads(&all)].concat(), "")
+            }
             What::Clear(p, n) => ("clear", pads(p), nets(n)?, ""),
             What::Length(n) => ("length", nets(n)?, vec![], ""),
             What::Width(n) => ("width", nets(n)?, vec![], ""),

@@ -210,3 +210,40 @@ fn a_divider_divides() {
     assert!(middle.between(0.0, 0.99e-3).max().abs() < 1e-3);
     assert!((middle.between(1.01e-3, 2e-3).mean() - 2.5).abs() < 1e-3);
 }
+
+/// A guard across an input that somebody else joins.
+struct Guarded;
+
+impl Block for Guarded {
+    type Ports = Node;
+    fn build(&self, c: &mut Circuit) -> Node {
+        let (guard, inside) = (c.part("guard", R), c.part("inside", R));
+        c.join((guard.a, inside.a));
+        c.join((guard.b, inside.b));
+        c.require(behind(guard.a, inside.a, 0.5), "whatever comes in meets the guard first");
+        guard.a.into()
+    }
+}
+
+#[test]
+fn a_block_can_put_a_pin_behind_its_guard_without_knowing_who_joins() {
+    let mut c = Circuit::new();
+    let input = c.block("x", &Guarded);
+    let (plug, more, other) = (c.part("plug", R), c.part("more", R), c.part("other", R));
+    c.join((input, plug.a, more.b));
+    c.join((plug.b, more.a, other.a, other.b));
+    let mut names = Names::default();
+    let d = c.design("d", &mut names).unwrap();
+    let pad = |part: &str, n: u8| format!("{}.{n}", names.parts[part]);
+    let r = &d.requirements[0];
+    assert_eq!((r.kind.as_str(), &r.of, r.limit), ("past", &vec![pad("x.guard", 1)], Some(0.5)));
+    assert_eq!(r.to, [pad("x.inside", 1), pad("plug", 1), pad("more", 2)]);
+}
+
+#[test]
+fn a_guard_that_nobody_joins_is_a_mistake() {
+    let mut c = Circuit::new();
+    c.block("x", &Guarded);
+    let wrong = c.design("d", &mut Names::default()).unwrap_err();
+    assert!(wrong.iter().any(|w| w.contains("nothing joins x.guard.a from outside")), "{wrong:?}");
+}

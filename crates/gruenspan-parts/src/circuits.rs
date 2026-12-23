@@ -83,6 +83,10 @@ impl Block for CarInput {
         c.claim("the bulk capacitor sees in a surge", Smcj30a::CLAMPS, bulk.part().stands);
         let why = "the surge goes through the diode to the TVS before it reaches the rest";
         c.require(path(surge.cathode, reverse.cathode, 12.0), why);
+        let first = "the surge meets the TVS before anything else on the rail";
+        c.require(past(surge.cathode, reverse.cathode, bulk.a, 2.0), first);
+        c.require(behind(surge.cathode, reverse.cathode, 2.0), first);
+        c.require(width((lead, rail), 0.4), "the fuse in the lead has to blow first");
         c.require(path(bulk.a, reverse.cathode, 22.0), "the bulk capacitor on the way from the lead to the converter");
         CarInputPorts { lead, rail, gnd, gives, reverse, surge, bulk }
     }
@@ -325,6 +329,9 @@ impl Block for CanBus {
 
         c.require(path(small.a, ic.vcc, 3.0), &format!("{HVD}, 12: 100 nF as close to VCC as possible"));
         c.require(path(small.b, ic.gnd, 6.0), &format!("{HVD}, 12: 100 nF as close to VCC as possible"));
+        let first = "TI SN65HVD233 datasheet (SLLS557H), 13.1: a surge is not to turn off its way to reach the guard";
+        c.require(behind(guard.one, ic.canh, 0.3), first);
+        c.require(behind(guard.two, ic.canl, 0.3), first);
         c.require(near(slope.a, ic.slope, 6.0), "10 k set the slope: noise on them is noise on the bus");
         CanBusPorts { supply, gnd, tx: ic.d.into(), rx: ic.r.into(), high, low, ic, guard, ends }
     }

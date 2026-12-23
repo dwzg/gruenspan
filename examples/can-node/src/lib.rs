@@ -2,7 +2,7 @@
 //! voltage.
 //!
 //! It is here to find out how much of a second board comes from blocks that were made for the first one.
-use gruenspan::design::{Area, Design, Edge, Fill, Limits, Text, Usual, rectangle};
+use gruenspan::design::{Area, Design, Edge, Text, rectangle};
 use gruenspan::prelude::*;
 use gruenspan::{Names, pins};
 use gruenspan_parts::*;
@@ -81,11 +81,13 @@ impl Block for CanNode {
         let [en, boot, dm, dp, t3v3, tgnd] = &pads;
 
         // ---- supplies
-        c.join((input.gnd, converter.gnd, mcu.gnd, bus.gnd, ignition.gnd, level.gnd, plug.gnd, plug.shield, tgnd.pad));
+        input.comes_in(c, plug.battery, plug.gnd);
+        input.feeds(c, &converter);
+        input.is_seen_by(c, &level);
+        converter.feeds(c, &mcu);
+        c.join((plug.gnd, bus.gnd, ignition.gnd, plug.shield, tgnd.pad));
         c.ground(plug.gnd);
-        c.join((input.lead, plug.battery));
-        c.join((input.rail, converter.vin, level.rail));
-        c.join((converter.vout, mcu.supply, bus.supply, ignition.logic, t3v3.pad));
+        c.join((converter.vout, bus.supply, ignition.logic, t3v3.pad));
 
         // ---- the car's lines
         c.join((bus.high, plug.high));
@@ -97,9 +99,8 @@ impl Block for CanNode {
         c.join((mcu.ic.io10, bus.tx));
         c.join((mcu.ic.io20, bus.rx));
         c.join((mcu.ic.io1, ignition.out)); // one of those that wake it
-        c.join((mcu.ic.io3, level.out));
-        c.join((mcu.ic.io18, dm.pad));
-        c.join((mcu.ic.io19, dp.pad));
+        mcu.measures(c, mcu.ic.io3, &level);
+        mcu.talks_usb(c, dm.pad, dp.pad);
         c.join((mcu.en, en.pad));
         c.join((mcu.boot, boot.pad));
         c.open([mcu.ic.io0, mcu.ic.io4, mcu.ic.io5, mcu.ic.io6, mcu.ic.io21]);
@@ -114,28 +115,9 @@ impl Block for CanNode {
         c.lines(plug.ignition).name("IGNITION").track(0.25);
 
         // ---- what must be true of the board as a whole
-        let surge = "the surge goes through the diode to the TVS before it reaches the rest";
-        c.require(path(input.reverse.anode, plug.battery, 15.0), surge);
-        // (belongs into `CarInput`, which only limits the length. It is left as it was, to count what a second board can use)
-        let first = "the surge meets the TVS before the converter and its capacitors";
-        c.require(past(input.surge.cathode, input.reverse.cathode, converter.input, 2.0), first);
-        c.require(past(input.surge.cathode, input.reverse.cathode, input.bulk.a, 2.0), first);
-        let back = "the TVS sends its surge back into the plug, not through the ground of the rest";
-        c.require(path(input.surge.anode, plug.gnd, 25.0), back);
-        let fed = "the converter is fed from the bulk capacitor";
-        c.require(path(converter.input, input.bulk.a, 25.0).vias(1), fed);
-        let bursts = "345 mA in transmit bursts: no long way round";
-        c.require(path(converter.output, mcu.ic.v33, 45.0).vias(2), bursts);
-        c.require(near(dm.pad, mcu.ic.io18, 6.0), "USB without a long stub");
-        c.require(near(dp.pad, mcu.ic.io19, 6.0), "USB without a long stub");
-        c.require(near(level.filter.a, mcu.ic.io3, 8.0), "an ADC input behind 1 M: its filter at the pin");
-        c.require(width((input.lead, input.rail), 0.4), "the fuse in the lead has to blow first");
         let guard = "TI SN65HVD233 datasheet (SLLS557H), 13.1: the guard as close to the plug as possible";
         c.require(path(plug.high, bus.guard.one, 15.0), guard);
         c.require(path(plug.low, bus.guard.two, 15.0), guard);
-        let first = "TI SN65HVD233 datasheet (SLLS557H), 13.1: a surge is not to turn off its way to reach the guard";
-        c.require(past(bus.guard.one, plug.high, bus.ic.canh, 0.3), first);
-        c.require(past(bus.guard.two, plug.low, bus.ic.canl, 0.3), first);
         c.require(
             length((bus.high, bus.low), 45.0),
             "a stub on the bus, of the 30 cm it may have at most (SLLS557H, page 24)",
@@ -179,21 +161,7 @@ pub fn board(names: &mut Names) -> Result<(Circuit, Design), Vec<String>> {
 
     let mut d = c.design("can-node", names)?;
     d.edge = Edge { size: Some([58.0, 40.0]), radius: 2.0, ..Edge::default() };
-    // JLCPCB, two layers, 1 oz, as for probe-wink
-    d.limits = Limits {
-        clearance: 0.15,
-        track: 0.15,
-        via: 0.5,
-        ring: 0.13,
-        drill: 0.2,
-        edge: 0.3,
-        hole: 0.25,
-        hole_to_hole: 0.5,
-    };
-    d.usual = Usual { track: 0.25, ..Usual::default() };
-    let ground =
-        Fill { net: "GND".into(), stitch: Some(3.0), clearance: 0.2, least: 0.25, spoke: 0.4, ..Fill::default() };
-    d.fills.push(ground);
+    jlcpcb::two_layers(&mut d, "GND");
     d.areas.push(Area {
         area: rectangle(44.0, 12.0, 58.0, 28.0),
         bans: vec!["track".into()],
@@ -221,9 +189,5 @@ pub fn board(names: &mut Names) -> Result<(Circuit, Design), Vec<String>> {
         beside(pad.part().0, pad.reference(&c, names).into(), Side::Back);
     }
     beside("120R", p.bus.ends.reference(&c, names).into(), Side::Front);
-    // probe-wink's preview at JLCPCB showed these for the same footprints
-    for footprint in ["Package_TO_SOT_SMD:SOT-23", "Package_TO_SOT_SMD:TSOT-23-6"] {
-        d.assembly.turns.insert(footprint.into(), 180.0);
-    }
     Ok((c, d))
 }

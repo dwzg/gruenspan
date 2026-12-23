@@ -75,9 +75,9 @@ A state is never better than what is known: *met*, *met by unchecked numbers*, *
    the board was chosen by who knew the blocks, and it is for the same car battery with the same controller. What did not fit:
    - `CarInput` and the first `CanBus` limited the length to the surge protector, and nothing said that the surge has to meet it first. The first
      layout had a bus line and the supply with the protector on a stub, and passed. probe-wink met it by luck. Now there is a rule for it (`past`);
-     can-node asks it of `CarInput`, which should do so itself.
-   - Rules between blocks are written again for each board: the converter's way to the controller, USB pads, the ADC's filter.
-     The settings for the board's maker are copied too.
+     both blocks ask it of whatever will hang on their nets (`behind`).
+   - Rules between blocks were written again for each board: the converter's way to the controller, USB pads, the ADC's filter. Now a joint
+     brings them (`input.feeds(c, &converter)`). The settings for the board's maker were copied too, and are now in `gruenspan_parts::jlcpcb`.
    - `Controller` has its LED on IO7 whether the board wants one or not.
    - The simulation could not put a load between two nets.
    - The machine finds places and ways, but the guard of the bus was put in place by hand.

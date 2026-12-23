@@ -17,6 +17,7 @@ pub(crate) enum What {
     Near(Pin, Pin),
     Path(Pin, Pin),
     Past(Pin, Pin, Pin),
+    Behind(Pin, Pin),
     Clear(Vec<Pin>, Vec<Node>),
     Length(Vec<Node>),
     Width(Vec<Node>),
@@ -62,6 +63,13 @@ pub fn path(a: Pin, b: Pin, mm: f64) -> Rule {
 /// comes in at `a` meets the guard first.
 pub fn past(guard: Pin, a: Pin, b: Pin, mm: f64) -> Rule {
     Rule::new(What::Past(guard, a, b), Some(mm))
+}
+
+/// For a block, which does not know what will hang on its nets: all that joins this net from outside the block reaches
+/// `pin` only past `guard`, as with [`past`]. It works both ways: the pin may be what is to be guarded, or where the
+/// surge comes in.
+pub fn behind(guard: Pin, pin: Pin, mm: f64) -> Rule {
+    Rule::new(What::Behind(guard, pin), Some(mm))
 }
 
 /// The area round these pins, and so many mm more, holds no copper but that of `nets` and of the pins' own parts.

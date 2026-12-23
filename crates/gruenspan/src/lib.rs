@@ -72,7 +72,7 @@ pub use report::{Claim, Report, State};
 /// All one needs to describe parts and circuits.
 pub mod prelude {
     pub use crate::design::Side;
-    pub use crate::rule::{clear, edge, gap, length, near, other, past, path, side, width};
+    pub use crate::rule::{behind, clear, edge, gap, length, near, other, past, path, side, width};
     pub use crate::sim::{Deck, Spice};
     pub use crate::{
         Amps, Block, Circuit, Farads, Henries, Node, Ohms, Part, Pin, Placed, Quantity, Rating, Ratio, Seconds, Volts,

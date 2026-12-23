@@ -3,7 +3,7 @@
 //!
 //! Circuit, part numbers and limits are those of <https://github.com/dwzg/probe-wink> (CERN-OHL-P-2.0). "rev C" below
 //! means the board there and its notes.
-use gruenspan::design::{Area, Design, Edge, Fill, Limits, Text, Usual, rectangle};
+use gruenspan::design::{Area, Design, Edge, Text, rectangle};
 use gruenspan::prelude::*;
 use gruenspan::{Names, pins};
 use gruenspan_parts::*;
@@ -122,12 +122,14 @@ impl Block for ProbeWink {
         let [dm, dp, t3v3, t12v, tgnd] = &pads;
 
         // ---- supplies
-        let grounds = [input.gnd, converter.gnd, mcu.gnd, swap.gnd, up.gnd, down.gnd, level.gnd];
-        c.join((grounds, lead.gnd, right.b, clip.gnd, tgnd.pad));
+        input.comes_in(c, lead.battery, lead.gnd);
+        input.feeds(c, &converter);
+        input.is_seen_by(c, &level);
+        converter.feeds(c, &mcu);
+        c.join((lead.gnd, swap.gnd, up.gnd, down.gnd, right.b, clip.gnd, tgnd.pad));
         c.ground(lead.gnd);
-        c.join((input.lead, lead.battery));
-        c.join((input.rail, converter.vin, swap.rail, level.rail, t12v.pad));
-        c.join((converter.vout, mcu.supply, up.logic, down.logic, clip.v33, t3v3.pad));
+        c.join((input.rail, swap.rail, t12v.pad));
+        c.join((converter.vout, up.logic, down.logic, clip.v33, t3v3.pad));
 
         // ---- the swap: each common touches one line of the harness only, so the two are never bridged
         let relay = &swap.relay;
@@ -140,10 +142,9 @@ impl Block for ProbeWink {
         c.join((mcu.ic.io10, swap.control));
         c.join((mcu.ic.io1, up.out));
         c.join((mcu.ic.io0, down.out));
-        c.join((mcu.ic.io3, level.out));
+        mcu.measures(c, mcu.ic.io3, &level);
         c.join((mcu.ic.io6, right.a));
-        c.join((mcu.ic.io18, dm.pad));
-        c.join((mcu.ic.io19, dp.pad));
+        mcu.talks_usb(c, dm.pad, dp.pad);
         c.join((mcu.en, clip.en));
         c.join((mcu.boot, clip.boot));
         c.open([mcu.ic.io4, mcu.ic.io5, mcu.ic.io20, mcu.ic.io21]);
@@ -167,18 +168,6 @@ impl Block for ProbeWink {
         let clip_near = "rev C: the pads for the pogo clip right behind the pins they serve";
         c.require(path(clip.en, mcu.ic.en, 15.0).vias(1), clip_near);
         c.require(path(clip.boot, mcu.ic.io9, 15.0).vias(1), clip_near);
-        let surge = "the surge goes through the diode to the TVS before it reaches the rest";
-        c.require(path(input.reverse.anode, lead.battery, 12.0), surge);
-        let back = "the TVS sends its surge back into the lead, not through the ground of the rest";
-        c.require(path(input.surge.anode, lead.gnd, 20.0), back);
-        let fed = "the converter is fed from the bulk capacitor and not by way of the relay";
-        c.require(path(converter.input, input.bulk.a, 25.0).vias(1), fed);
-        let bursts = "350 mA in transmit bursts: no long way round";
-        c.require(path(converter.output, mcu.ic.v33, 45.0).vias(2), bursts);
-        c.require(near(dm.pad, mcu.ic.io18, 6.0), "USB without a long stub");
-        c.require(near(dp.pad, mcu.ic.io19, 6.0), "USB without a long stub");
-        c.require(near(level.filter.a, mcu.ic.io3, 8.0), "an ADC input behind 1 M: its filter at the pin");
-        c.require(width((input.lead, input.rail), 0.4), "the 1 A fuse in the lead has to blow first");
         let quiet = (mcu.en, mcu.boot, converter.quiet, level.out, up.gate, down.gate);
         c.require(gap(harness.map(|h| h.0), quiet, 0.5), "bursts from the car's harness");
 
@@ -214,23 +203,9 @@ pub fn board(names: &mut Names) -> Result<(Circuit, Design), Vec<String>> {
 
     let mut d = c.design("probe-wink", names)?;
     d.edge = Edge { size: Some([46.0, 40.0]), radius: 1.5, ..Edge::default() };
-    // JLCPCB, two layers, 1 oz; a via's hole may be 0.3 mm at least. The 0.2 mm are the module's own
-    d.limits = Limits {
-        clearance: 0.15,
-        track: 0.15,
-        via: 0.5,
-        ring: 0.13,
-        drill: 0.2,
-        edge: 0.3,
-        hole: 0.25,
-        hole_to_hole: 0.5,
-    };
-    d.usual = Usual { track: 0.25, ..Usual::default() };
+    jlcpcb::two_layers(&mut d, "GND");
 
-    // ---- ground, and what stays free
-    let ground =
-        Fill { net: "GND".into(), stitch: Some(3.0), clearance: 0.2, least: 0.25, spoke: 0.4, ..Fill::default() };
-    d.fills.push(ground);
+    // ---- what stays free
     let mut keep = |[x0, y0, x1, y1]: [f64; 4], bans: &str, layers: &[&str], name: &str| {
         let mut area =
             Area { area: rectangle(x0, y0, x1, y1), bans: vec![bans.into()], name: name.into(), ..Area::default() };
@@ -294,15 +269,6 @@ pub fn board(names: &mut Names) -> Result<(Circuit, Design), Vec<String>> {
     for (row, text) in notes.into_iter().enumerate().filter(|n| !n.1.is_empty()) {
         let at = Some([31.0, ((12.0 + 1.7 * row as f64) * 100.0).round() / 100.0]);
         d.texts.push(Text { text: text.into(), at, side: Side::Back, align: "left".into(), ..Text::default() });
-    }
-
-    // ---- how JLCPCB's models of three footprints lie, against ours: found in their preview for rev C
-    for (footprint, turn) in [
-        ("Package_TO_SOT_SMD:SOT-23", 180.0),
-        ("Package_TO_SOT_SMD:TSOT-23-6", 180.0),
-        ("Relay_SMD:Relay_2P2T_10x6mm_TE_IMxxG", -90.0),
-    ] {
-        d.assembly.turns.insert(footprint.into(), turn);
     }
     Ok((c, d))
 }

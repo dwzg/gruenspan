@@ -292,15 +292,18 @@ impl<'a> Board<'a> {
     }
 
     fn past(&self, r: &Requirement, limit: f64) -> Result<Seen, Unmeasured> {
-        let [a, b] = &r.to[..] else { return Err("it does not say from where to where".into()) };
-        let pads = [self.pad(&r.of[0])?, self.pad(a)?, self.pad(b)?];
+        if r.to.len() < 2 {
+            return Err("it does not say from where to where".into());
+        }
+        let all: Vec<&String> = r.of.iter().take(1).chain(&r.to).collect();
+        let pads = all.iter().map(|n| self.pad(n)).collect::<Result<Vec<_>, _>>()?;
         let net = pads[0][0].net.as_str();
         if net.is_empty() || pads.iter().any(|p| p[0].net != net) {
-            return Ok(fails(None, format!("{}, {a} and {b} are not on one net", r.of[0])));
+            return Ok(fails(None, "these pads are not on one net".into()));
         }
         let whole = self.hang(net, &HashMap::new(), &pads);
-        if whole[1..].iter().any(|p| p.is_disjoint(&whole[0])) {
-            return Ok(fails(None, format!("{}, {a} and {b} are not joined", r.of[0])));
+        if let Some(i) = (1..all.len()).find(|&i| whole[i].is_disjoint(&whole[0])) {
+            return Ok(fails(None, format!("{} and {} are not joined", all[0], all[i])));
         }
         // the guard's pad goes, and what of the net hangs on it within the length of the stub
         let mut gone = HashMap::new();
@@ -312,9 +315,11 @@ impl<'a> Board<'a> {
             gone.insert(pad.layer, Shape::union([&before, &cut]));
         }
         let left = self.hang(net, &gone, &pads[1..]);
-        let round = !left[0].is_disjoint(&left[1]);
-        let text = format!("there is a way that does not touch {}", r.of[0]);
-        Ok(if round { fails(Some(middle(&pads[0][0].shape)), text) } else { seen(true, f64::NAN, None, String::new()) })
+        let round = (1..left.len()).find(|&i| !left[0].is_disjoint(&left[i]));
+        Ok(round.map_or(seen(true, f64::NAN, None, String::new()), |i| {
+            let text = format!("there is a way to {} that does not touch {}", r.to[i], r.of[0]);
+            fails(Some(middle(&pads[0][0].shape)), text)
+        }))
     }
 
     fn clear(&self, r: &Requirement) -> Result<Seen, Unmeasured> {
