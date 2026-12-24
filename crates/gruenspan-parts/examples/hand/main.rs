@@ -19,20 +19,15 @@
 //! Our guess: of the hand's list just half can be said, of the pocket's a third, and of the greenhouse's two thirds. A third of what can be said is joining, and would not have been a voltage. The lamp fails in three
 //! things that happen, one of them a coin that makes its regulator too hot, and the torch in one. Neither minds its cells the wrong way round.
 mod toys;
-use gruenspan::guest::{Event, Surroundings};
 use gruenspan::prelude::*;
+use gruenspan_worlds::childs_hand;
 
 fn main() -> Result<(), String> {
     let (mut a, mut b) = (Circuit::new(), Circuit::new());
     let (lamp, torch) = (toys::Lamp.build(&mut a), toys::Torch.build(&mut b));
     println!("{}\n{}", a.check(), b.check());
-    let table = Surroundings {
-        name: "a table".into(),
-        rest: volts(4.5),
-        behind: ohms(0.7),
-        events: vec![Event::for_good("nothing happens", volts(4.5)).from(volts(4.5), volts(4.5))],
-        left_out: vec![],
-    };
-    println!("{}{}", table.receive(&toys::lamp(&a, &lamp))?, table.receive(&toys::torch(&b, &torch))?);
+    let hand = childs_hand(3);
+    let (lamp, torch) = (toys::lamp(&a, &lamp), toys::torch(&b, &torch));
+    println!("{}\n{}", hand.receive(&lamp)?, hand.receive(&torch)?);
     Ok(())
 }

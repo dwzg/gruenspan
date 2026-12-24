@@ -1,13 +1,13 @@
-//! Places a device may live in, that know of no device.
+//! Places a device may live in, that know of no device: a car, a truck, a child's hand.
 //!
-//! The levels are those that ISO 16750-2 and ISO 7637-2 name. We have not read the standards themselves, which cost money, but what others say
+//! The levels of the first two are those that ISO 16750-2 and ISO 7637-2 name. We have not read the standards themselves, which cost money, but what others say
 //! of them: each event names where. How well a device has to come through is for the maker of the car and the maker of the device to
 //! agree on. What stands here is our choice: it goes on working wherever a driver would notice, and else it recovers.
 //!
 //! What goes on for a minute or an hour is played until nothing moves any more, and counts as going on for good.
 use gruenspan::guest::Asks::ToRecover;
 use gruenspan::guest::{Event, Surroundings};
-use gruenspan::{ohms, seconds, volts};
+use gruenspan::{Volts, ohms, seconds, volts};
 
 /// T. Hegarty (Texas Instruments), "The Engineer's Guide To EMI In DC-DC Converters (Part 19)", How2Power Today, May 2022.
 macro_rules! h2p {
@@ -69,6 +69,79 @@ pub fn truck_24v() -> Surroundings {
         reversed: -28.0,
         cut: (-600.0, 50.0, 1e-3),
     })
+}
+
+/// Energizer's handbooks and sheets for AA cells.
+macro_rules! cells {
+    ($at:literal) => {
+        concat!("Energizer, ", $at)
+    };
+}
+/// IEC 62115 of 2003 as India has printed it, IS 15644:2006. Later editions differ, and we have not read them.
+macro_rules! toys {
+    ($at:literal) => {
+        concat!("IEC 62115:2003 as IS 15644:2006, ", $at)
+    };
+}
+
+/// A small child's hand, with a toy in it that has so many alkaline AA cells in a row. The first place here that is no vehicle.
+///
+/// Of twenty things that others have listed for such a hand these are the few that are electrical. What the list names most often is not what happens to the toy but what the toy does to the hand: it gets hot.
+/// No place here asks that of its guest.
+pub fn childs_hand(cells: u32) -> Surroundings {
+    let n = f64::from(cells);
+    let rest = volts(1.5 * n);
+    let all = |each: f64| volts(each * n);
+    let stays = |name: &str, volts: Volts, ohm: f64| Event::for_good(name, volts).behind(ohm);
+    let touches = |name: &str, ohm: f64| Event::joins(name, ohms(ohm)).asks(ToRecover).from(ohms(1e7), ohms(1e-3));
+    let (zero, twice) = (volts(0.0), all(3.0));
+    let events = vec![
+        stays("an ordinary day", rest, 0.225 * n).from(rest, rest),
+        stays("the cells are fresh", all(1.6), 0.15 * n)
+            .from(rest, twice)
+            .source(cells!("E91: 150 to 300 milliohm fresh; Alkaline Handbook: 1.6 V in its example")),
+        stays("the cells are lithium cells", all(1.83), 0.15 * n)
+            .from(rest, twice)
+            .source(cells!("L91 and L92 handbook: up to 1.83 V fresh")),
+        stays("a fifth is left in the cells", all(1.1), 0.63 * n)
+            .from(rest, zero)
+            .source(cells!("Alkaline Handbook: about 20 % left at 1.1 V; figure 10, by eye: 0.63 ohm")),
+        stays("one empty cell among fresh ones", volts(1.6 * (n - 1.0) + 0.85), 0.15 * (n - 1.0) + 0.63)
+            .from(rest, zero)
+            .source(cells!("Alkaline Handbook: do not mix; figure 10, by eye: 0.85 V and 0.63 ohm")),
+        stays("one cell is the wrong way round", volts(1.6 * (n - 2.0)), 0.15 * n)
+            .asks(ToRecover)
+            .from(rest, all(-1.6))
+            .source(toys!("14.9 names reversed cells")),
+        stays("all cells are the wrong way round", all(-1.6), 0.15 * n)
+            .asks(ToRecover)
+            .from(zero, all(-6.4))
+            .source(toys!("5.13: battery toys are also tested with the polarity reversed")),
+        Event::passing("it falls, and the cells jump off their contacts for", seconds(0.2), |long, _| {
+            vec![(1e-5, 0.0), (1e-5 + long, 0.0)]
+        })
+        .asks(ToRecover)
+        .from(seconds(1e-4), seconds(0.4))
+        .source("CPSC, toy test manual, table 2: falls from 0.9 to 1.4 m. It names no time: 0.2 s as in a car"),
+        // (that something is felt that is there is no fault: it only has to stand it)
+        touches("a wet finger", 7.1e3)
+            .source("Turner, NASA literature review (1973): two fingers in salt water for 15 minutes and more"),
+        touches("a mouth", 170.0).source(
+            "saliva has 5.9 mS/cm (PMC8946539): 170 ohm for 1 cm2 at 1 cm. Our estimate, nobody has measured it",
+        ),
+        touches("salt water", 60.0)
+            .source(toys!("11.1: 15 minutes in water with 1 % salt, about 17 mS/cm. Our estimate for 1 cm2 at 1 cm")),
+        touches("a pin or a coin", 0.01).source(toys!("9.4: a steel pin of 0.5 mm, a rod of 1 mm")),
+    ];
+    let left_out = vec![
+        "how hot the toy and its cells get, and that they leak or burst: that is what others name most often",
+        "electrostatic discharge: tracks have neither inductance nor length here",
+        "falls, pulling, twisting, biting, small parts that come off, sharp wires, noise",
+        "water inside, where nobody knows what it joins",
+        "a child that holds on to what moves: a motor is the toy's own",
+        "more cells than there is room for (IEC 62115, 9.7), and cells of a kind with another voltage",
+    ];
+    Surroundings { name: "a child's hand".into(), rest, behind: ohms(0.225 * n), events, left_out }
 }
 
 fn on_wheels(l: Levels) -> Surroundings {
@@ -160,7 +233,7 @@ fn pulse(from: f64, by: f64, long: f64) -> Vec<(f64, f64)> {
 
 #[test]
 fn every_event_says_where_it_is_from_and_lies_on_its_own_scale() {
-    for place in [car_12v(), truck_24v()] {
+    for place in [car_12v(), truck_24v(), childs_hand(3)] {
         assert!(!place.left_out.is_empty(), "{} claims to be complete", place.name);
         for e in place.events.iter().filter(|e| e.name != "an ordinary day") {
             assert!(!e.source.is_empty(), "{}: {} has no source", place.name, e.name);

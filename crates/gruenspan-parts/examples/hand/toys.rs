@@ -54,6 +54,7 @@ pub struct Lamp;
 
 pub struct LampPorts {
     pub plus: Node,
+    pub minus: Node,
     pub domes: [Node; 2],
     pub ic: Placed<Esp32C3>,
 }
@@ -103,7 +104,7 @@ impl Block for Lamp {
         for net in [ic.en.into(), ic.io3.into(), led.anode.into()] as [Node; 3] {
             c.volts(net, volts(0.0).with(logic_volts));
         }
-        LampPorts { plus, domes: [one, two], ic }
+        LampPorts { plus, minus: gnd, domes: [one, two], ic }
     }
 }
 
@@ -142,7 +143,9 @@ pub fn lamp<'a>(c: &'a Circuit, p: &'a LampPorts) -> Guest<'a> {
         })
         .does("it feels the hands", volts(0.8).to(2.5), feels(0.3, HOLDS))
         .does("it feels that they are gone", volts(-0.1).to(0.5), feels(1.0, ROUND));
-    guest.reached("one dome", p.domes[0]).reached("the other dome", p.domes[1])
+    let guest = guest.reached("one dome", p.domes[0]).reached("the other dome", p.domes[1]);
+    // added once the list had come: on it a rod reaches into the box with the cells, and its contacts bend
+    guest.reached("the cells' plus", p.plus).reached("the cells' minus", p.minus)
 }
 
 /// "Touch torch": it shines while a finger bridges its two contacts.
@@ -150,6 +153,7 @@ pub struct Torch;
 
 pub struct TorchPorts {
     pub plus: Node,
+    pub minus: Node,
     pub contacts: [Node; 2],
     pub light: Pin,
 }
@@ -174,7 +178,7 @@ impl Block for Torch {
         }
         // (nothing pulls its cathode over its anode)
         c.volts_between(led.cathode, led.anode, volts(0.0).to(2.5));
-        TorchPorts { plus, contacts: [one, two], light: led.anode }
+        TorchPorts { plus, minus: gnd, contacts: [one, two], light: led.anode }
     }
 }
 
@@ -188,4 +192,6 @@ pub fn torch<'a>(c: &'a Circuit, p: &'a TorchPorts) -> Guest<'a> {
         .does("it goes out", amps(-1e-6).to(0.1e-3), light(1.0, ROUND))
         .reached("one contact", p.contacts[0])
         .reached("the other contact", p.contacts[1])
+        .reached("the cells' plus", p.plus)
+        .reached("the cells' minus", p.minus)
 }
