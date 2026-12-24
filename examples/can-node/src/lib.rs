@@ -7,6 +7,7 @@ use gruenspan::prelude::*;
 use gruenspan::{Names, pins};
 use gruenspan_parts::*;
 
+pub mod inside;
 pub mod scenes;
 
 pins! {

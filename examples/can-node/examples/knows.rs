@@ -1,0 +1,136 @@
+//! Does can-node know what is wrong with it?
+//!
+//! For each fault it was written down before the first run whether the program would not run at all, whether it would see by its own pins that
+//! something is wrong, or whether it would not notice. Then each fault is played on boards it has not learned from: other batteries, other mixtures of
+//! tolerances.
+//!
+//! The idea is dead if one of these is so:
+//! - it says once that a whole board is broken;
+//! - more than one in ten of what it says does not have the real fault in it;
+//! - more suspects are left on average than with a voltmeter at the plug and all pads (see `papers.md`): 7.2.
+//!
+//! `cargo run --release -p can-node --example knows`
+use can_node::inside::{insider, wakes};
+use can_node::scenes::node;
+use gruenspan::know::Found;
+use gruenspan::sim::Corner;
+use std::collections::BTreeMap;
+
+/// Its program does not run.
+const SILENT: &str = "input.reverse open, input.surge shorted, input.bulk shorted, converter.ic.gnd open, converter.ic.fb open, \
+    converter.ic.vin open, converter.ic.sw open, converter.ic.gnd to fb, converter.ic.fb to shutdown, converter.ic.vin to sw, \
+    converter.cin shorted, converter.cin2 shorted, converter.cin3 shorted, converter.coil open, converter.diode shorted, \
+    converter.cout shorted, converter.cout2 shorted, converter.divider.high open, converter.divider.high shorted, \
+    converter.divider.low open, converter.divider.low shorted, mcu.ic.v33 open, mcu.ic.en open, mcu.ic.gnd open, mcu.ic.io9 to gnd, \
+    mcu.ic.io2 open, mcu.small shorted, mcu.bulk shorted, mcu.wait shorted, mcu.pull_en open, mcu.strap2 open, bus.ic.gnd to vcc, \
+    bus.small shorted, plug.battery open, plug.gnd open, plug.battery to gnd";
+
+/// It sees that something is wrong, at least with the ignition on or with the ignition off. All others: it does not notice.
+const SEEN: &str = "mcu.ic.io8 open, mcu.ic.io9 open, mcu.ic.io10 open, mcu.ic.io20 open, mcu.ic.io3 open, mcu.ic.io1 open, \
+    mcu.ic.io7 to io8, mcu.ic.gnd to io10, mcu.ic.io10 to io20, mcu.ic.io3 to io2, mcu.ic.io2 to io1, mcu.strap8 open, \
+    mcu.strap9 open, bus.ic.d open, bus.ic.gnd open, bus.ic.vcc open, bus.ic.r open, bus.ic.d to gnd, bus.ic.vcc to r, \
+    bus.ic.r to loopback, bus.ic.canl to canh, bus.guard.one to two, bus.guard.one to gnd, bus.quiet shorted, \
+    ignition.switch.gate to drain, ignition.pull_up open, ignition.pull_up shorted, level.divider.high open, \
+    level.divider.high shorted, level.divider.low open, level.divider.low shorted, level.filter open, level.filter shorted, \
+    plug.ignition to high, plug.high to low";
+
+fn main() -> Result<(), String> {
+    let start = std::time::Instant::now();
+    let (c, p) = node();
+    let it = insider(&c, &p);
+    let faults = c.faults("");
+    let known = it.learn(&faults, &[Corner::Lows, Corner::Highs, Corner::Mixed(1), Corner::Mixed(2)])?;
+    println!("learned in {:.0} s: {known}", start.elapsed().as_secs_f64());
+
+    // boards it has never seen: a whole one 60 times, and each broken one 6 times
+    let boards = [(9.6, true), (12.4, true), (15.2, true), (10.3, false), (12.9, false), (14.7, false)];
+    let mut all = vec![];
+    let mut who = vec![];
+    for n in 0..known.faults.len() {
+        let fault = faults.iter().copied().find(|f| known.faults[n].contains(&f.name(&c)));
+        for round in 0..if n == 0 { 10 } else { 1 } {
+            for (i, (battery, on)) in boards.iter().enumerate() {
+                all.push((
+                    fault,
+                    wakes(&c, &p, *battery, *on),
+                    Corner::Mixed(1000 + 10 * n as u32 + 6 * round + i as u32),
+                ));
+                who.push(n);
+            }
+        }
+    }
+    let mut outcomes: BTreeMap<usize, Vec<(Option<Found>, Option<Found>)>> = BTreeMap::new();
+    for (i, read) in it.ask(&known, &all, true)?.into_iter().enumerate() {
+        // alone; and told by the neighbours whether the ignition is on, and what battery they have
+        let (battery, on) = boards[i % boards.len()];
+        let near = |s: usize| {
+            let (from, till) = [(9.0, 11.0), (11.0, 14.0), (14.0, 16.0)][s % 3];
+            (s < 3) == on && battery > from - 1.2 && battery < till + 1.2
+        };
+        let alone = read.as_ref().map(|r| known.found(r, |_| true));
+        let told = read.as_ref().map(|r| known.found(r, near));
+        outcomes.entry(who[i]).or_default().push((alone, told));
+    }
+
+    type Way = fn(&(Option<Found>, Option<Found>)) -> &Option<Found>;
+    let ways: [(&str, Way); 2] = [("alone", |o| &o.0), ("told by its neighbours", |o| &o.1)];
+    for (name, way) in ways {
+        println!("\n## {name}\n");
+        let whole = &outcomes[&0];
+        let alarms = whole.iter().filter(|o| *way(o) != Some(Found::Nothing)).count();
+        println!("a whole board: {alarms} false alarms of {}", whole.len());
+        let (mut said, mut wrong, mut unknown, mut left) = (0, vec![], vec![], vec![]);
+        let mut lists: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+        let mut right = 0;
+        for (n, all) in outcomes.iter().filter(|o| *o.0 > 0) {
+            for o in all {
+                match way(o) {
+                    Some(Found::OneOf(s)) if s.contains(n) => {
+                        said += 1;
+                        left.push(s.iter().map(|s| known.faults[*s].len()).sum::<usize>());
+                    }
+                    Some(Found::OneOf(s)) => {
+                        said += 1;
+                        wrong.push(format!("{} taken for {}", known.faults[*n][0], known.faults[s[0]][0]));
+                    }
+                    Some(Found::Unknown) => unknown.push(known.faults[*n][0].clone()),
+                    _ => {}
+                }
+            }
+            let seen = all.iter().any(|o| !matches!(way(o), None | Some(Found::Nothing)));
+            let is = if seen {
+                "seen"
+            } else if all.iter().all(|o| way(o).is_none()) {
+                "silent"
+            } else {
+                "hidden"
+            };
+            for f in &known.faults[*n] {
+                let in_list = |list: &str| list.split(", ").any(|x| x.trim() == f);
+                let was = if in_list(SILENT) {
+                    "silent"
+                } else if in_list(SEEN) {
+                    "seen"
+                } else {
+                    "hidden"
+                };
+                right += usize::from(was == is);
+                let note = if was == is { String::new() } else { format!(" (we said {was})") };
+                lists.entry(is).or_default().push(format!("{f}{note}"));
+            }
+        }
+        for (is, list) in &lists {
+            println!("{} {is}: {}\n", list.len(), list.join(", "));
+        }
+        println!("{right} of {} as we said", faults.len());
+        println!(
+            "{said} times it said what is wrong; {} times the real one was not among them: {}",
+            wrong.len(),
+            wrong.join("; ")
+        );
+        println!("{} times only that something is: {}", unknown.len(), unknown.join(", "));
+        println!("{:.1} suspects left on average", left.iter().sum::<usize>() as f64 / left.len().max(1) as f64);
+    }
+    println!("\n{:.0} s", start.elapsed().as_secs_f64());
+    Ok(())
+}

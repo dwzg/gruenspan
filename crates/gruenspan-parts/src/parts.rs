@@ -1036,6 +1036,10 @@ impl Esp32C3 {
     pub const HIGH: Ratio = ratio(0.75).source(sheet!(WROOM02, "page 21, table 6-3"));
     pub const LOW: Ratio = ratio(0.25).source(sheet!(WROOM02, "page 21, table 6-3"));
 
+    /// Its weak resistors, up or down. The datasheet gives 45 k as typical and no limits.
+    pub const PULLS: Ohms =
+        ohms(31.5e3).to(58.5e3).unchecked("45 k typical, ESP32-C3-WROOM-02, v1.7, page 21, table 6-3; 30 % is a guess");
+
     /// The number of the pin that is on a net.
     pub fn gpio(c: &Circuit, ic: &Placed<Self>, node: impl Into<Node>) -> Result<u8, String> {
         let on = c.pins_on(ic, node);

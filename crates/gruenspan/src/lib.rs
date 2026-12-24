@@ -62,6 +62,7 @@ pub mod edge;
 pub mod fault;
 pub mod grow;
 pub mod guest;
+pub mod know;
 mod names;
 mod part;
 mod quantity;

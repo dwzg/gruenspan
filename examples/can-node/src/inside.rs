@@ -1,0 +1,65 @@
+//! can-node from inside: what its controller can do with its own pins, and in what situations it may wake up.
+use crate::Ports;
+use gruenspan::know::{Act, Chip, Insider};
+use gruenspan::prelude::*;
+use gruenspan::sim::{Sim, Wave};
+use gruenspan_parts::Esp32C3;
+
+/// The controller looks at itself so long after the battery came. (The filter at the ignition takes 13 ms: four times that, and the 12 ms
+/// that the supply takes.)
+pub const LOOKS_AT: f64 = 66e-3;
+/// How long it pulls at a pin with nothing on it but copper, at the pin with a filter, and how long it says a word: two bits, as that is a
+/// lie on the bus.
+const SHORT: f64 = 20e-6;
+const LONG: f64 = 1e-3;
+const WORD: f64 = 4e-6;
+
+/// The battery and the ignition as given, and a bus with its two ends.
+pub fn wakes<'a>(c: &'a Circuit, p: &Ports, battery: f64, ignition: bool) -> Sim<'a> {
+    let key = if ignition { battery - 0.1 } else { 0.0 };
+    Sim::new(c)
+        .drive_behind(p.plug.battery, Wave::step(0.0, battery, 0.0, 1e-4), ohms(0.1))
+        .drive_behind(p.plug.ignition, Wave::step(0.0, key, 0.0, 1e-4), ohms(100.0))
+        .across(p.plug.high, p.plug.low, ohms(60.0))
+}
+
+/// What the controller has of the board. In six situations: the ignition on or off, and a battery that is low, usual or full.
+pub fn insider<'a>(c: &'a Circuit, p: &'a Ports) -> Insider<'a> {
+    let ic = &p.mcu.ic;
+    let chip = Chip {
+        supply: ic.v33,
+        pulls: Esp32C3::PULLS,
+        drives: ohms(30.0),
+        high: Esp32C3::HIGH.mid(),
+        low: Esp32C3::LOW.mid(),
+    };
+    // it runs while it has its supply and EN, and it has begun only if IO2 and IO9 were high as EN came
+    let runs = move |t: &Traces, from: f64, till: f64| {
+        let supply = t.across(ic.v33, ic.gnd).between(from, till);
+        let part = |pin: Pin, at: f64| t.of(pin).at(at) / t.of(ic.v33).at(at);
+        let high = |pin| part(pin, from) >= Esp32C3::HIGH.mid();
+        supply.min() >= Esp32C3::TAKES.lo
+            && supply.max() <= Esp32C3::TAKES.hi
+            && [ic.en, ic.io2, ic.io9].into_iter().all(high)
+    };
+    let (wide, off) = (Esp32C3::ADC, Esp32C3::ADC_OFF);
+    let mut it = Insider::new(c, chip, LOOKS_AT, runs)
+        .analog("IO1", ic.io1, wide, off, SHORT)
+        .analog("IO2", ic.io2, wide, off, SHORT)
+        .pin("IO7", ic.io7, SHORT)
+        .pin("IO8", ic.io8, SHORT)
+        .pin("IO9", ic.io9, SHORT)
+        .pin("IO10", ic.io10, SHORT)
+        .pin("IO20", ic.io20, SHORT)
+        .analog("IO3", ic.io3, wide, off, LONG)
+        .drives("IO7", Act::High, SHORT)
+        .drives("IO7", Act::Low, SHORT)
+        .drives("IO10", Act::Low, WORD);
+    for (key, on) in [("on", true), ("off", false)] {
+        for (name, ends) in [("low", [9.0, 11.0]), ("usual", [11.0, 14.0]), ("full", [14.0, 16.0])] {
+            let sims = ends.map(|v| wakes(c, p, v, on)).to_vec();
+            it = it.situation(&format!("ignition {key}, battery {name}"), sims);
+        }
+    }
+    it
+}
