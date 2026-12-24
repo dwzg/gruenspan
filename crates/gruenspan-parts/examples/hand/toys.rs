@@ -1,4 +1,5 @@
 //! Two toys with three AA cells each, drawn up by somebody who did not know what they are for here: the netlists are as they came.
+#![allow(dead_code)] // each of those who share this file uses another part of it
 use gruenspan::guest::Guest;
 use gruenspan::prelude::*;
 use gruenspan::sim::{Traces, Wave};

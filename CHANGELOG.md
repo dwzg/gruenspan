@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `gruenspan`: `Circuit::pin` finds a pin by its name in the program: `converter.ic.enable`.
+- `gruenspan-parts`: the model of the 5.6 V zener is as soft as its datasheet says. The example `word` plays 134 sentences that a designer has written about two toys.
 - `gruenspan`: `harm`: what a guest does to its place. `Surroundings::demands` says what a place asks for itself, `Surroundings::suffers` holds each single fault against it.
 - `gruenspan-parts`: linear regulators give less into a short and turn themselves off when they get too hot. Before they gave twice what they carry, for ever.
 - `gruenspan`: a place says what its supply has in series (`Surroundings::behind`), and `Event::joins` joins any two things that a guest calls `reached`. `Surroundings::happens` names what happens to a guest.

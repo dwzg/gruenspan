@@ -485,8 +485,9 @@ impl Part for Zener5v6 {
 
 impl Spice<DiodePins> for Zener5v6 {
     fn spice(&self, pins: &DiodePins, deck: &mut Deck) {
-        let model = zener(deck, Self::CLAMPS, ohms(10.0).to(40.0));
-        let model = deck.model(&model);
+        // below 5 mA it is soft, unlike one of 12 V: 40 ohm at 5 mA and 400 at 1 mA, at most (page 2)
+        let (clamps, soft) = (deck.pick(Self::CLAMPS), deck.pick(ohms(10.0).to(40.0)) * 5e-3 / 0.02585);
+        let model = deck.model(format!("D(is=1n n=1.8 bv={clamps} ibv=5m nbv={soft} rs=2 cjo=80p)"));
         deck.element('D', format!("{} {} {model}", deck.net(pins.anode), deck.net(pins.cathode)));
     }
 }

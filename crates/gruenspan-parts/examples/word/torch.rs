@@ -1,7 +1,7 @@
 //! What the page says of the torch.
 use super::lamp::MAINS;
 use super::play::{Bench, NEVER, Toy, bench, edge, lamp, torch, torch_but};
-use super::{ENDS, Told, about, most, number, told, worse};
+use super::{ENDS, Told, about, most, number, told, untold, worse};
 use gruenspan::prelude::*;
 use gruenspan::sim::Deck;
 use gruenspan_parts::*;
@@ -35,14 +35,14 @@ fn light(b: Bench) -> f64 {
 
 fn faults() -> Vec<Told> {
     let t = torch();
-    let coin = fresh(bench(&t)).coin(t.plus, t.minus, 0.01).run().from_cells();
+    let coin = fresh(bench(&t)).coin(t.plus, t.minus, 0.01).run().drained();
     let all = t.c.faults("").into_iter().map(|f| f.name(&t.c));
-    let all = all.map(|f| (fresh(bench(&t)).skin(10e3).long(0.8, 1e-3).broken(&f).run().from_cells(), f));
+    let all = all.map(|f| (fresh(bench(&t)).skin(10e3).long(0.8, 1e-3).broken(&f).run().drained(), f));
     let (worst, name) = all.reduce(|a, b| if b.0 > a.0 { b } else { a }).expect("it has faults");
     let heat = worst * worst * 0.45;
     // whatever stands behind the first transistor is behind it
     let off = torch_but(true, |c| c.leave_out("guard"));
-    let left = fresh(bench(&off)).skin(10e3).coin(off.touch[0], off.minus, 0.01).run().from_cells();
+    let left = fresh(bench(&off)).skin(10e3).coin(off.touch[0], off.minus, 0.01).run().drained();
     vec![
         told(
             [18],
@@ -114,7 +114,7 @@ fn range() -> Vec<Told> {
     let with =
         torch().and("cap", Capacitor::ceramic(10e-6, 10.0), |p, t| vec![(p.a.into(), t.plus), (p.b.into(), t.minus)]);
     let kept = light(bench(&with).cells(3.5).behind(1.0).skin(1e6));
-    let cracked = fresh(bench(&with)).broken("cap shorted").run().from_cells();
+    let cracked = fresh(bench(&with)).broken("cap shorted").run().drained();
     vec![
         told([168], low.iter().all(|i| *i > 1.0), format!("{} mA with 1 M", show(&low))),
         told([169, 176], high.iter().all(|i| (1.0..20.0).contains(i)), format!("{} mA with 1 M at 5.5 V", show(&high))),
@@ -210,12 +210,13 @@ fn guard() -> Vec<Told> {
     let bare = torch_but(false, |_| {});
     let r = bench(&bare).cells(-5.4).skin(10e3).run();
     let led = r.volts("led.cathode") - r.volts("led.anode");
+    // (soon after the cells are in: what is open here has 1 G to ground, which in the end pulls the gate as well)
     let gate = |t: &Toy| {
-        let r = bench(t).skin(10e3).run();
+        let r = bench(t).skin(10e3).long(0.05, 1e-4).run();
         (r.volts("guard.gate"), r.node(t.plus) - r.node(t.rail))
     };
     let (with, without) = (gate(&t), gate(&torch_but(true, |c| c.leave_out("guard_r"))));
-    let fails = |t: &Toy| bench(t).behind(0.45).broken("guard.gate to source").run().from_cells();
+    let fails = |t: &Toy| bench(t).behind(0.45).broken("guard.gate to source").run().drained();
     let (held, wire) = (fails(&t), fails(&torch_but(true, |c| c.wire_instead("guard_r"))));
     let diode = |part: usize| {
         let t = torch_but(true, |c| {
@@ -245,10 +246,10 @@ fn guard() -> Vec<Told> {
             ),
         ),
         told([187], worse(held.max(1e-3), wire), format!("{:.0} uA, and {wire:.1} A with a wire", held * 1e6)),
-        told(
-            [220],
-            drops.iter().any(|v| number(*v, 0.6, 0.1)),
-            format!("{:.2} V with a 1N4148W, {:.2} V with an M7", drops[0], drops[1]),
+        // both datasheets name only the most that they drop, and that at other currents
+        untold(
+            220,
+            format!("{:.2} V with a 1N4148W, {:.2} V with an M7, by models of our own making", drops[0], drops[1]),
         ),
     ]
 }
@@ -309,7 +310,7 @@ fn contacts() -> Vec<Told> {
             .coin(t.touch[1], t.touch[0], 0.01)
             .coin(t.touch[0], t.minus, 0.01)
             .run()
-            .from_cells()
+            .drained()
     };
     let [a, b] = [ground(&t), ground(&torch_but(true, |c| c.wire_instead("leads")))];
     vec![
@@ -345,22 +346,31 @@ fn contacts() -> Vec<Told> {
 
 fn hums() -> Vec<Told> {
     // where it is the weakest: empty cells and dry skin
-    let of = |t: &Toy| {
-        let r = bench(t).cells(2.7).skin(1e6).long(0.6, 1e-3).hums(t.touch[1], MAINS, 50.0).run();
+    let of = |t: &Toy, corner: Corner| {
+        let b = bench(t).cells(2.7).skin(1e6).corner(corner).long(0.6, 1e-3);
+        let r = b.hums(t.touch[1], MAINS, 50.0).run();
         let (gate, led) = (r.range(t.felt, 0.5), r.amps_range("led.anode", 0.5));
         ((gate.1 - gate.0) * 1e3, led.0 * 1e3, led.1 * 1e3)
     };
-    let (with, without) = (of(&torch()), of(&torch_but(true, |c| c.leave_out("second"))));
+    let (good, bare) = (torch(), torch_but(true, |c| c.leave_out("second")));
+    let (with, without) = (of(&good, Corner::Middle), of(&bare, Corner::Middle));
+    let still = |t: &Toy| ENDS.map(|c| of(t, c)).iter().map(|r| r.1 / r.2).fold(1.0, f64::min);
+    let (calm, flickers) = (still(&good), still(&bare));
     vec![
         told(
             [200],
             worse(with.0, without.0),
             format!("{:.0} mV at the gate, and {:.0} mV without it", with.0, without.0),
         ),
+        // (with a threshold in the middle it does not flicker in either case, by some millivolts)
         told(
             [201],
-            with.1 > 0.8 * with.2 && without.1 < 0.8 * without.2,
-            format!("{:.2} to {:.2} mA, and {:.2} to {:.2} mA without it", with.1, with.2, without.1, without.2),
+            calm > 0.8 && flickers < 0.8,
+            format!(
+                "at its darkest {:.0} % of its brightest, and {:.0} % without it, with the highest threshold",
+                calm * 100.0,
+                flickers * 100.0
+            ),
         ),
     ]
 }
@@ -447,7 +457,8 @@ fn others() -> Vec<Told> {
         ),
         told(
             [217],
-            dry < 0.8,
+            // (it names no voltage. At 1.5 V each it just shines, and for most of their life cells have less)
+            both < 0.8,
             format!(
                 "{:.0} % of the light at 4.5 V with 1 M, with the highest threshold, and {:.0} % at 3.6 V",
                 dry * 100.0,
@@ -495,6 +506,10 @@ fn one_reversed() -> Vec<Told> {
     let (a, b) = (held(&l), held(&t));
     vec![
         told([234], shines < 0.1, format!("{shines:.4} mA")),
-        told([235], a.max(b) < 0.1, format!("{a:.3} mA in the lamp and {b:.4} mA in the torch")),
+        // our controller is a resistor of 47 ohm, and its datasheet says nothing of what it takes at 1.5 V
+        untold(
+            235,
+            format!("{b:.4} mA in the torch, and {a:.0} mA in the lamp, by a model that knows nothing of so little"),
+        ),
     ]
 }

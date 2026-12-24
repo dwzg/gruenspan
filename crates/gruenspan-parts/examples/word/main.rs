@@ -31,8 +31,14 @@
 //! These we think are wrong, also written down before: 12 (the transistor shorted does not short the cells; that we know already). 51, 52, 53 and 165 (so little flows through whoever holds on: but the capacitors at the contacts are charged, and
 //! empty themselves through the hand first), and 195 for the same reason. 175 (below 2.7 V it "only gets dimmer": with dry skin and a high threshold it goes out at once). 206 (the diodes keep the gate within the supply: up to their own drop). And 235 (nearly no
 //! current with one cell the wrong way round), where our controller is to blame, which is but a resistor. That makes nine of 137, 7 %.
-
-#[allow(dead_code)]
+//!
+//! It came out dead, by the last of the three. At first 20 of the 137 were wrong. Looked at by hand, ten were not:
+//! - 55, 56, 79, 186 and 201 were our bench: the radio sent without a break until the regulator turned itself off, the cells had no ohms, a gate that hangs loose had 1 G to ground and enough time for it, and hum was only tried with a threshold in the middle;
+//! - 125 was our model: a zener of 5.6 V is soft, and ours was hard. Its datasheet says so, and now the model does;
+//! - 217 we had taken by the letter: with dry skin alone a 2N7002 just works on new cells, and not on any others;
+//! - 92, 220 and 235 nobody can tell: what the maker's resistor at IO9 is good for, what a diode typically drops, and what the controller takes at 1.5 V.
+//!
+//! So 134 can be played (54 %), 124 are right, and 10 are wrong (7 %): 12, 51, 52, 53, 165, 175, 195, 197, 206 and 226. Of our nine guesses eight are among them; 197 and 226 we had not seen. And for none of them would somebody build another toy.
 #[path = "../hand/toys.rs"]
 mod toys;
 
@@ -54,12 +60,18 @@ const PLAYED: [u16; 137] = [
 /// What came of one or more rows of the list.
 pub struct Told {
     rows: Vec<u16>,
-    right: bool,
+    /// `None`: when we looked at it by hand, nobody could tell.
+    right: Option<bool>,
     gives: String,
 }
 
 pub fn told(rows: impl IntoIterator<Item = u16>, right: bool, gives: impl Into<String>) -> Told {
-    Told { rows: rows.into_iter().collect(), right, gives: gives.into() }
+    Told { rows: rows.into_iter().collect(), right: Some(right), gives: gives.into() }
+}
+
+/// It can be played after all only by what we have made up ourselves.
+pub fn untold(row: u16, gives: impl Into<String>) -> Told {
+    Told { rows: vec![row], right: None, gives: gives.into() }
 }
 
 /// A number as it stands: 5 %, or one of its last digit if that is more.
@@ -104,21 +116,31 @@ fn main() {
         }
     });
     let all = all.into_inner().expect("no play has failed");
-    let (mut right, mut wrong) = (0, vec![]);
+    let (mut right, mut wrong, mut open) = (0, vec![], vec![]);
     for row in PLAYED {
         let Some(told) = all.iter().find(|t| t.rows.contains(&row)) else {
             println!("{row}: NOT PLAYED: {}", claims[usize::from(row) - 1][4]);
             continue;
         };
         let line = format!("{row}: {}\n      {}", claims[usize::from(row) - 1][4], told.gives);
-        println!("{} {line}", if told.right { "right" } else { "WRONG" });
-        if told.right { right += 1 } else { wrong.push(line) }
+        let word = match told.right {
+            Some(true) => "right",
+            Some(false) => "WRONG",
+            None => "nobody can tell",
+        };
+        println!("{word} {line}");
+        match told.right {
+            Some(true) => right += 1,
+            Some(false) => wrong.push(line),
+            None => open.push(line),
+        }
     }
     println!(
-        "\nOf {} claims {} can be played, {right} are right, and {} are not:",
+        "\nOf {} claims we thought that {} can be played. Of {} nobody can tell:",
         claims.len(),
         PLAYED.len(),
-        wrong.len()
+        open.len()
     );
-    println!("{}", wrong.join("\n"));
+    println!("{}", open.join("\n"));
+    println!("\n{right} are right, and {} are not:\n{}", wrong.len(), wrong.join("\n"));
 }

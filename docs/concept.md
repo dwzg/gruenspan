@@ -47,7 +47,7 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Sixteen ideas, tried
+## Seventeen ideas, tried
 
 What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
@@ -457,6 +457,26 @@ That a current flows through the hand we wanted to ask as well, but below some 4
 
 **What went wrong on the way was in idea 15.** Our regulator gave 1.2 A into a short for ever, and we had written that a coin makes 4.3 W in it. Its datasheet says 0.6 A, and that it turns itself off at 150 degrees. Now the model does so too, and it is 0.55 W.
 
+### 17. The designer at their word
+
+Whoever draws a circuit writes a page about it: what range it is for, what comes out, what each part is there for, what each fault does. [The toys' page](../crates/gruenspan-parts/examples/hand/page.md) has all of that. So read it as claims, and [play each](../crates/gruenspan-parts/examples/word/main.rs): the toy as it is drawn, or without the part, or with the other one that the designer had thought about and left out.
+*Dead if* less than half can be played, if none of those is wrong, or if nobody would build anything differently for those that are.
+
+Somebody who did not know what for has numbered [all that could be true or false](../crates/gruenspan-parts/examples/hand/claims.tsv): 248 sentences. 134 of them can be played (54 %). The others are of datasheets, programs, mechanics and law.
+
+| 134 claims | |
+|---|---|
+| right | 124 |
+| right for good, and not in the first moment: "at most 2.3 uA flows through the child". The capacitor at the contact empties itself first, with 0.33 mA for half a millisecond | 5 |
+| wrong about a part: the transistor that shorts no cells, and a resistor that is a "second barrier" and holds nothing back that another one does not hold back already | 2 |
+| wrong at the edge: "it just gets dimmer" below 2.7 V, where one torch with dry skin goes out; the diodes that let the gate go half a volt over the supply | 2 |
+| wrong about time: the cells last some 26 days with the contacts bridged, and not two weeks, as the light gets dimmer with them | 1 |
+
+**The idea is dead, by the last rule.** Ten sentences are wrong, and none of them makes another board. The nearest is the barrier that is none: whoever needs one would put a second resistor next to the first. The toy does not need it, as nobody can reach its ground.
+
+**The page has tested us.** At first 20 were wrong, and we looked at each with the datasheet. Of the ten that were not, six were mistakes of ours: five of the bench, and a zener of 5.6 V that was too hard in our model. Three nobody can tell, and one we had taken by the letter.
+So 124 sentences that somebody else has worked out by hand agree with our models. Where both have the same number from the same datasheet that proves little, but the bench, the times and the limits are ours alone, and nobody had checked those. For that a page is worth playing.
+
 ### By-products
 
 - **A repair guide.** The same table read backwards leads from "it says nothing on the bus" with a voltmeter to 8 suspects on average, and says where one more test pad would help the most.
@@ -476,6 +496,8 @@ proves nothing.
 What can-node knows of itself comes from the same models that judge it: other tolerances, but no other mistakes. That its internal resistors keep within 30 % is a guess, as the datasheet gives only a typical value, and the ADC is taken to need no time.
 No false alarm with 300 boards still allows for one in a hundred. What it makes of two faults at once was looked at only in the middle of all tolerances. A loose contact, and a value that is off, are not tried. The code for the chip's pins is compiled, and no chip has run it.
 
+The page of the toys was written by one designer and played by us, and what counts as right we had written down before; which way a sentence is meant is still ours to say, and of two it was hard to tell. How strong the hum is that a finger brings (1 uA) is a guess.
+
 Nothing of this has been held against a real board. And the methods are not new:
 [for chips](https://iris.univr.it/bitstream/11562/1100426/1/Analog_Defect_Injection_and_Fault_Simulation_Techniques_A_Systematic_Literature_Review.pdf),
 [for tests of analogue models](https://ics.jku.at/files/2018DATE_TestbenchQualificationForSystemCAMSTDF.pdf) and
@@ -485,8 +507,8 @@ Nothing of this has been held against a real board. And the methods are not new:
 
 Each with the experiment that could kill it.
 
-- **Take the designer at their word.** Of five things that the toys' designer said of shorts one was wrong. Whoever draws a circuit writes a page about it: what range it is for, how fast it is, what each part is there for, what each fault does. Read that page as claims, and play each. *Dead if* less than half of the claims can be played, or if all that can be are right.
 - **An order is as clear as its answers are alike.** Give the same order to several designers who know nothing of each other, and let the worlds say where the boards that they draw behave differently. Each such place is a sentence missing in the order. *Dead if* the differences are taste only, or if reading the order finds the same.
+- **What the page does not say.** Of what the toys' designer wrote 93 % is right, and that the torch goes on shining with empty cells they did not write. Let the circuit write its own page, a sentence for each part, fault and end of a range, and strike out what the designer's page says as well. *Dead if* nothing is left that somebody who builds it or buys it would want to know.
 
 ## What is taken over from Leiterbahn
 
@@ -581,6 +603,8 @@ Each with the experiment that could kill it.
     *Done (2026-12-24):* it does not, see above. What is left of it is a world that says how little of the place it is, and a coin that finds missing resistors.
 18. **The device happens to the place**: what does a broken toy do to the hand? *Go on if* it names a fault that its designer had not.
     *Done (2026-12-24):* it does not, see above. A place may ask something for itself now, and a regulator looks after itself.
+19. **The designer at their word**: is what they write about it true? *Go on if* one wrong sentence changes the board.
+    *Done (2026-12-24):* none does, see above. But a page is a good test for our models.
 
 ## Risks
 

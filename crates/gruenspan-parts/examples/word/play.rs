@@ -205,7 +205,9 @@ pub struct Seen<'a> {
 
 impl Seen<'_> {
     fn last(&self, trace: Trace) -> f64 {
-        trace.between(self.long * 0.95, self.long).mean()
+        // (the radio sends for 5 ms at the end of a short run)
+        let tail = if self.long < 0.3 { 1e-3 } else { self.long * 0.05 };
+        trace.between(self.long - tail, self.long).mean()
     }
     /// At rest, at the end: a net's voltage, by one of its pins.
     pub fn volts(&self, pin: &str) -> f64 {
@@ -219,7 +221,7 @@ impl Seen<'_> {
         self.last(self.t.current(self.toy.pin(pin)))
     }
     /// Out of the cells at the end, for what is large.
-    pub fn from_cells(&self) -> f64 {
+    pub fn drained(&self) -> f64 {
         (self.cells - self.node(self.toy.plus)) / self.behind
     }
     /// Through whoever holds on: from a moment on the most, and at the end.

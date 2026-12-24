@@ -266,3 +266,14 @@ fn no_edge_is_seen_late() {
     let late = edges.iter().enumerate().filter(|(i, at)| (volts.at(*at + 1.1e-8) - f64::from(i % 2 == 0)).abs() > 0.01);
     assert_eq!(late.count(), 0);
 }
+
+#[test]
+fn a_pin_is_found_by_its_name_in_the_program() {
+    let mut c = Circuit::new();
+    let (outside, r) = (c.block("input", &Guarded), c.part("r", R));
+    assert_eq!(c.pin("input.guard.a").map(Node::from), Some(outside));
+    assert_eq!(c.pin("r.b"), Some(r.b));
+    for wrong in ["input.guard.c", "input.gone.b", "input", ""] {
+        assert_eq!(c.pin(wrong), None, "{wrong}");
+    }
+}

@@ -71,6 +71,8 @@ most: there the coil may be past its limit for a moment. TI itself recommends a 
 - **What the relay stands** in currents and heat nobody has entered yet; the simulation says so.
 - **How a linear regulator limits its current**, and how fast it follows a load: the model gives up to twice what it carries for good, at once, and less into a short (typical values only). It turns itself off a tenth of a second after it got too hot; a real one takes longer.
 - **How much heat a cell bears**: 1.7 W for 45 K is worked out from one figure for a lithium cell alone in the air. For alkaline cells, and for three side by side in a box, nobody says it.
+- **How much an AA cell holds**: 3 Ah at 25 mA, by eye from figure 6 of Energizer's Alkaline Handbook. Only the example `word` uses it.
+- **The hum that a finger brings**: 1 uA, for 230 V through some 10 pF. Our estimate, and only for the example `word`.
 - **How much an empty cell may still give**: its maker names 0.8 V, and no current. The 0.1 mA are ours.
 - **The gate threshold of the 2N7002** is given at 25 degrees only.
 - **The inductance of the relay's coil** (0.5 H) is a guess: the datasheet has none. The simulation uses it, the numbers do not.

@@ -95,6 +95,10 @@ fn a_zener_is_right_at_5_ma() {
     let pins: fn(&DiodePins) -> [Pin; 2] = |p| [p.cathode, p.anode];
     all_within(&stopped(Zener12, pins, 22.0, 2e3), 11.4, 12.9, "12 V");
     all_within(&stopped(Zener5v6, pins, 15.6, 2e3), 5.2, 6.3, "5.6 V");
+    // one of 5.6 V is soft: with a fifth of the current it leaves less, up to 400 ohm for what is missing
+    let (full, fifth) = (stopped(Zener5v6, pins, 15.6, 2e3), stopped(Zener5v6, pins, 7.6, 2e3));
+    let gives: Vec<f64> = full.iter().zip(&fifth).map(|(a, b)| a - b).collect();
+    all_within(&gives, 0.05, 1.6, "5.6 V, from 5 mA to about 1");
 }
 
 fn regulated(ic: Ldo, input: f64, load: f64) -> Vec<f64> {
