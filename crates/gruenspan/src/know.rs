@@ -421,7 +421,7 @@ impl<'a> Insider<'a> {
     }
 
     /// The circuit made easier to know: at which nets the chip's spare pins would show the most, if `spare` of them could listen there. Each of them measures
-    /// `range`, and may be off by `error`. For each number of ears the best places, and the best of those that need no part. It is reckoned from one round of learning, as if
+    /// `range`, and may be off by `error`. Only nets count of which somebody has said what voltage they may have, or that are at one of its pins already. For each number of ears the best places, and the best of those that need no part. It is reckoned from one round of learning, as if
     /// an ear changed nothing where it listens: build it, and learn again.
     pub fn ears(
         &self,
@@ -462,7 +462,10 @@ impl<'a> Insider<'a> {
         let apart = |a: Range, b: Range| a.1 < b.0 || b.1 < a.0;
         let taken: BTreeSet<Node> =
             self.hands.iter().filter(|h| h.measures.is_some()).map(|h| self.circuit.root(h.pin)).collect();
-        let free = |n: usize| !taken.contains(&nets[n]) && self.circuit.ground_net() != Some(nets[n]);
+        // where nobody has said what voltage there may be, an ear may be the end of the chip. At its own pins it has always lived
+        let at_home: BTreeSet<Node> = self.hands.iter().map(|h| self.circuit.root(h.pin)).collect();
+        let said = |n: usize| self.circuit.voltage(nets[n]).is_some() || at_home.contains(&nets[n]);
+        let free = |n: usize| !taken.contains(&nets[n]) && self.circuit.ground_net() != Some(nets[n]) && said(n);
         let free: Vec<usize> = (0..nets.len()).filter(|n| free(*n)).collect();
         // for each look with something broken and each whole one: whether its own pins tell them apart, and which nets would
         let tells = |l: &Look, w: &Look| {

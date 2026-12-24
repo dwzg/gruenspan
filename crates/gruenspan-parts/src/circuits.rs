@@ -233,6 +233,7 @@ impl Block for LineSense {
         c.join((out, switch.drain, pull_up.b));
         c.join((logic, pull_up.a));
         c.join((gnd, d.gnd, filter.b, clamp.anode, switch.source));
+        c.volts(line, volts(0.0).with(self.dead).with(self.live));
         c.volts(gate, volts(0.0).with(Zener12::CLAMPS));
         c.volts(out, volts(0.0).with(self.logic));
         let between = volts(self.dead.hi).to(self.live.lo);
