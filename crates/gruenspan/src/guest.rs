@@ -6,6 +6,7 @@
 use crate::circuit::{Circuit, Node};
 use crate::edge::{Reach, World};
 use crate::fault::Fault;
+use crate::harm::Demand;
 use crate::quantity::{Age, Ohms, Quantity, Seconds, Unit, Volts, seconds};
 use crate::scene::{PATIENCE, Scene};
 use crate::sim::{Corner, Sim, Traces, Wave, each};
@@ -158,6 +159,10 @@ impl<'a> Guest<'a> {
         self.circuit
     }
 
+    pub(crate) fn supply(&self) -> Node {
+        self.supply
+    }
+
     pub(crate) fn has_signals(&self) -> bool {
         !self.signals.is_empty()
     }
@@ -173,7 +178,7 @@ impl<'a> Guest<'a> {
     }
 
     /// The scene in which something happens to it, as bad as `level`.
-    fn meets<'b>(&'b self, rest: Rest, what: &Happens, level: f64, corner: Corner) -> Scene<'b>
+    pub(crate) fn meets<'b>(&'b self, rest: Rest, what: &Happens, level: f64, corner: Corner) -> Scene<'b>
     where
         'a: 'b,
     {
@@ -423,6 +428,8 @@ pub struct Surroundings {
     /// What the supply has in series: a car's battery and its lead next to nothing, three small cells more.
     pub behind: Ohms,
     pub events: Vec<Event>,
+    /// What it asks for itself: see [`suffers`](Self::suffers).
+    pub demands: Vec<Demand>,
     /// What happens there as well, and is not in here.
     pub left_out: Vec<&'static str>,
 }

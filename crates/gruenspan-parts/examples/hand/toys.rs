@@ -82,8 +82,7 @@ impl Block for Lamp {
         c.volts(logic, logic_volts);
         c.join((rail, bulk.a, cin.a, ldo.input, ldo.enable));
         c.join((logic, ldo.out));
-        c.join((gnd, bulk.b, cin.b, ldo.gnd));
-        c.open([ldo.nc]);
+        c.join((gnd, bulk.b, cin.b, ldo.gnd, ldo.nc));
         for (name, farads, volts) in [("cout", 22e-6, 10.0), ("ten", 10e-6, 10.0), ("small", 100e-9, 50.0)] {
             let part = c.part(name, Capacitor::ceramic(farads, volts));
             c.join((logic, part.a));

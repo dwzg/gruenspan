@@ -66,6 +66,7 @@ pub mod edge;
 pub mod fault;
 pub mod grow;
 pub mod guest;
+pub mod harm;
 pub mod know;
 pub mod lesson;
 mod names;

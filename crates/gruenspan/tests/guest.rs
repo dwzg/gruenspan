@@ -1,5 +1,6 @@
 //! Guests, surroundings and versions, on a circuit small enough to know the answers.
 use gruenspan::guest::{Asks, Event, Guest, Surroundings};
+use gruenspan::harm::{Demand, Spares, Suffers};
 use gruenspan::prelude::*;
 use gruenspan::sim::{Sim, Traces, Wave, stands};
 use gruenspan::version::{Record, Weight};
@@ -66,7 +67,14 @@ fn place() -> Surroundings {
         Event::for_good("rises to", volts(15.0)).asks(Asks::ToRecover).from(volts(10.0), volts(30.0)),
         sinks.asks(Asks::ToRecover).from(volts(10.0), volts(0.0)),
     ];
-    Surroundings { name: "here".into(), rest: volts(10.0), behind: ohms(0.1), events, left_out: vec![] }
+    Surroundings {
+        name: "here".into(),
+        rest: volts(10.0),
+        behind: ohms(0.1),
+        events,
+        demands: vec![],
+        left_out: vec![],
+    }
 }
 
 #[test]
@@ -138,6 +146,31 @@ fn a_hand_joins_each_two_things_that_it_can_reach() {
     let coin = holds(0.01, Asks::ToRecover, true);
     assert!(coin.iter().all(|m| m.1.is_none()), "{coin:?}");
     assert!(holds(0.01, Asks::ToWork, false).is_empty(), "nothing can be reached");
+}
+
+/// 200 ohm at 10 V behind 1 ohm: 50 mA. Shorted at the top it is 99 mA, which is 9.8 mW in that ohm, and at both 10 A and 100 W. A coin over plus and minus does the same as both.
+#[test]
+fn a_place_says_what_it_bears() {
+    let mut c = Circuit::new();
+    let p = c.block("it", &Half { top: 100.0 });
+    let guest = guest(&c, &p, 6.0).reached("the plus", p.input).reached("the minus", p.gnd);
+    let suffers = |spares| {
+        let demand =
+            Demand { name: "the battery".into(), volts: volts(10.0), behind: ohms(1.0), spares, source: "".into() };
+        let coin = Event::joins("a coin", ohms(1e-3)).from(ohms(1e6), ohms(1e-3)).asks(Asks::ToRecover);
+        let place = Surroundings { events: vec![coin], demands: vec![demand], ..place() };
+        place.suffers(&guest, &c.faults("")).unwrap()
+    };
+    let by = |s: &Suffers| s.by.iter().map(|b| b.1.join(", ")).collect::<Vec<_>>();
+    assert_eq!(
+        by(&suffers(Spares::Heat(watts(5e-3)))),
+        ["it.top shorted", "it.bottom shorted", "a coin, the plus and the minus"]
+    );
+    let coin = suffers(Spares::Heat(watts(5.0)));
+    assert_eq!(by(&coin), ["a coin, the plus and the minus"]);
+    assert!((coin.whole[0].1.mid() - 10.0 / 201.0).abs() < 1e-4 && (coin.whole[0].2.mid() - 5f64.sqrt()).abs() < 1e-9);
+    assert_eq!(by(&suffers(Spares::Drain(amps(0.04)))), ["nothing broken"]);
+    assert_eq!(suffers(Spares::Drain(amps(0.06))).by.len(), 0);
 }
 
 /// A half sine of 5 A for 8 ms has 0.1 A2s. In 0.5 ms there may be a quarter of that, the root of a sixteenth: 10 A as a square have twice as

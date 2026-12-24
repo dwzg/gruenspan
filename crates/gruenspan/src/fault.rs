@@ -14,7 +14,7 @@
 use crate::circuit::{Circuit, Node};
 use crate::part::Pin;
 use crate::scene::{PATIENCE, Scene, Verdict};
-use crate::sim::each;
+use crate::sim::{Sim, each};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{self, Write};
 
@@ -122,6 +122,40 @@ pub struct Sabotage {
     reasons: Vec<(String, String)>,
 }
 
+/// What is the same to the circuit is one: each with all of its names, and the parts that have it.
+pub(crate) fn distinct(c: &Circuit, faults: &[Fault]) -> Vec<(Fault, Vec<String>, BTreeSet<String>)> {
+    let mut out: Vec<(Fault, Vec<String>, BTreeSet<String>)> = vec![];
+    let mut bridges: BTreeMap<(Node, Node), usize> = BTreeMap::new();
+    for fault in faults {
+        let part = c.parts().find(|p| p.pins.contains(&fault.pin())).expect("a pin is a part's").path.clone();
+        if let Fault::Bridge(a, b) = fault {
+            let (a, b) = (c.root(*a), c.root(*b));
+            let at = *bridges.entry((a.min(b), a.max(b))).or_insert(out.len());
+            if let Some((_, names, parts)) = out.get_mut(at) {
+                names.push(fault.name(c));
+                parts.insert(part);
+                continue;
+            }
+        }
+        out.push((*fault, vec![fault.name(c)], [part].into()));
+    }
+    out
+}
+
+/// A fault shows only if something else on the net, or on both nets, has a model that takes notice.
+pub(crate) fn tells(c: &Circuit, sim: &Sim, fault: Fault) -> bool {
+    let felt = |pin: Pin| {
+        let part = c.parts().find(|p| p.pins.contains(&pin)).expect("a pin is a part's");
+        let others = c.parts().flat_map(|p| &p.pins).filter(|p| !part.pins.contains(p) && c.joined(**p, pin));
+        let ground = c.ground_net() == Some(c.root(pin));
+        ground || sim.holds(pin) || others.into_iter().any(|p| sim.uses(*p))
+    };
+    match fault {
+        Fault::Open(a) => (sim.uses(a) || sim.names(a)) && felt(a),
+        Fault::Bridge(a, b) => felt(a) && felt(b),
+    }
+}
+
 /// Play each scene with each fault. Without any, all have to go well: otherwise what goes wrong is the error.
 pub fn sabotage(c: &Circuit, scenes: &[Scene], faults: &[Fault]) -> Result<Sabotage, String> {
     let mut healthy = vec![];
@@ -133,40 +167,16 @@ pub fn sabotage(c: &Circuit, scenes: &[Scene], faults: &[Fault]) -> Result<Sabot
         healthy.push(v);
     }
 
-    // what is the same to the circuit is played once
-    let mut cases: Vec<(Fault, Case)> = vec![];
-    let mut bridges: BTreeMap<(Node, Node), usize> = BTreeMap::new();
-    for fault in faults {
-        let part = c.parts().find(|p| p.pins.contains(&fault.pin())).expect("a pin is a part's").path.clone();
-        if let Fault::Bridge(a, b) = fault {
-            let (a, b) = (c.root(*a), c.root(*b));
-            let at = *bridges.entry((a.min(b), a.max(b))).or_insert(cases.len());
-            if let Some((_, case)) = cases.get_mut(at) {
-                case.faults.push(fault.name(c));
-                case.parts.insert(part);
-                continue;
-            }
-        }
-        cases.push((*fault, Case { faults: vec![fault.name(c)], parts: [part].into(), scenes: vec![] }));
-    }
+    let same = distinct(c, faults).into_iter();
+    let case = |(fault, names, parts)| (fault, Case { faults: names, parts, scenes: vec![] });
+    let mut cases: Vec<(Fault, Case)> = same.map(case).collect();
 
     let mut plays = vec![];
     let mut decks = vec![];
     for (n, (fault, _)) in cases.iter().enumerate() {
         for scene in scenes {
             let fault = scene.sim.beyond_the_bench(*fault);
-            // a fault shows only if something else on the net, or on both nets, has a model that takes notice
-            let felt = |pin: Pin| {
-                let part = c.parts().find(|p| p.pins.contains(&pin)).expect("a pin is a part's");
-                let others = c.parts().flat_map(|p| &p.pins).filter(|p| !part.pins.contains(p) && c.joined(**p, pin));
-                let ground = c.ground_net() == Some(c.root(pin));
-                ground || scene.sim.holds(pin) || others.into_iter().any(|p| scene.sim.uses(*p))
-            };
-            let told = match fault {
-                Fault::Open(a) => (scene.sim.uses(a) || scene.sim.names(a)) && felt(a),
-                Fault::Bridge(a, b) => felt(a) && felt(b),
-            };
-            if !told {
+            if !tells(c, &scene.sim, fault) {
                 continue;
             }
             let sim = scene.sim.clone().broken(fault);

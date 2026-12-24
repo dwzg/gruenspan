@@ -675,7 +675,7 @@ pub struct Traces<'a> {
 }
 
 impl Traces<'_> {
-    fn trace<'t>(&'t self, values: impl Into<Cow<'t, [f64]>>) -> Trace<'t> {
+    pub(crate) fn trace<'t>(&'t self, values: impl Into<Cow<'t, [f64]>>) -> Trace<'t> {
         Trace { times: &self.times, values: values.into(), from: 0.0, till: f64::INFINITY }
     }
 
@@ -926,7 +926,7 @@ impl<'a> Trace<'a> {
     }
 
     /// The highest mean over any stretch so long.
-    fn densest(&self, long: f64) -> f64 {
+    pub(crate) fn densest(&self, long: f64) -> f64 {
         let all: Vec<_> = self.points().collect();
         let mut area = vec![0.0];
         for w in all.windows(2) {

@@ -57,6 +57,7 @@ fn heard(event: Event, takes: Volts, both: bool) -> Vec<Lesson> {
         rest: volts(10.0),
         behind: ohms(0.1),
         events: vec![event],
+        demands: vec![],
         left_out: vec!["all"],
     };
     let of = |name: &str| c.faults("").into_iter().find(|f| f.name(&c) == name).expect("a fault");

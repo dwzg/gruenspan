@@ -7,7 +7,8 @@
 //! What goes on for a minute or an hour is played until nothing moves any more, and counts as going on for good.
 use gruenspan::guest::Asks::ToRecover;
 use gruenspan::guest::{Event, Surroundings};
-use gruenspan::{Volts, ohms, seconds, volts};
+use gruenspan::harm::{Demand, Spares};
+use gruenspan::{Volts, amps, ohms, seconds, volts, watts};
 
 /// T. Hegarty (Texas Instruments), "The Engineer's Guide To EMI In DC-DC Converters (Part 19)", How2Power Today, May 2022.
 macro_rules! h2p {
@@ -139,8 +140,27 @@ pub fn childs_hand(cells: u32) -> Surroundings {
             .source(toys!("11.1: 15 minutes in water with 1 % salt, about 17 mS/cm. Our estimate for 1 cm2 at 1 cm")),
         touches("a pin or a coin", 0.01).source(toys!("9.4: a steel pin of 0.5 mm, a rod of 1 mm")),
     ];
+    // A cell may get 45 K warmer. In Energizer's figure of a lithium cell that is shorted it comes to rest at 1.1 A and 53 K, so at some 27 K for each watt. In a box with two others it will be more
+    let demands = vec![
+        Demand {
+            name: "the cells get hot".into(),
+            volts: all(1.6),
+            behind: ohms(0.15 * n),
+            spares: Spares::Heat(watts(1.7 * n)),
+            source: toys!("9.8 and 9.9; L91 and L92 handbook, figure 16").into(),
+        },
+        // (how much is too much is our choice: a tenth of a milliampere takes two months to empty what is left)
+        Demand {
+            name: "the cells are empty, and it goes on".into(),
+            volts: all(0.8),
+            behind: ohms(0.63 * n),
+            spares: Spares::Drain(amps(1e-4)),
+            source: cells!("Alkaline Handbook: 0.8 V for each cell at least, or it gasses").into(),
+        },
+    ];
     let left_out = vec![
-        "how hot the toy and its cells get, and that they leak or burst: that is what others name most often",
+        "how hot the toy itself gets: that lies with its case. Of its cells it is in the demands",
+        "that a cell leaks or bursts as it is mixed with others, or charged",
         "electrostatic discharge: tracks have neither inductance nor length here",
         "falls, pulling, twisting, biting, small parts that come off, sharp wires, noise",
         "water inside, where nobody knows what it joins",
@@ -152,6 +172,7 @@ pub fn childs_hand(cells: u32) -> Surroundings {
         rest,
         behind: ohms(0.225 * n),
         events,
+        demands,
         left_out,
     }
 }
@@ -231,7 +252,7 @@ fn on_wheels(l: Levels) -> Surroundings {
         "ripple on the supply, and a supply that sinks over minutes (ISO 16750-2, 4.4 and 4.5)",
         "heat, cold, water and shaking",
     ];
-    Surroundings { name: l.name.into(), rest, behind: ohms(0.1), events, left_out }
+    Surroundings { name: l.name.into(), rest, behind: ohms(0.1), events, demands: vec![], left_out }
 }
 
 /// Up within a microsecond, and down again: after `long` a tenth is left.
@@ -247,6 +268,11 @@ fn pulse(from: f64, by: f64, long: f64) -> Vec<(f64, f64)> {
 fn every_event_says_where_it_is_from_and_lies_on_its_own_scale() {
     for place in [car_12v(), truck_24v(), childs_hand(3)] {
         assert!(!place.left_out.is_empty(), "{} claims to be complete", place.name);
+        assert!(
+            place.demands.iter().all(|d| !d.source.is_empty()),
+            "{} asks for something, and nobody said so",
+            place.name
+        );
         for e in place.events.iter().filter(|e| e.name != "an ordinary day") {
             assert!(!e.source.is_empty(), "{}: {} has no source", place.name, e.name);
             let (least, most) = (e.calm.min(e.wild), e.calm.max(e.wild));

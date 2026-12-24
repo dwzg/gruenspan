@@ -1007,6 +1007,10 @@ pub struct Ldo {
     pub on: Volts,
     pub off: Volts,
     pub heat: Watts,
+    /// What it still gives into a short.
+    pub folds: Amps,
+    /// It turns itself off when its chip has so many degrees.
+    pub trips: f64,
     /// At its input and at its output.
     pub wants: Farads,
 }
@@ -1025,6 +1029,8 @@ impl Ldo {
         on: volts(1.5).source(sheet!(AP2112, "page 8")),
         off: volts(0.4).source(sheet!(AP2112, "page 8")),
         heat: watts(0.43).source(sheet!(AP2112, "page 3: 184 C/W, 80 K hotter than what is around it")),
+        folds: amps(0.05).source(sheet!(AP2112, "page 8, typical")),
+        trips: 160.0, // page 8, typical
         wants: farads(1e-6).source(sheet!(AP2112, "page 8")),
     };
     /// 3.3 V, 2 uA for itself.
@@ -1040,6 +1046,8 @@ impl Ldo {
         on: volts(0.9).source(sheet!(RT9080, "page 5")),
         off: volts(0.4).source(sheet!(RT9080, "page 5")),
         heat: watts(0.35).source(sheet!(RT9080, "page 4: 231 C/W, 80 K hotter than what is around it")),
+        folds: amps(0.6).unchecked("Richtek RT9080, DS9080-09, page 14: \"around 0.6 A\""),
+        trips: 150.0, // DS9080-09, page 7, typical
         wants: farads(1e-6).source(sheet!(RT9080, "page 5")),
     };
 }
@@ -1069,7 +1077,9 @@ impl Part for Ldo {
 }
 
 /// A current from input to output that keeps the voltage where it belongs: not more than the input leaves room for, and up to
-/// twice what it carries for good. Datasheets say little of how it limits. Nothing flows backwards.
+/// twice what it carries for good, less the lower its output is pulled. Datasheets say little of how it limits. Nothing flows backwards.
+///
+/// When its chip gets too hot it gives less, as much as it does in its mean when it turns itself off and on. A real one takes seconds to get there, and here it is a tenth of one.
 impl Spice<LdoPins> for Ldo {
     fn spice(&self, pins: &LdoPins, deck: &mut Deck) {
         let [vin, en, out, gnd] = [pins.input, pins.enable, pins.out, pins.gnd].map(|p| deck.net(p));
@@ -1077,7 +1087,16 @@ impl Spice<LdoPins> for Ldo {
         let middle = (self.on.mid() + self.off.mid()) / 2.0;
         let on = format!("max(0, min(1, (v({en})-v({gnd})-{middle})/0.1+0.5))");
         let wanted = format!("min(({gives}-v({out})+v({gnd}))/0.02, (v({vin})-v({out}))/{least})");
-        deck.element('B', format!("{vin} {out} I = {on}*max(0, min({}, {wanted}))", 2.0 * self.carries.hi));
+        let folds = deck.pick(self.folds);
+        let most = format!("({folds}+{}*max(0, min(1, (v({out})-v({gnd}))/{gives})))", 2.0 * self.carries.hi - folds);
+        // its warmth over what is around it, in kelvin: 80 are what `heat` makes of it
+        let (warm, per_watt) = (deck.inner("warm"), 80.0 / self.heat.hi);
+        let gives_way = format!("max(0, min(1, ({}-v({warm}))/5+0.5))", self.trips - 25.0);
+        let flows = format!("{on}*{gives_way}*max(0, min({most}, {wanted}))");
+        deck.element('B', format!("{vin} {out} I = {flows}"));
+        deck.element('B', format!("0 {warm} I = {per_watt}*({flows})*max(0, v({vin})-v({out}))"));
+        deck.element('R', format!("{warm} 0 1"));
+        deck.element('C', format!("{warm} 0 0.1"));
         deck.element('B', format!("{vin} {gnd} I = {on}*{draws}*max(0, min(1, v({vin})-v({gnd})))"));
     }
 }

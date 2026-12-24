@@ -118,6 +118,24 @@ fn a_regulator_gives_its_voltage_and_loses_its_dropout() {
     }
 }
 
+/// Into a short it gives what its datasheet says, or less where it would get too hot: 5 V times that, and it may be so many degrees over 25.
+#[test]
+fn a_regulator_looks_after_itself() {
+    for (ic, short) in [(Ldo::AP2112K_33, 0.05), (Ldo::RT9080_33, 125.0 * 0.35 / 80.0 / 5.0)] {
+        let mut c = Circuit::new();
+        let (ldo, r) = (c.part("ldo", ic), c.part("r", Resistor::new(0.1)));
+        let input = c.node("input");
+        c.join((input, ldo.input, ldo.enable));
+        c.join((ldo.out, r.a));
+        c.ground(ldo.gnd);
+        c.join((ldo.gnd, r.b));
+        let sim = Sim::new(&c).metered().drive(input, Wave::step(0.0, 5.0, 0.0, 1e-4));
+        let runs = sim.corners(6, seconds(0.8), seconds(2e-4)).unwrap();
+        let given: Vec<_> = runs.iter().map(|t| t.current(r.a).between(0.7, 0.8).mean()).collect();
+        all_within(&given, 0.9 * short, 1.1 * short, "into a short");
+    }
+}
+
 #[test]
 fn the_numbers_find_a_regulator_that_gets_too_little_or_too_hot() {
     let failed = |from: Volts, drawn: f64| {
