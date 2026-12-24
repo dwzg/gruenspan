@@ -32,6 +32,14 @@
 //! empty themselves through the hand first), and 195 for the same reason. 175 (below 2.7 V it "only gets dimmer": with dry skin and a high threshold it goes out at once). 206 (the diodes keep the gate within the supply: up to their own drop). And 235 (nearly no
 //! current with one cell the wrong way round), where our controller is to blame, which is but a resistor. That makes nine of 137, 7 %.
 
+#[allow(dead_code)]
+#[path = "../hand/toys.rs"]
+mod toys;
+
+mod lamp;
+mod play;
+mod torch;
+
 /// What of the list can be played.
 #[rustfmt::skip]
 const PLAYED: [u16; 137] = [
@@ -43,6 +51,74 @@ const PLAYED: [u16; 137] = [
     210, 211, 212, 213, 216, 217, 220, 221, 222, 224, 225, 226, 229, 230, 233, 234, 235,
 ];
 
+/// What came of one or more rows of the list.
+pub struct Told {
+    rows: Vec<u16>,
+    right: bool,
+    gives: String,
+}
+
+pub fn told(rows: impl IntoIterator<Item = u16>, right: bool, gives: impl Into<String>) -> Told {
+    Told { rows: rows.into_iter().collect(), right, gives: gives.into() }
+}
+
+/// A number as it stands: 5 %, or one of its last digit if that is more.
+pub fn number(value: f64, said: f64, digit: f64) -> bool {
+    (value - said).abs() <= (0.05 * said.abs()).max(digit)
+}
+
+pub fn about(value: f64, said: f64) -> bool {
+    (value - said).abs() <= 0.25 * said.abs()
+}
+
+/// Nothing goes beyond it.
+pub fn most(values: &[f64], said: f64) -> bool {
+    values.iter().all(|v| *v <= 1.02 * said)
+}
+
+/// One gets worse by a fifth at least.
+pub fn worse(with: f64, without: f64) -> bool {
+    without >= 1.2 * with
+}
+
+/// The middle, and all at their lowest and at their highest.
+pub const ENDS: [gruenspan::sim::Corner; 3] =
+    [gruenspan::sim::Corner::Middle, gruenspan::sim::Corner::Lows, gruenspan::sim::Corner::Highs];
+
+type Plays = fn() -> Vec<Told>;
+
 fn main() {
-    println!("{} of 248", PLAYED.len());
+    let list = include_str!("../hand/claims.tsv");
+    let claims: Vec<Vec<&str>> = list.lines().skip(1).map(|l| l.split('\t').collect()).collect();
+    let plays: Vec<Plays> = lamp::PLAYS.iter().chain(torch::PLAYS).copied().collect();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let all = std::sync::Mutex::new(vec![]);
+    std::thread::scope(|s| {
+        for _ in 0..std::thread::available_parallelism().map_or(2, |n| n.get()) {
+            s.spawn(|| {
+                while let Some(play) = plays.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                    let told = play();
+                    all.lock().expect("no play has failed").extend(told);
+                }
+            });
+        }
+    });
+    let all = all.into_inner().expect("no play has failed");
+    let (mut right, mut wrong) = (0, vec![]);
+    for row in PLAYED {
+        let Some(told) = all.iter().find(|t| t.rows.contains(&row)) else {
+            println!("{row}: NOT PLAYED: {}", claims[usize::from(row) - 1][4]);
+            continue;
+        };
+        let line = format!("{row}: {}\n      {}", claims[usize::from(row) - 1][4], told.gives);
+        println!("{} {line}", if told.right { "right" } else { "WRONG" });
+        if told.right { right += 1 } else { wrong.push(line) }
+    }
+    println!(
+        "\nOf {} claims {} can be played, {right} are right, and {} are not:",
+        claims.len(),
+        PLAYED.len(),
+        wrong.len()
+    );
+    println!("{}", wrong.join("\n"));
 }

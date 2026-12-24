@@ -485,6 +485,13 @@ impl Circuit {
         self.parts.iter()
     }
 
+    /// A pin by its name in the program: `converter.ic.enable`.
+    pub fn pin(&self, name: &str) -> Option<Pin> {
+        let (path, field) = name.rsplit_once('.')?;
+        let part = self.parts().find(|p| p.path == path)?;
+        part.table.iter().zip(&part.pins).find(|(info, _)| info.field == field).map(|(_, pin)| *pin)
+    }
+
     /// Are these on one net?
     pub fn joined(&self, a: impl Into<Node>, b: impl Into<Node>) -> bool {
         self.root(a) == self.root(b)

@@ -66,8 +66,12 @@ pub struct Lamp {
 pub struct LampPorts {
     pub plus: Node,
     pub minus: Node,
+    /// Behind the transistor, and what the domes give before the last filter.
+    pub rail: Node,
+    pub felt: Node,
     pub domes: [Node; 2],
     pub ic: Placed<Esp32C3>,
+    pub led: Placed<RedLed>,
 }
 
 impl Block for Lamp {
@@ -114,7 +118,7 @@ impl Block for Lamp {
         for net in [ic.en.into(), ic.io3.into(), led.anode.into()] as [Node; 3] {
             c.volts(net, volts(0.0).with(logic_volts));
         }
-        LampPorts { plus, minus: gnd, domes: [one, two], ic }
+        LampPorts { plus, minus: gnd, rail, felt, domes: [one, two], ic, led }
     }
 }
 
@@ -166,8 +170,11 @@ pub struct Torch {
 pub struct TorchPorts {
     pub plus: Node,
     pub minus: Node,
+    /// Behind the transistor, and the gate that feels the finger.
+    pub rail: Node,
+    pub felt: Node,
     pub contacts: [Node; 2],
-    pub light: Pin,
+    pub led: Placed<RedLed>,
 }
 
 impl Block for Torch {
@@ -190,14 +197,14 @@ impl Block for Torch {
         }
         // (nothing pulls its cathode over its anode)
         c.volts_between(led.cathode, led.anode, volts(0.0).to(2.5));
-        TorchPorts { plus, minus: gnd, contacts: [one, two], light: led.anode }
+        TorchPorts { plus, minus: gnd, rail, felt, contacts: [one, two], led }
     }
 }
 
 /// A dry finger for 0.4 s. Its designer says that it goes out some 0.3 s later: here it has twice as long.
 pub fn torch<'a>(c: &'a Circuit, p: &'a TorchPorts) -> Guest<'a> {
     let light =
-        |from: f64, till: f64| move |t: &Traces, at: f64| t.current(p.light).between(at + from, at + till).range();
+        |from: f64, till: f64| move |t: &Traces, at: f64| t.current(p.led.anode).between(at + from, at + till).range();
     Guest::new(c, p.plus, seconds(0.1), seconds(ROUND))
         .busy(move |sim, rounds| sim.switch(p.contacts[0], p.contacts[1], SKIN, held(rounds)))
         .does("it shines", amps(1e-3).to(20e-3), light(0.3, HOLDS))
