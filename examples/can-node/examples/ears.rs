@@ -12,14 +12,20 @@
 //! Our guess: gruenspan takes the ignition at the plug, by a divider, and the LED's pin, by a wire. It reckons with 15 more, and built for real there are 13. Of the bus's lines, which looked best
 //! as long as nobody asked how long it takes to measure, nothing will be left: the word there is too short.
 //!
+//! What came of it, on 2026-12-24:
+//! - The first answer was a wire from the chip to a line of the bus, behind 120 ohm. A broken harness may put 16 V there, and nobody had said so of that net. Since then only
+//!   nets count of which somebody has said what they may have. With that rule the ignition was missing too: nobody had said that either, and now its block does.
+//! - The second was our guess, with 14 more. Built with real parts there are 16 more: 47 of 150, and none of the new parts' own faults goes unnoticed. No false alarm in 300.
+//! - It proposed a divider by 6.4. Built is one by 11, from resistors that are on the board already.
+//!
 //! `cargo run --release -p can-node --example ears`
 use can_node::inside::insider;
-use can_node::scenes::node;
+use can_node::{CanNode, circuit};
 use gruenspan::sim::Corner;
 use gruenspan_parts::Esp32C3;
 
 fn main() -> Result<(), String> {
-    let (c, p) = node();
+    let (c, p) = circuit(&CanNode { ears: false, ..CanNode::default() });
     let it = insider(&c, &p);
     let adc = (Esp32C3::ADC, Esp32C3::ADC_OFF);
     for ears in it.ears(&c.faults(""), &[Corner::Lows, Corner::Highs], 15, 2, adc)? {

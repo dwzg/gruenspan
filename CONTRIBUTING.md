@@ -22,7 +22,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace            # needs ngspice
 cargo run -p probe-wink           # must leave design.json and names.json as they are
 cargo run -p can-node             # the same, and firmware/src/board.rs
-cargo run --release -p can-node --example knows     # the same: writes what the firmware knows of its board. Four minutes
+cargo run --release -p can-node --example knows     # the same: writes what the firmware knows of its board. Five minutes
 cargo run --release -p can-node --example papers    # after a change to the circuit, its scenes or a model: writes papers.md
 (cd examples/can-node/chip && cargo clippy --release -- -D warnings)    # rustup gets the toolchain it needs
 ```

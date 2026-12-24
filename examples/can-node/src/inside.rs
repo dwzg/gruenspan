@@ -57,6 +57,9 @@ pub fn insider<'a>(c: &'a Circuit, p: &'a Ports) -> Insider<'a> {
         .drives("IO7", Act::High, SHORT)
         .drives("IO7", Act::Low, SHORT)
         .drives("IO10", Act::Low, WORD);
+    if p.ear.is_some() {
+        it = it.analog("IO0", ic.io0, wide, off, LONG).analog("IO4", ic.io4, wide, off, SHORT);
+    }
     for (key, on) in [("on", true), ("off", false)] {
         for (name, ends) in [("low", [9.0, 11.0]), ("usual", [11.0, 14.0]), ("full", [14.0, 16.0])] {
             let sims = ends.map(|v| wakes(c, p, v, on)).to_vec();

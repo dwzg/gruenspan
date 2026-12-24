@@ -216,6 +216,7 @@ pub fn broken(c: &Circuit, p: &Ports) -> Result<Sabotage, String> {
     let low = "with the low line at ground there is still enough between the two";
     let high = "high at the start is what they have to be, and nobody uses them later";
     let noise = "against noise in the harness, of which no scene has any";
+    let ear = "an ear: it does nothing but tell the node what is broken elsewhere (examples/ears.rs), and it tells of itself too";
     let end = "the termination is not soldered in, and one more is not too much for the bus";
     // LMR16006 datasheet, 8.3.4
     let could_go = "the converter pulls the pin up by itself: the resistor could go";
@@ -252,6 +253,9 @@ pub fn broken(c: &Circuit, p: &Ports) -> Result<Sabotage, String> {
         ("bus.ic.canh to slope", "the model knows nothing of RS. The real one is off the bus with RS high"),
         ("ignition.filter open", noise),
         ("level.filter open", noise),
+        ("ear", ear),
+        ("mcu.ic.io0", ear),
+        ("mcu.ic.io4 open", ear),
         ("ignition.clamp open", "for more than 50 V that stay: no scene has them. Without such a car it could go"),
     ];
     Ok(answers.into_iter().fold(out, |out, (fault, why)| out.because(fault, why)))

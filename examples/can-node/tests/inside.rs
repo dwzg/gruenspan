@@ -19,9 +19,11 @@ impl<'a> Pins<'a> {
     fn new(mcu: &Mcu<'a>, p: &Ports) -> Self {
         let ic = &p.mcu.ic;
         let of = |name: &str| match name {
+            "IO0" => (ic.io0, true),
             "IO1" => (ic.io1, true),
             "IO2" => (ic.io2, true),
             "IO3" => (ic.io3, true),
+            "IO4" => (ic.io4, true),
             "IO7" => (ic.io7, false),
             "IO8" => (ic.io8, false),
             "IO9" => (ic.io9, false),
@@ -175,6 +177,16 @@ fn it_finds_what_is_broken() {
     let broken = "ignition.pull_up open";
     assert_eq!(finds(broken, on()), Found::Nothing);
     assert!(has(finds(broken, Wave::Steady(0.0)), broken));
+}
+
+/// What its ears are for: without them these look like an ignition that is off, or like nothing at all.
+#[test]
+fn it_hears_what_it_could_not_see() {
+    for broken in ["ignition.switch.drain open", "ignition.divider.high open", "ear.divider.high open"] {
+        let found = finds(broken, on());
+        assert!(has(found, broken), "{broken}: {found:?}");
+    }
+    assert_ne!(finds("mcu.led open", on()), Found::Nothing);
 }
 
 /// Somebody turns the key just as it looks at the ignition.

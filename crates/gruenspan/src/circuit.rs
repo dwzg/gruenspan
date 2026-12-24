@@ -437,6 +437,13 @@ impl Circuit {
         on.filter_map(|p| Some(self.nodes[p.0 as usize].pin?.1.field)).collect()
     }
 
+    /// The name of this pin of the part, if the node is one: more of them may be on the same net.
+    pub fn pin_of<P: Part>(&self, part: &Placed<P>, node: impl Into<Node>) -> Option<&'static str> {
+        let node = node.into();
+        let is = self.parts[part.id.0].pins.iter().any(|p| Node::from(*p) == node);
+        is.then(|| Some(self.nodes[node.0 as usize].pin?.1.field)).flatten()
+    }
+
     /// Something the numbers have to give.
     pub fn claim<U: Unit>(&mut self, what: &str, value: Quantity<U>, allowed: Quantity<U>) -> &mut Claim {
         self.claims.push(Claim::new(self.here(), what, value, allowed));

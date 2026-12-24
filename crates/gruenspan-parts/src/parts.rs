@@ -1043,9 +1043,10 @@ impl Esp32C3 {
     /// Its ADC takes 100,000 samples a second at most (ESP32-C3 series datasheet, v2.5, page 57, table 5-5).
     pub const SAMPLES: f64 = 1e-5;
 
-    /// The number of the pin that is on a net.
+    /// The number of the pin that is on a net. If there are more, `node` has to be the one that is meant.
     pub fn gpio(c: &Circuit, ic: &Placed<Self>, node: impl Into<Node>) -> Result<u8, String> {
-        let on = c.pins_on(ic, node);
+        let node = node.into();
+        let on = c.pin_of(ic, node).map_or_else(|| c.pins_on(ic, node), |p| vec![p]);
         let all: Vec<u8> = on.iter().filter_map(|p| p.strip_prefix("io")?.parse().ok()).collect();
         if let [one] = all[..] {
             Ok(one)

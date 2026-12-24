@@ -50,11 +50,13 @@ pub struct CanNode {
     pub battery: Volts,
     /// The bus's two lines are the wrong way round at the plug.
     pub crossed: bool,
+    /// Two pins only listen, so that it knows more of itself: at the ignition and at the LED.
+    pub ears: bool,
 }
 
 impl Default for CanNode {
     fn default() -> Self {
-        CanNode { battery: volts(9.0).to(16.0), crossed: false }
+        CanNode { battery: volts(9.0).to(16.0), crossed: false, ears: true }
     }
 }
 
@@ -65,6 +67,8 @@ pub struct Ports {
     pub bus: CanBusPorts,
     pub ignition: LineSensePorts,
     pub level: SupplySensePorts,
+    /// The ignition as an ear hears it.
+    pub ear: Option<SupplySensePorts>,
     pub logic: Node,
     pub pads: [Placed<TestPad>; 6],
 }
@@ -120,7 +124,19 @@ impl Block for CanNode {
         mcu.talks_usb(c, dm.pad, dp.pad);
         c.join((mcu.en, en.pad));
         c.join((mcu.boot, boot.pad));
-        c.open([mcu.ic.io0, mcu.ic.io4, mcu.ic.io5, mcu.ic.io6, mcu.ic.io21]);
+        c.open([mcu.ic.io5, mcu.ic.io6, mcu.ic.io21]);
+        let ear = self.ears.then(|| {
+            let (rail, divider) = (volts(0.0).with(self.battery), Divider { high: 1e6, low: 100e3 });
+            let ear = c.block("ear", &SupplySense { rail, adc: Esp32C3::ADC, divider });
+            c.join((plug.ignition, ear.rail));
+            c.join((plug.gnd, ear.gnd));
+            mcu.measures(c, mcu.ic.io0, &ear);
+            c.join((mcu.led, mcu.ic.io4));
+            ear
+        });
+        if ear.is_none() {
+            c.open([mcu.ic.io0, mcu.ic.io4]);
+        }
 
         // what the firmware makes of its reading takes the resistors and the diode as they are in the middle
         let (times, diode) = (level.times, M7::DROP);
@@ -148,7 +164,7 @@ impl Block for CanNode {
         );
         c.require(gap((bus.high, bus.low), converter.quiet, 0.5), "surges from the harness");
 
-        Ports { plug, mcu, bus, ignition, level, logic: converter.vout, pads }
+        Ports { plug, mcu, bus, ignition, level, ear, logic: converter.vout, pads }
     }
 }
 

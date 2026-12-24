@@ -11,9 +11,12 @@
 //!
 //! Run it after each change to the circuit or a model: it writes what the firmware knows (`firmware/src/know.rs`). It takes four minutes.
 //!
+//! What we said was said of the board before it had ears (see `ears.rs`): with `-- deaf` that one is judged, and nothing is written.
+//!
 //! `cargo run --release -p can-node --example knows`
 use can_node::inside::{insider, wakes};
 use can_node::scenes::node;
+use can_node::{CanNode, circuit};
 use gruenspan::know::Found;
 use gruenspan::sim::Corner;
 use std::collections::BTreeMap;
@@ -43,14 +46,23 @@ type Answers = (Option<Found>, Option<Found>);
 
 fn main() -> Result<(), String> {
     let start = std::time::Instant::now();
-    let (c, p) = node();
+    // `-- deaf`: the board as it was before it got its two ears
+    let deaf = std::env::args().any(|a| a == "deaf");
+    let before = CanNode { ears: false, ..CanNode::default() };
+    let old: Vec<String> = {
+        let (c, _) = circuit(&before);
+        c.faults("").iter().map(|f| f.name(&c)).collect()
+    };
+    let (c, p) = if deaf { circuit(&before) } else { node() };
     let it = insider(&c, &p);
     let faults = c.faults("");
     let known = it.learn(&faults, &[Corner::Lows, Corner::Highs, Corner::Mixed(1), Corner::Mixed(2)], 60)?;
     println!("learned in {:.0} s: {known}", start.elapsed().as_secs_f64());
-    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("firmware/src/know.rs");
-    std::fs::write(&file, can_node::inside::for_firmware(&it, &known)?)
-        .map_err(|e| format!("{}: {e}", file.display()))?;
+    if !deaf {
+        let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("firmware/src/know.rs");
+        std::fs::write(&file, can_node::inside::for_firmware(&it, &known)?)
+            .map_err(|e| format!("{}: {e}", file.display()))?;
+    }
     for (net, shows) in known.more.iter().take(8) {
         println!("one more pin at {net} would show {}: {}", shows.len(), shows.join(", "));
     }
@@ -127,15 +139,21 @@ fn main() -> Result<(), String> {
                 } else {
                     "hidden"
                 };
-                right += usize::from(was == is);
-                let note = if was == is { String::new() } else { format!(" (we said {was})") };
+                let new = !old.contains(f);
+                right += usize::from(was == is && !new);
+                let note = match was == is {
+                    _ if new => " (a new part)".into(),
+                    true => String::new(),
+                    false => format!(" (we said {was})"),
+                };
                 lists.entry(is).or_default().push(format!("{f}{note}"));
             }
         }
         for (is, list) in &lists {
-            println!("{} {is}: {}\n", list.len(), list.join(", "));
+            let new = list.iter().filter(|l| l.contains("a new part")).count();
+            println!("{} {is}, {new} of them with the ears: {}\n", list.len(), list.join(", "));
         }
-        println!("{right} of {} as we said", faults.len());
+        println!("{right} of {} as we said, of the board before it had ears", old.len());
         println!(
             "{said} times it said what is wrong; {} times the real one was not among them: {}",
             wrong.len(),

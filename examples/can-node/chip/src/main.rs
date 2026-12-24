@@ -10,7 +10,7 @@ use esp_backtrace as _;
 use esp_hal::analog::adc::{Adc, AdcCalCurve, AdcConfig, AdcPin, Attenuation};
 use esp_hal::delay::Delay;
 use esp_hal::gpio::{Flex, Input, InputConfig, Level, Output, OutputConfig, Pull};
-use esp_hal::peripherals::{ADC1, GPIO1, GPIO2, GPIO3, Peripherals};
+use esp_hal::peripherals::{ADC1, GPIO0, GPIO1, GPIO2, GPIO3, GPIO4, Peripherals};
 use esp_hal::twai::{BaudRate, TwaiConfiguration, TwaiMode};
 use esp_hal::{Blocking, main};
 
@@ -31,15 +31,17 @@ type Measures<'d, P> = AdcPin<P, ADC1<'d>, AdcCalCurve<ADC1<'d>>>;
 
 /// The pins while the chip looks at itself, in the order of [`HANDS`]. Nobody else has them yet.
 struct Pins<'d> {
-    all: [Flex<'d>; 8],
+    all: [Flex<'d>; 10],
     adc: Adc<'d, ADC1<'d>, Blocking>,
+    io0: Measures<'d, GPIO0<'d>>,
     io1: Measures<'d, GPIO1<'d>>,
     io2: Measures<'d, GPIO2<'d>>,
     io3: Measures<'d, GPIO3<'d>>,
+    io4: Measures<'d, GPIO4<'d>>,
 }
 
 const _: () = {
-    let order: [&[u8]; 8] = [b"IO1", b"IO2", b"IO7", b"IO8", b"IO9", b"IO10", b"IO20", b"IO3"];
+    let order: [&[u8]; 10] = [b"IO1", b"IO2", b"IO7", b"IO8", b"IO9", b"IO10", b"IO20", b"IO3", b"IO0", b"IO4"];
     assert!(HANDS.len() == order.len());
     let mut n = 0;
     while n < order.len() {
@@ -53,8 +55,15 @@ impl<'d> Pins<'d> {
     fn new(p: &'d mut Peripherals) -> Self {
         let mut config = AdcConfig::new();
         // SAFETY: each of these pins is there twice, for the ADC and for its resistors. The ADC only reads it.
-        let (io1, io2, io3) =
-            unsafe { (p.GPIO1.clone_unchecked(), p.GPIO2.clone_unchecked(), p.GPIO3.clone_unchecked()) };
+        let (io0, io1, io2, io3, io4) = unsafe {
+            (
+                p.GPIO0.clone_unchecked(),
+                p.GPIO1.clone_unchecked(),
+                p.GPIO2.clone_unchecked(),
+                p.GPIO3.clone_unchecked(),
+                p.GPIO4.clone_unchecked(),
+            )
+        };
         let all = [
             Flex::new(p.GPIO1.reborrow()),
             Flex::new(p.GPIO2.reborrow()),
@@ -64,17 +73,21 @@ impl<'d> Pins<'d> {
             Flex::new(p.GPIO10.reborrow()),
             Flex::new(p.GPIO20.reborrow()),
             Flex::new(p.GPIO3.reborrow()),
+            Flex::new(p.GPIO0.reborrow()),
+            Flex::new(p.GPIO4.reborrow()),
         ];
         // up to 2.5 V
-        let (Ok(io1), Ok(io2), Ok(io3)) = (
+        let (Ok(io0), Ok(io1), Ok(io2), Ok(io3), Ok(io4)) = (
+            config.enable_pin_with_cal(io0, Attenuation::_11dB),
             config.enable_pin_with_cal(io1, Attenuation::_11dB),
             config.enable_pin_with_cal(io2, Attenuation::_11dB),
             config.enable_pin_with_cal(io3, Attenuation::_11dB),
+            config.enable_pin_with_cal(io4, Attenuation::_11dB),
         ) else {
             panic!("no channel for one of these pins")
         };
         let Ok(adc) = Adc::new(p.ADC1.reborrow(), config) else { panic!("somebody else has the ADC") };
-        let mut it = Pins { all, adc, io1, io2, io3 };
+        let mut it = Pins { all, adc, io0, io1, io2, io3, io4 };
         for pin in [2, 3, 4, 5, 6] {
             it.all[pin].set_input_enable(true);
         }
@@ -103,6 +116,8 @@ impl Hands for Pins<'_> {
             0 => nb::block!(self.adc.read_oneshot(&mut self.io1)),
             1 => nb::block!(self.adc.read_oneshot(&mut self.io2)),
             7 => nb::block!(self.adc.read_oneshot(&mut self.io3)),
+            8 => nb::block!(self.adc.read_oneshot(&mut self.io0)),
+            9 => nb::block!(self.adc.read_oneshot(&mut self.io4)),
             _ => Ok(self.all[usize::from(pin)].is_high().into()),
         };
         read.unwrap_or(0) as i16

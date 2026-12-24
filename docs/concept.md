@@ -47,7 +47,7 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Eight ideas, tried
+## Nine ideas, tried
 
 What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
@@ -188,9 +188,9 @@ with values at the ends of their tolerances. Then it keeps the few readings that
 
 So the idea lives, with a narrow view: what it sees it names well, but most of what can break it does not see. Of the 85, 34 do show to somebody outside. For 142 of the 150 we had guessed right whether it would see them.
 
-- **It cannot tell "the ignition is off" from "my ignition input is dead".** Its neighbours can: that is what the right column is for. Only the left one is in the firmware.
+- **It cannot tell "the ignition is off" from "my ignition input is dead".** Its neighbours can: that is what the right column is for. Only the left one was in the firmware. All this is the node before it had the ears of the next idea: `knows -- deaf`.
 - **Two faults it finds that no scene notices**: the capacitor at the battery's divider and the pull-up that keeps the bus quiet. Both are there against noise, of which no scene has any.
-- **It says where it is blind.** One more pin at the ignition's gate would show 6 more, the same net the voltmeter's guide asks for. The LED on a pin that measures: 5 more.
+- **It says where it is blind** (and that led to the next idea). One more pin at the ignition's gate would show 6 more, the same net the voltmeter's guide asks for. The LED on a pin that measures: 5 more.
 - **The bench found a mistake in the test itself.** To hear itself, the chip says a word on the bus. The first one took 4 us, and the neighbour on the simulated bus called an error. Now it takes 1 us, over before the others read the bit. (Our simulated neighbour then still complained, and was wrong: by the
   [specification](http://esd.cs.ucr.edu/webres/can20.pdf), page 28, a level counts at the sample point.)
 
@@ -200,9 +200,40 @@ If the circuit changes, a test asks to learn again.
 The idea is old. A microcontroller that [tests the analogue circuit at its pins](https://imeko.org/publications/tc10-2013/IMEKO-TC10-2013-006.pdf) with a table of faults computed before was shown for a filter in 2013, and
 [decision trees made from a model](https://arxiv.org/pdf/1106.5268) for the controllers in cars in 2003. What is added here is that the test is made from the same source as the board, for all of it, and played with the real firmware.
 
+### 9. A circuit that is easy to know
+
+The other way round: not the test is made to fit the board, but the board to fit the test. can-node had two pins left that measure. While the chip learns, gruenspan sees every net, so [`ears`](../crates/gruenspan/src/know.rs) can reckon from
+one round where they would show the most.
+
+*It was to be dead if* the node then notices fewer than 41 of the 150 faults (it was 31), if it calls one of 300 whole boards broken, if what it does not notice, the new parts' own faults included, does not get less by ten, or if it takes more than four
+parts or spoils anything the node has to do. [That, and our guess](../examples/can-node/examples/ears.rs), was written down first.
+
+**Its first answer would have killed the chip:** a wire to a line of the bus, behind 120 ohm. A broken harness may put 16 V there, and nobody had said that of this net. Now an ear may only go where somebody has said what voltage there may be.
+That showed at once that nobody had said it of the ignition either.
+
+The second answer was one pin at the ignition, through a divider, and one at the LED, by a wire. Built with real parts, learned and judged as before:
+
+| can-node | Before | With two ears | |
+|---|---|---|---|
+| Parts | 39 | 42 | two resistors and a capacitor, all of kinds that are on it already |
+| Notices, of the 150 faults there were | 31 | **47** | reckoned 14 more, got 16; our guess was 13 |
+| Does not notice | 85 | **69** | |
+| The new parts' own 11 faults | | 0 unnoticed | |
+| False alarms, of 300 whole boards | 0 | 0 | |
+| Names suspects without the real fault | 0 of 149 | 3 of 228 | |
+| Says only that something is wrong | 7 | 24 | with more readings it is easier to fit none of the known ones |
+
+So the idea lives. The board has been laid out anew with the ears, and every rule is met.
+
+- **It needs its neighbours less.** Told by them whether the ignition is on, it noticed 42 before. Now it notices 47 alone, and with them only two more.
+- **An ear that cannot hear in time is no ear.** The lines of the bus looked best at first, but the word that the node says to itself lasts 1 us, and its ADC takes 10. What a pin can measure now depends on how long there is something to measure.
+- **It sees most where two things must agree:** the ignition as the transistor tells it, and as the ear does.
+
+To choose where to measure so that a table of faults tells the most is a [known problem](https://link.springer.com/article/10.1007/s10836-016-5620-2) of testing analogue circuits. There a technician or a machine measures. Here it is the chip on the board, with pins it has left, and the answer is built in and judged.
+
 ### By-products
 
-- **A repair guide.** The same table read backwards leads from "it says nothing on the bus" with a voltmeter to 7 suspects on average, and says where one more test pad would help the most.
+- **A repair guide.** The same table read backwards leads from "it says nothing on the bus" with a voltmeter to 8 suspects on average, and says where one more test pad would help the most.
 - **Tests that test nothing** are those that no fault ever breaks. One was found, and is gone.
 
 ### What this does not show
@@ -228,8 +259,8 @@ Nothing of this has been held against a real board. And the methods are not new:
 
 Each with the experiment that could kill it.
 
-- **A circuit that is easy to know.** Its chip says at which net one more pin would show the most. So the board could be changed until its device knows more of itself: can-node's LED on a pin that measures would show five more faults, and costs
-  nothing. *Dead if* all that is cheap brings little.
+- **How much doubling is right.** The ear at the ignition could be the input itself: it measures what the transistor beside it only guesses, also with an empty battery, where the transistor is wrong. Then six parts could go. But the ear knows of the transistor's
+  faults only because there are two that must agree. So one can ask for each part what it is worth as a witness. *Dead if* the answer is always the same: keep both, or keep one.
 - **Sleeping faults, in pairs.** 18 faults do not show until a second thing happens. Which pairs are deadly, and which test at switching on would wake the first of them? *Dead if* the pairs, some 11,000, tell nothing that the single faults do not.
 - **Age as a knob.** Capacitors dry out, contacts corrode, batteries get weak. A world with years in it says what goes first. *Dead if* no datasheet gives enough numbers for it.
 - **A place that is no vehicle.** A greenhouse, a pocket, a child's hand. *Dead if* what happens there cannot be said as voltages at a few pins.
@@ -308,6 +339,9 @@ Each with the experiment that could kill it.
 
 10. **A device that knows itself**: what can the firmware tell of its board? *Go on if* it never calls a whole board broken, and leaves fewer suspects than a voltmeter.
     *Done (2026-12-24):* at the second try, see above, and only for the 31 faults that it sees.
+
+11. **A circuit that is easy to know**: where should its spare pins listen? *Go on if* it notices ten more faults for at most four parts.
+    *Done (2026-12-24):* 16 more for three parts, see above. can-node has the ears now.
 
 ## Risks
 

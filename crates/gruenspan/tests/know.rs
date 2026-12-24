@@ -1,5 +1,5 @@
 //! What a chip finds out about its board by its own pins.
-use gruenspan::know::{Act, Chip, Found, Insider, Knowledge};
+use gruenspan::know::{Act, Chip, Ears, Found, Insider, Knowledge};
 use gruenspan::prelude::*;
 use gruenspan::sim::{Corner, Sim, Wave};
 
@@ -158,4 +158,33 @@ fn it_becomes_a_table_for_firmware() {
     assert!(out.contains("pub const HANDS: [&str; 2] = [\n    \"volts\",\n    \"key\",\n];"), "{out}");
     assert!(out.contains(&format!("pub static LOOKS: [Look; {}] = [", known.looks.len())), "{out}");
     assert!(out.contains("(u8::MAX, \"nothing\")") && out.contains("Act::PullDown"), "{out}");
+}
+
+const EAR: (Volts, Volts) = (volts(0.0).to(2.5), volts(-0.035).to(0.035));
+
+/// Its other pin does not measure. A spare one would hear the most at the divider, if somebody says what voltage there may be.
+#[test]
+fn an_ear_goes_where_it_shows_the_most_and_only_where_the_voltage_is_known() {
+    let (mut c, p, plug) = board();
+    let ears = |c: &Circuit| {
+        insider(c, &p, plug, false).ears(&c.faults(""), &[Corner::Lows, Corner::Highs], 4, 1, EAR).unwrap()
+    };
+    let hears = |c: &Circuit, all: &[Ears]| all.iter().flat_map(|e| &e.at).any(|a| c.joined(a.0, p.volts));
+    assert!(!hears(&c, &ears(&c)), "nobody has said what it may have");
+    c.volts(p.volts, volts(0.0).to(3.3));
+    c.volts(p.supply, volts(3.3));
+    let all = ears(&c);
+    assert!(hears(&c, &all), "{all:?}");
+    let best = &all[0];
+    assert!(best.shows.iter().any(|f| f == "low open") && best.at[0].2 == 1.0, "{best}");
+}
+
+/// 12 V are more than the chip stands.
+#[test]
+fn beyond_its_supply_an_ear_takes_a_divider() {
+    let (mut c, p, plug) = board();
+    c.volts(p.volts, volts(0.0).to(12.0));
+    let all = insider(&c, &p, plug, false).ears(&c.faults(""), &[Corner::Lows, Corner::Highs], 4, 1, EAR).unwrap();
+    let ear = all.iter().flat_map(|e| &e.at).find(|a| c.joined(a.0, p.volts)).expect("it still shows something");
+    assert!((ear.2 - 12.0 / 2.5).abs() < 1e-6, "{ear:?}");
 }

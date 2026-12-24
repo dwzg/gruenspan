@@ -65,7 +65,7 @@ Sent to [places](../../crates/gruenspan-worlds/src/lib.rs) that know nothing of 
 
 ## What breaks it
 
-In the scenes works, starts, parked, surge, harness, reversed, gap: 150 faults: 97 noticed, 34 by nobody, 19 nobody can tell of.
+In the scenes works, starts, parked, surge, harness, reversed, gap: 161 faults: 100 noticed, 42 by nobody, 19 nobody can tell of.
 
 | Fault | What it does | Parts it takes with it |
 |---|---|---|
@@ -93,6 +93,7 @@ In the scenes works, starts, parked, surge, harness, reversed, gap: 150 faults: 
 | bus.guard.gnd open |  | bus.ic |
 | plug.battery open | the controller's supply: -460 to 16.8 mV; a word on the bus: 0 V; it hears a word: -374 mV; it hears silence: -374 mV; it knows that the ignition is on: 0 V; it knows the battery: 0 V; IO2, IO8 and IO9 are high, so it starts its program: 0 V; EN waits for the supply: never; it knows that the ignition is off: 0 V | mcu.ic |
 | plug.battery to gnd | the controller's supply: -460 to 16.8 mV; a word on the bus: 0 V; it hears a word: -374 mV; it hears silence: -374 mV; it knows that the ignition is on: 0 V; it knows the battery: 35.3 to 36.2 mV; IO2, IO8 and IO9 are high, so it starts its program: 0 V; EN waits for the supply: never; it knows that the ignition is off: 0 V | mcu.ic |
+| ear.divider.high shorted |  | ear.filter |
 | converter.divider.high shorted | the controller's supply: 734 to 765 mV; a word on the bus: 0 V; it hears silence: 764 to 765 mV; IO2, IO8 and IO9 are high, so it starts its program: 764 mV; EN waits for the supply: never; it knows that the ignition is off: 743 mV |  |
 | converter.divider.low open | the controller's supply: 734 to 765 mV; a word on the bus: 0 V; it hears silence: 765 mV; IO2, IO8 and IO9 are high, so it starts its program: 764 mV; EN waits for the supply: never; it knows that the ignition is off: 743 mV |  |
 | mcu.ic.v33 open | the controller's supply: -9.39 to 0.00281 V; EN waits for the supply: never |  |
@@ -106,12 +107,14 @@ In the scenes works, starts, parked, surge, harness, reversed, gap: 150 faults: 
 | mcu.ic.io2 open | IO2, IO8 and IO9 are high, so it starts its program: 0 to 3.29 V |  |
 | mcu.ic.io1 open | it knows that the ignition is off: 0 V |  |
 | mcu.ic.v33 to en, mcu.pull_en shorted | EN waits for the supply: -324 us |  |
+| mcu.ic.en to io4 | EN waits for the supply: never |  |
 | mcu.ic.io7 to io8 | IO2, IO8 and IO9 are high, so it starts its program: 1.83 to 3.29 V |  |
 | mcu.ic.io9 to gnd | IO2, IO8 and IO9 are high, so it starts its program: 0 to 3.29 V |  |
 | mcu.ic.gnd to io10, bus.ic.d to gnd | silence on the bus: 1.99 V; it hears silence: 0 V; it keeps off the bus: 0 to 2.01 V |  |
 | mcu.ic.io10 to io20 | a word on the bus: 0 V; it hears a word: 1.65 V |  |
 | mcu.ic.io3 to io2 | it knows the battery: 2.94 V |  |
 | mcu.ic.io2 to io1 | IO2, IO8 and IO9 are high, so it starts its program: 0.00191 to 3.29 V |  |
+| mcu.ic.io1 to io0 | it knows that the ignition is off: 792 mV |  |
 | mcu.wait open | EN waits for the supply: -324 us |  |
 | mcu.wait shorted | EN waits for the supply: never |  |
 | mcu.pull_en open | EN waits for the supply: never |  |
@@ -166,8 +169,13 @@ In the scenes works, starts, parked, surge, harness, reversed, gap: 150 faults: 
 - converter.coil shorted: the converter's model is a mean over many switchings: it has neither the switch nor the ripple
 - converter.cout open: the converter's model is a mean over many switchings: it has neither the switch nor the ripple
 - converter.cout2 open: the converter's model is a mean over many switchings: it has neither the switch nor the ripple
+- mcu.ic.io4 open: an ear: it does nothing but tell the node what is broken elsewhere (examples/ears.rs), and it tells of itself too
 - mcu.ic.io9 open: then the pull-up inside is alone, and that is enough
+- mcu.ic.io0 open: an ear: it does nothing but tell the node what is broken elsewhere (examples/ears.rs), and it tells of itself too
 - mcu.ic.io8 to io9: high at the start is what they have to be, and nobody uses them later
+- mcu.ic.io0 to gnd: an ear: it does nothing but tell the node what is broken elsewhere (examples/ears.rs), and it tells of itself too
+- ear.divider.low shorted: an ear: it does nothing but tell the node what is broken elsewhere (examples/ears.rs), and it tells of itself too
+- ear.filter shorted: an ear: it does nothing but tell the node what is broken elsewhere (examples/ears.rs), and it tells of itself too
 - mcu.small open: tracks have no inductance here; its datasheet asks for the capacitor
 - mcu.bulk open: tracks have no inductance here; its datasheet asks for the capacitor
 - mcu.strap2 shorted: high at the start is what they have to be, and nobody uses them later
@@ -185,6 +193,9 @@ In the scenes works, starts, parked, surge, harness, reversed, gap: 150 faults: 
 - ignition.filter open: against noise in the harness, of which no scene has any
 - ignition.clamp open: for more than 50 V that stay: no scene has them. Without such a car it could go
 - level.filter open: against noise in the harness, of which no scene has any
+- ear.divider.high open: an ear: it does nothing but tell the node what is broken elsewhere (examples/ears.rs), and it tells of itself too
+- ear.divider.low open: an ear: it does nothing but tell the node what is broken elsewhere (examples/ears.rs), and it tells of itself too
+- ear.filter open: an ear: it does nothing but tell the node what is broken elsewhere (examples/ears.rs), and it tells of itself too
 
 Nobody can tell of: converter.ic.gnd open, mcu.ic.io18 open, mcu.ic.io19 open, mcu.ic.io18 to io19, mcu.ic.io19 to io3, bus.ic.loopback open, bus.ic.slope open, bus.slope open, bus.slope shorted, bus.end shorted, bus.ends open, plug.gnd open, plug.shield open, en.pad open, boot.pad open, dm.pad open, dp.pad open, t3v3.pad open, tgnd.pad open.
 
@@ -236,21 +247,21 @@ With a voltmeter at the plug and the pads on the back, while the node works and 
     - **it knows the battery: wrong**
       - mcu.ic.io3 open; mcu.ic.io3 to io2; level.divider.high open; level.divider.high shorted; level.divider.low open; level.divider.low shorted or level.filter shorted
     - **it knows the battery: right**
-      - **it hears silence: wrong**
-        - **silence on the bus: wrong**
-          - mcu.ic.gnd to io10 or bus.ic.d to gnd
-        - **silence on the bus: right**
-          - **it hears a word: wrong**
-            - bus.ic.gnd open
-          - **it hears a word: right**
-            - mcu.ic.io20 open; bus.ic.r open; bus.ic.r to loopback
-      - **it hears silence: right**
-        - **its light: wrong**
-          - mcu.ic.io7 open; mcu.led open; mcu.led shorted; mcu.led_r open; mcu.led_r shorted
-        - **its light: right**
-          - **EN has 0.0 V**
-            - mcu.pull_en open; mcu.wait shorted
-          - **EN has 2.6 V**
+      - **EN has 0.0 V**
+        - mcu.pull_en open; mcu.wait shorted
+      - **EN has 2.6 V**
+        - **it hears silence: wrong**
+          - **silence on the bus: wrong**
+            - mcu.ic.gnd to io10 or bus.ic.d to gnd
+          - **silence on the bus: right**
+            - **it hears a word: wrong**
+              - bus.ic.gnd open
+            - **it hears a word: right**
+              - mcu.ic.io20 open; bus.ic.r open; bus.ic.r to loopback
+        - **it hears silence: right**
+          - **its light: wrong**
+            - mcu.ic.io7 open; mcu.led open; mcu.led shorted; mcu.led_r open; mcu.led_r shorted
+          - **its light: right**
             - **BOOT has 0.0 V**
               - mcu.ic.io9 to gnd
             - **BOOT has 1.0 V**
@@ -263,13 +274,13 @@ With a voltmeter at the plug and the pads on the back, while the node works and 
                   - bus.ic.vcc to r
                 - **it hears a word: right**
                   - **H at the plug has 2.3 V**
-                    - bus.guard.gnd open; mcu.ic.io2 to io1; input.reverse shorted; ignition.divider.high shorted; mcu.ic.io1 open; nothing that shows here; mcu.ic.io8 open; mcu.ic.io2 open; mcu.strap2 open; mcu.strap8 open; ignition.divider.low open; ignition.switch.source to drain; ignition.pull_up open; input.surge open; mcu.ic.en open; mcu.ic.io7 to io8; input.bulk open; bus.guard.one open; bus.guard.two open
+                    - bus.guard.gnd open; mcu.ic.io2 to io1; input.reverse shorted; ignition.divider.high shorted; mcu.ic.io1 open; nothing that shows here; mcu.ic.io8 open; mcu.ic.io2 open; mcu.strap2 open; mcu.strap8 open; ear.divider.high shorted; ignition.divider.low open; mcu.ic.io1 to io0; ignition.switch.source to drain; ignition.pull_up open; input.surge open; mcu.ic.en open; mcu.ic.io7 to io8; input.bulk open; bus.guard.one open; bus.guard.two open
                   - **H at the plug has 12.0 V**
                     - plug.ignition to high
-          - **EN has 3.3 V**
-            - mcu.wait open; mcu.ic.v33 to en or mcu.pull_en shorted
+      - **EN has 3.2 to 3.3 V**
+        - mcu.ic.en to io4; mcu.wait open; mcu.ic.v33 to en or mcu.pull_en shorted
 
-7.2 suspects are left on average. One more pad would help the most at ignition.gate: 6.0 would be left.
+8.0 suspects are left on average. One more pad would help the most at ignition.gate: 6.7 would be left.
 
 ## Three on one bus
 

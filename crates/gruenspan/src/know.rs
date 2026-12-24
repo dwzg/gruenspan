@@ -468,6 +468,7 @@ impl<'a> Insider<'a> {
         let free = |n: usize| !taken.contains(&nets[n]) && self.circuit.ground_net() != Some(nets[n]) && said(n);
         let free: Vec<usize> = (0..nets.len()).filter(|n| free(*n)).collect();
         // for each look with something broken and each whole one: whether its own pins tell them apart, and which nets would
+        type Told = (bool, BTreeSet<usize>);
         let tells = |l: &Look, w: &Look| {
             let own = (0..hands).filter(|r| self.can(r / self.hands.len(), Some(r % self.hands.len()))).any(|r| {
                 let h = r % self.hands.len();
@@ -479,13 +480,13 @@ impl<'a> Insider<'a> {
             };
             (own, free.iter().copied().filter(|n| net(n)).collect::<BTreeSet<usize>>())
         };
-        let tables: Vec<(usize, Vec<(bool, BTreeSet<usize>)>)> = looks
+        let tables: Vec<(usize, Vec<Told>)> = looks
             .iter()
             .filter(|l| l.fault != 0)
             .map(|l| (l.fault, looks.iter().filter(|w| w.fault == 0).map(|w| tells(l, w)).collect()))
             .collect();
         let seen = |ears: &[usize]| -> BTreeSet<usize> {
-            let shows = |t: &(bool, BTreeSet<usize>)| t.0 || ears.iter().any(|n| t.1.contains(n));
+            let shows = |t: &Told| t.0 || ears.iter().any(|n| t.1.contains(n));
             tables.iter().filter(|(_, whole)| whole.iter().all(shows)).map(|t| t.0).collect()
         };
         let own = seen(&[]);
