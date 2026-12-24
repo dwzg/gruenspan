@@ -29,10 +29,16 @@ with the part. A maker may have a newer revision.
 | RT9080-33GJ5 (C841192) | Richtek, DS9080-05, June 2017 | [lcsc.com](https://www.lcsc.com/product-detail/C841192.html) |
 | SS34 (C8678) | MDD, SS32 thru SS3200, Rev. 2024A5 | [lcsc.com](https://www.lcsc.com/product-detail/C8678.html) |
 | SWPA5040S220MT (C68434) | Sunlord, SWPA series, 1 April 2019 | [szlcsc.com](https://atta.szlcsc.com/upload/public/pdf/source/20260722/2E1AF3DDC73E718387934E6B7AB7AF01.pdf) |
+| RVT63V47M6X8 (C47023121) and the others of its kind | JIERR, RVT series | [lcsc.com](https://www.lcsc.com/product-detail/C47023121.html) |
+| how ceramic capacitors get old | Yageo, X7R, as offered with C49678 | [lcsc.com](https://www.lcsc.com/product-detail/C49678.html) |
+| how the coil gets old | Sunlord, SWPA3015S221MT, SWPA0705260037 Rev. 07: another of the same series | from LCSC |
 | SMCJ40A, 48A, 58A, and how long any SMCJ stands how much heat | STMicroelectronics, SMCJ series, DS1284 Rev 11 | [st.com](https://www.st.com/resource/en/datasheet/smcj30a.pdf) |
 
 What happens in a car and in a truck is from T. Hegarty (Texas Instruments), "The Engineer's Guide To EMI In DC-DC Converters (Part 19)",
 [How2Power Today, May 2022](https://www.how2power.com/newsletters/2205/articles/H2PToday2205_design_TexasInstruments_part1.pdf?NOREDIR=1), which quotes ISO 16750-2 and ISO 7637-2. We have not read the standards.
+
+How much longer something lasts where it is cooler is from Chemi-Con, ["Lifetime of Aluminum Electrolytic Capacitors"](https://www.chemi-con.co.jp/en/faq/detail.php?id=29BDBH5), and from an example of Murata's,
+["Are there any methods for estimating the lifetime of a capacitor?"](https://www.murata.com/en-global/support/faqs/capacitor/ceramiccapacitor/qlty/0010). The makers of our parts say nothing of it.
 
 ## What was different from what we had
 
@@ -53,6 +59,8 @@ most: there the coil may be past its limit for a moment. TI itself recommends a 
 
 - **Ceramic capacitors** have less than their name says under voltage, X7R among them. How much is not looked up; the simulation takes 20 % either
   way. The general datasheets of Samsung and Yageo that LCSC offers give no curve for our parts.
+- **Ceramic capacitors lose something with the logarithm of time**, without any load. Samsung draws that (page 107 of its catalogue) with no number at the axis, so it is not in the simulation. Heat brings it back.
+- **How long surge stoppers, diodes and chips last** no datasheet of ours says. Some name the tests that they have passed.
 - **Logic levels** from one part to the next are not compared. On `can-node` the transceiver promises 2.4 V for a high with 4 mA
   taken from it, and the ESP32-C3 asks for 0.75 of its supply, 2.48 V. It takes next to no current, so the real level is higher, but no
   number here says so.

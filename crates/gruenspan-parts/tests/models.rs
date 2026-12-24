@@ -234,6 +234,28 @@ fn a_divider_for_an_adc_uses_what_it_takes_and_no_more() {
     }
 }
 
+/// 0.1 A into 22 uF. By its datasheet's tan it has up to 8.4 ohm in series with itself, and three times that when it is through its test. A part is old by its whole name:
+/// what is called almost the same stays new.
+#[test]
+fn an_electrolytic_capacitor_dries_out() {
+    let mut c = Circuit::new();
+    let [one, other] = ["bulk", "bulk2"].map(|name| c.part(name, Capacitor::electrolytic(22e-6, 63.0)));
+    c.join((one.b, other.b));
+    c.ground(one.b);
+    let steps = |who: &str| {
+        let sim = Sim::new(&c).at(Corner::Highs).aged("", Age::Lives(5.0)).aged("", Age::Lives(0.0));
+        let sim = sim.aged(who, Age::Lives(1.0));
+        let jump = Wave::step(0.0, -0.1, 1e-3, 1e-7);
+        let run = sim.draw(one.a, jump.clone()).draw(other.a, jump).run(seconds(1.02e-3), seconds(1e-7)).unwrap();
+        [one.a, other.a].map(|pin| run.of(pin).at(1.001e-3) / 0.1)
+    };
+    let [old, new] = steps("bulk");
+    assert!((8.3..8.6).contains(&new) && (25.0..25.6).contains(&old), "{old} and {new} ohm");
+    let [_, old] = steps("bulk2");
+    assert!((25.0..25.6).contains(&old), "{old} ohm");
+    assert!(Sim::new(&c).ageing().iter().all(|(_, tests)| tests.len() == 1));
+}
+
 /// It works by what lies between its supply and its own ground. It once worked without either, and nobody missed them.
 #[test]
 fn a_transceiver_needs_its_supply_and_its_ground() {

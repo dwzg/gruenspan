@@ -55,7 +55,7 @@ let s = s.because("level.filter open", "against noise in the harness, of which n
 assert!(s.questions().is_empty(), "{s}");                // no part without a reason
 
 let reach = car(&c, &p).reach()?;                        // the battery at: holds to 36 V, fails at 36.1 V: ...
-let search = car(&c, &p).trouble(&reach, 64)?;           // together too much: sinks to 4.72 V, for 7.18 ms: ...
+let search = car(&c, &p).trouble(&reach, 64)?;           // together too much: sinks to 4.72 V, for 20 ms: ...
 ```
 
 Where it is to live is somebody else's knowledge, and comes from a library. What a block has proven is kept, and the next version is held against it:
@@ -104,6 +104,7 @@ Early. The interfaces will change.
 - **Works, for one board, in simulation:** a node that hears its own bus wires come loose, with no part more: the two resistors at the ends of the bus tell it. And it believes the others about the ignition. Whether anybody confirms what it says tells it next to nothing more.
 - **Works, as a question:** whether what happens to a device anyway would tell it that one of its guards is gone, before the day it is needed. For can-node in a car the answer was no, so it has three of its guards twice.
 - **Dead, and worth it:** playing each two faults that do no harm alone. It found little that single faults do not say, but that a jumper is a setting, and that nobody had ever tried the board with it closed. Now a part says what may be set on it.
+- **Works, for capacitors, resistors and coils:** age. Their makers say how far a value goes in a test, so a board can be played ten years older. can-node's second input capacitor could stand in for the first on a new board, and not on an old one. For what guards a board nobody gives such numbers.
 - **Works, for two boards and one block:** a car and a truck to live in, and versions that are measured. We have not read the standards behind them, only what others say of them.
 
 What comes next, and why it is built this way: [docs/concept.md](docs/concept.md).

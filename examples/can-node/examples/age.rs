@@ -26,16 +26,23 @@
 //!
 //! Our guess: at 40 degrees nothing goes wrong in 15 years, and at 70 the gap does after 4. With one of the capacitors broken it does after 8 years at 40 degrees and after 1.5 at 70. The node calls itself broken by its resistors, in one board of 20, from the first year on and then no more often.
 //!
-//! `cargo run --release -p can-node --example age`, and `-- scenes`, `-- node` for the second rounduse can_node::inside::{AWAKE, Bus, TOLD, insider, wakes};
-use can_node::Ports;
+//! **What came of it**, with two capacitors of 22 uF at the input, as the node had them then: by the first rule it is alive. At 40 degrees nothing goes wrong in 15 years. At 70 the gap does from the 4th on, as guessed, and with one of the capacitors broken from the 1st. At 40 degrees that is from the 2nd on, and we had guessed the 8th.
+//! By the second rule what the node makes of itself is dead: 76 of 240 old boards call themselves broken (15 years at 70 degrees), and 123 new ones with values half as far again. And it is not the resistors, as we had guessed: these alone do nothing, and the ceramic capacitors all of it. The rule was meant for this half only, and says so nowhere. We take it
+//! for that, as the gap has nothing to do with it: with such new boards no scene goes wrong.
+//!
+//! With 47 uF (`-- larger`) one capacitor may be broken for 15 years at 40 degrees, and for 3 at 70. can-node has these now, so all else here says something better today.
+//!
+//! `cargo run --release -p can-node --example age`, and `-- scenes`, `-- node` for the second round, and `-- larger`
 use can_node::inside::{AWAKE, Bus, TOLD, insider, wakes};
 use can_node::scenes::{gap, guest, node, scenes};
+use can_node::{CanNode, Ports};
 use can_node_firmware::{inside, know};
 use gruenspan::know::{Act, Found, Knowledge, Look, Step, Way};
 use gruenspan::pairs::play;
 use gruenspan::scene::Scene;
 use gruenspan::sim::{Corner, Sim};
-use gruenspan::{Age, Circuit};
+use gruenspan::{Age, Block, Circuit};
+use gruenspan_parts::Capacitor;
 use gruenspan_worlds::car_12v;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -78,6 +85,7 @@ fn main() -> Result<(), String> {
     match std::env::args().nth(1).as_deref() {
         Some("scenes") => in_years()?,
         Some("node") => of_itself()?,
+        Some("larger") => larger()?,
         _ => in_lives()?,
     }
     println!("{:.0} s", start.elapsed().as_secs_f64());
@@ -118,6 +126,45 @@ fn in_years() -> Result<(), String> {
             println!(
                 "{degrees} degrees, {years} years: {by:?}; with one of the two broken the gap in {alone} of {}",
                 corners.len()
+            );
+        }
+    }
+    Ok(())
+}
+
+/// Do larger capacitors at the input last longer? The maker has 33 and 47 uF as wide as this one, but 2 mm higher.
+fn larger() -> Result<(), String> {
+    let corners = Corner::all(8);
+    for uf in [22.0, 33.0, 47.0] {
+        let mut c = Circuit::new();
+        for path in ["input.bulk", "input.bulk2"] {
+            c.instead(path, Capacitor::electrolytic(uf * 1e-6, 63.0));
+        }
+        let p = CanNode::default().build(&mut c);
+        let broken = c.faults("input.bulk").into_iter().find(|f| f.name(&c) == "input.bulk open").expect("it is there");
+        let new: Vec<_> =
+            corners.iter().flat_map(|at| scenes(&c, &p).into_iter().map(|s| s.with(|sim| sim.at(*at)))).collect();
+        let new = wrong(&c, new)?.into_iter().flatten().count();
+        let car = car_12v().stands(&guest(&c, &p))?.into_iter().flatten().collect::<Vec<_>>();
+        println!("{uf} uF: new, {new} scenes go wrong, and in the car {car:?}");
+        for degrees in [40.0, 70.0] {
+            let gaps = YEARS
+                .iter()
+                .flat_map(|years| corners.iter().flat_map(move |at| [(years, at, false), (years, at, true)]));
+            let all = gaps.map(|(years, at, one)| {
+                let gap = gap(&c, &p).with(|sim| sim.at(*at).aged("", Age::Years(*years, degrees)));
+                if one { gap.set(broken) } else { gap }
+            });
+            let seen = wrong(&c, all.collect())?;
+            let count = |n: usize, one: usize| {
+                (0..corners.len()).filter(|k| seen[(n * corners.len() + k) * 2 + one].is_some()).count()
+            };
+            let row = |one| (0..YEARS.len()).map(|n| count(n, one).to_string()).collect::<Vec<_>>().join(" ");
+            println!(
+                "  {degrees} degrees, gaps of {} by years {YEARS:?}: both {}, one broken {}",
+                corners.len(),
+                row(0),
+                row(1)
             );
         }
     }

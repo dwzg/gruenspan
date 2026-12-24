@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `gruenspan`: numbers that get old: `Quantity::drifts`, `Life`, `Age`. `Sim::aged` and `Guest::aged` play a part, a block or all of a circuit so many years older, and `Sim::ageing` says of whom nobody knows how.
+- `gruenspan-parts`: electrolytic capacitors have losses. `CarInput::for_24v` therefore has two of them, and the right size.
 - `gruenspan`: quantities with units and origins, parts, blocks, circuits, checks by numbers, simulation with ngspice, `design.json`.
 - `gruenspan`: the rule `past(guard, a, b, stub)`: what comes in at `a` meets the guard before it reaches `b`. A limit on the length
   cannot say that. With `behind(guard, pin, stub)` a block asks it of all that joins its net from outside. The simulation takes a resistor between two nets (`Sim::across`).

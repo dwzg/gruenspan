@@ -98,12 +98,13 @@ impl CarInput {
     /// For a truck with 24 V. When its battery comes off there are 58 V for a third of a second, and no stopper outlives stopping
     /// that: this one lets it pass, so all behind it has to stand it, as [`Buck`] does. What is short, the bulk capacitor swallows.
     /// Found by trying 25 inputs in `gruenspan_worlds::truck_24v`: see `examples/truck.rs`. With 4.7 uF a surge gets through, and with
-    /// 220 uF what flows into the capacitor is too much for the diode.
+    /// 220 uF that lose nothing what flows into them is too much for the diode. One of 47 uF, the largest there is for 100 V, loses so much
+    /// that a surge gets through, so there are two.
     pub fn for_24v(battery: Volts) -> Self {
         CarInput {
             battery,
             stopper: Tvs::SMCJ58A,
-            bulk: Capacitor::electrolytic(47e-6, 100.0),
+            bulk: Capacitor::electrolytic(47e-6, 100.0).size_10x11(),
             twice: Twice { bulk: true, ..Twice::default() },
         }
     }

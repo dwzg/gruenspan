@@ -2,6 +2,9 @@
 use can_node::scenes::{broken, car, gap, guest, harness, node, scenes, surge, talk_of_two, three};
 use can_node::{CanNode, Ignition, circuit, scenes};
 use gruenspan::fault::sabotage;
+use gruenspan::pairs::play;
+use gruenspan::prelude::*;
+use gruenspan_parts::Capacitor;
 use gruenspan_worlds::{car_12v, truck_24v};
 
 #[test]
@@ -114,4 +117,24 @@ fn it_may_be_the_end_of_the_bus() {
     let one: Vec<_> = c.faults("").into_iter().filter(|f| f.name(&c) == "bus.ic.loopback to canl").collect();
     let harmful = |scene| sabotage(&c, &[scene], &one).unwrap().cases[0].noticed();
     assert_eq!((harmful(harness(&c, &p)), harmful(harness(&c, &p).set(end))), (Some(false), Some(true)));
+}
+
+/// The capacitors at the input are there twice, so that one may be broken. But the other gets old. With 22 uF, as it was once, ten years at 40 degrees were too much for it.
+#[test]
+fn an_old_capacitor_stands_in_for_a_broken_one() {
+    let fails = |smaller: bool| {
+        let mut c = Circuit::new();
+        if smaller {
+            for path in ["input.bulk", "input.bulk2"] {
+                c.instead(path, Capacitor::electrolytic(22e-6, 63.0));
+            }
+        }
+        let p = CanNode::default().build(&mut c);
+        let broken = c.faults("input.bulk").into_iter().find(|f| f.name(&c) == "input.bulk open").unwrap();
+        let old = |at| gap(&c, &p).set(broken).with(|sim| sim.at(at).aged("", Age::Years(10.0, 40.0)));
+        let all: Vec<_> = Corner::all(8).into_iter().map(old).collect();
+        play(&c, &all, &[vec![]]).unwrap()[0].iter().filter(|v| !v.as_ref().unwrap().held()).count()
+    };
+    assert_eq!(fails(false), 0);
+    assert!(fails(true) > 0);
 }

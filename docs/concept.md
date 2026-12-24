@@ -47,7 +47,7 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Thirteen ideas, tried
+## Fourteen ideas, tried
 
 What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
@@ -80,7 +80,7 @@ what fails everything is taken away that is not needed for it. For cars and aero
 
 *What it found* for can-node, with six knobs:
 
-- a battery that sinks to 0 V for a moment, or a little for 10 ms, is harmless. To 4.7 V for 7 ms is too much. That is an engine being started;
+- a battery that sinks to 0 V for a moment, or a little for 10 ms, is harmless. To 4.7 V for 7 ms was too much, and since its input capacitors are larger (14) for 20 ms. That is an engine being started;
 - 23 ohm in the harness and a controller that takes 391 mA: either alone is far from any limit.
 
 A third one was a false alarm, and stood here for a day: a battery that comes back after 2.7 ms and sends 30.1 A through the input diode, which stands 30. Those 30 A are for 8.3 ms, and this lasted 0.05. A
@@ -108,7 +108,7 @@ and whether the device has to go on working or only to recover. `truck_24v().rec
 - **In a truck** can-node dies, of a broken alternator's 36 V, of 58 V when the battery comes off, and of a bus line that touches the battery's.
 - **Our own example was wrong.** `CarInput`'s documentation had an input "for a truck", with a 33 V surge stopper. It passed all numbers and a test. In the truck its stopper has to turn 384 W into heat for a third of a second.
 - **The way out is the opposite of what one reaches for.** [25 inputs](../crates/gruenspan-parts/examples/truck.rs) were tried. A stopper that begins later gets less hot, but up to 48 V each of them burns. The one for 58 V lives, as it
-  does not try: it lets the long surge pass to a converter that stands it, and leaves the short ones to the bulk capacitor. That has to have 22 to 100 uF. With 4.7 the converter sees 71 V, and with 220 the current into it is too much for the diode.
+  does not try: it lets the long surge pass to a converter that stands it, and leaves the short ones to the bulk capacitor. That had to have 22 to 100 uF. With 4.7 the converter sees 71 V, and with 220 the current into it is too much for the diode. (That was a capacitor without losses. Since 14 there are two of 47 uF.)
   This is now `CarInput::for_24v`.
 
 ### 6. Versions that mean something
@@ -339,7 +339,7 @@ only where a whole board would never look the same at all pins at once, however 
 | diode behind the first | | dead: it takes 0.7 V more, and the node then tells its battery wrong. The program could be told, but the 0.7 V are gone |
 
 can-node has the three. We had guessed that 7.1 bad ones are left of 12.1. Reckoned are 7.0, the judge says 6.8, and no whole board of 300 was called broken. Twice in 520 the node named the wrong part, which it had not done before: with a broken resistor in the second divider at the ignition. (That is mended: idea 13.)
-The new board also stands a supply that sinks to 4.7 V for 7 ms, and not only for 4.
+The new board also stood a supply that sinks to 4.7 V for 7 ms, and not only for 4.
 
 **That number flatters.** It is that of a node somewhere along the bus: at its end more are left ([idea 13](#13-sleeping-faults-in-pairs)). And a witness tells that something is broken. A second guard hides it: when the first one is gone nobody will ever know, and from then on the node is as it was before. We count single faults, and it now takes two. How much longer that lasts nobody here can say, as we have no numbers for how often such parts break. And one surge
 may well break both.
@@ -381,6 +381,28 @@ of one in eleven faults that it does know. That is gone as well, for 3.9 suspect
 
 **What went wrong on the way.** The first count had nine pairs that blind the node. In six of them the first fault cures the second: a coil that is shorted does not mind being open.
 
+### 14. Age as a knob
+
+Makers test how their parts get old, and say how far a value may go until the test is over: an electrolytic capacitor 30 % after 2000 hours at 105 degrees, with three times the losses, a ceramic one 20 % after 1000 at 125. That is an end, and hardly how they usually do. Now [a number may say so of itself](../crates/gruenspan/src/quantity.rs), and scenes and worlds take an age: so many of these
+lives, or so many years at so many degrees. For the years there are two rules: Chemi-Con's for electrolytic capacitors (twice as long for every 10 degrees less, but at most 15 years), and an example of Murata's for ceramic ones (8 degrees). [The rules, our guesses and both rounds](../examples/can-node/examples/age.rs) were written down in this order.
+
+**Of 43 parts, 33 have such a number.** No diode, no surge stopper and no chip has one. So how long the doubled guards last against surges, nobody can say from datasheets. For the capacitors one can:
+
+| Boards of 11 that do not stand the supply gone for a millisecond | at 40 degrees | at 70 degrees |
+|---|---|---|
+| two of 22 uF, as it was, both whole | none in 15 years | from the 4th year on |
+| one of them broken | from the 2nd year on | from the 1st year on |
+| **two of 47 uF, as it is built now, both whole** | none in 15 years | from the 8th year on |
+| **one of them broken** | none in 15 years | from the 4th year on |
+
+*We had guessed* 4 years at 70 degrees for the whole one, which is right, and with one broken 8 years and one and a half: at 40 degrees we were far off. The second capacitor was there so that one may break. It did that on a new board only. The larger one is as wide and 2 mm higher, and the battery may now sink to 4.7 V for 20 ms, not only for 7.
+
+**The number itself found more than the age did.** To get old, an electrolytic capacitor needs losses, and ours had none. With them the input that we had called good for trucks lets a surge through: its 47 uF are the largest that this maker has for 100 V, and one is not enough. There are two now. Its footprint was wrong as well: that one is 10 mm wide, not 6. And can-node had looked better than it is: a surge from beside it in the car could have 336 V, the end of the scale, and with losses it was 209. The larger capacitors make that 245. Asked are 112.
+
+**What a node makes of itself says nothing about age, by our own rule.** After 15 years at 70 degrees 76 of 240 whole boards call themselves broken. But so do 123 new ones whose values lie half as far again from the middle as they may. So it is not years that it cannot bear, but values beyond what was promised. At 40 degrees it is 4 after 15 years, all by ceramic capacitors, and those hardly see any of the voltage they are tested with, which makes them last far longer. How much, the makers of ours do not say, so we left it out.
+
+**What went wrong on the way.** The first run had new boards failing. The scene ended before the slowest filter was done, and nobody had noticed as the middle of all values just made it.
+
 ### By-products
 
 - **A repair guide.** The same table read backwards leads from "it says nothing on the bus" with a voltmeter to 8 suspects on average, and says where one more test pad would help the most.
@@ -409,7 +431,6 @@ Nothing of this has been held against a real board. And the methods are not new:
 
 Each with the experiment that could kill it.
 
-- **Age as a knob.** Capacitors dry out, contacts corrode, batteries get weak. A world with years in it says what goes first. *Dead if* no datasheet gives enough numbers for it.
 - **A place that is no vehicle.** A greenhouse, a pocket, a child's hand. *Dead if* what happens there cannot be said as voltages at a few pins.
 
 ## What is taken over from Leiterbahn
@@ -498,6 +519,9 @@ Each with the experiment that could kill it.
     *Done (2026-12-24):* it does not, see above. can-node has two of three of its guards instead.
 15. **Sleeping faults, in pairs**: which second fault makes a sleeping one deadly? *Go on if* the pairs say what single faults do not.
     *Done (2026-12-24):* they hardly do, see above. But they led to the jumper: a board has settings, and has to work at each.
+
+16. **Age as a knob**: what goes first? *Go on if* the datasheets have enough numbers.
+    *Done (2026-12-24):* for capacitors, resistors and coils, see above, and not for what guards the board. can-node's input has twice the capacitors that it had.
 
 ## Risks
 

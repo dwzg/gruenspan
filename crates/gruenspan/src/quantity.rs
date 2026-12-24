@@ -378,6 +378,32 @@ impl<U: Unit> fmt::Debug for Quantity<U> {
 mod tests {
     use super::*;
 
+    /// 2000 h at 105 degrees are 8 times as long at 75, and 180 years at 25, which nobody believes.
+    #[test]
+    fn a_life_is_longer_where_it_is_cooler() {
+        let life =
+            Life { hours: 2000.0, at: 105.0, cooler: Some(Cooler { twice: 10.0, most: 15.0, source: "" }), source: "" };
+        assert!((life.years(75.0).unwrap() - 16000.0 / 8766.0).abs() < 1e-9);
+        assert_eq!(life.years(25.0), Some(15.0));
+        assert!((Age::Years(30.0, 25.0).lives(&life) - 2.0).abs() < 1e-9);
+        // nobody says what cooler is worth: it is as at the end of its test, and stays so
+        let silent = Life { cooler: None, ..life };
+        assert_eq!(silent.years(25.0), None);
+        assert_eq!(Age::Years(30.0, 25.0).lives(&silent), 1.0);
+        assert!((Age::Years(0.1, 25.0).lives(&silent) - 0.4383).abs() < 1e-9);
+    }
+
+    #[test]
+    fn what_gets_old_lies_further_apart() {
+        let life = Life { hours: 1000.0, at: 85.0, cooler: None, source: "" };
+        let new = ohms(100.0).tol(0.1);
+        let old = new.drifts(0.1, life).after(Age::Lives(2.0));
+        assert!((old.lo - 72.0).abs() < 1e-9 && (old.hi - 132.0).abs() < 1e-9);
+        // what is above nothing stays so, and what nobody has said anything about stays new
+        assert_eq!(new.drifts(0.1, life).after(Age::Lives(20.0)).lo, 4.5);
+        assert!(new.after(Age::Lives(20.0)) == new);
+    }
+
     #[test]
     fn a_range_keeps_its_worst_corners() {
         let i = volts(8.0).to(16.0) / ohms(1000.0).tol(0.1);

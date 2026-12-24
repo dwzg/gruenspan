@@ -259,7 +259,7 @@ impl Capacitor {
         Capacitor { value: "100n".into(), ..Self::ceramic(100e-9, 50.0) }
     }
 
-    /// 6.3 x 5.4 mm, for 35 V or more.
+    /// For 35 V or more, 6.3 mm wide and 5.4 high where nothing else is said.
     pub fn electrolytic(farads_: f64, stands: f64) -> Self {
         let footprint = "Capacitor_SMD:CP_Elec_6.3x5.4";
         // at 120 Hz. With what is quicker it loses less, and nobody says how much
@@ -274,6 +274,16 @@ impl Capacitor {
         }
     }
 
+    /// As wide, and 7.7 mm high: room for 47 uF at 63 V.
+    pub fn size_6x8(self) -> Self {
+        Capacitor { footprint: "Capacitor_SMD:CP_Elec_6.3x7.7", ..self }
+    }
+
+    /// 10 mm wide and 10.5 high: 47 uF at 100 V.
+    pub fn size_10x11(self) -> Self {
+        Capacitor { footprint: "Capacitor_SMD:CP_Elec_10x10.5", ..self }
+    }
+
     const STOCK: Stock = &[
         ("100n", "C49678", "CC0805KRX7R9BB104"),
         ("100n 100V", "C28233", "CL21B104KCFNNNE"),
@@ -281,6 +291,7 @@ impl Capacitor {
         ("2.2u 100V", "C577211", "CC1206KKX7R0BB225"),
         ("10u 25V", "C3039694", "CL21B106KAYQNNE"),
         ("22u 63V", "C51018397", "RVT63V22M6X5"),
+        ("47u 63V", "C47023121", "RVT63V47M6X8"),
     ];
 }
 

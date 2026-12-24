@@ -203,12 +203,12 @@ pub fn car<'a>(c: &'a Circuit, p: &'a Ports) -> World<'a> {
             .draw(ic.v33, Wave::step(0.0, (takes - 0.07).max(0.0), 12e-3, 1e-5)) // its model takes 70 mA
             .across(p.plug.high, p.plug.low, ohms(bus));
         let word = move |t: &Traces| t.across(p.plug.high, p.plug.low).between(15.5e-3, 16.9e-3).range();
-        scene("car", sim, 26.0, p).expect("a word on the bus", volts(1.5).to(3.0), word)
+        scene("car", sim, 36.0, p).expect("a word on the bus", volts(1.5).to(3.0), word)
     };
     World::new(with)
         .knob("the battery at", volts(12.6), volts(60.0))
         .knob("sinks to", volts(12.6), volts(0.0))
-        .knob("for", seconds(50e-6), seconds(10e-3))
+        .knob("for", seconds(50e-6), seconds(20e-3))
         .knob("a harness with", ohms(0.1), ohms(50.0))
         .knob("a controller that takes", amps(0.1), amps(1.0))
         .knob("a bus with", ohms(60.0), ohms(10.0))

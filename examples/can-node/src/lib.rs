@@ -125,7 +125,9 @@ impl Block for CanNode {
     type Ports = Ports;
 
     fn build(&self, c: &mut Circuit) -> Ports {
-        let input = c.block("input", &CarInput { twice: self.twice.0, ..CarInput::new(self.battery) });
+        // 22 uF carry it through a gap as well, but not if one of the two is broken and the other a few years old: `examples/age.rs`
+        let bulk = Capacitor::electrolytic(47e-6, 63.0).size_6x8();
+        let input = c.block("input", &CarInput { twice: self.twice.0, bulk, ..CarInput::new(self.battery) });
         let drawn = Esp32C3::DRAWS + Sn65hvd233::DRAWS;
         let converter = c.block("converter", &Buck(Wanted { volts: 3.3, amps: drawn, from: input.gives }));
         let mcu = c.block("mcu", &Controller { supply: converter.gives, light: true });
