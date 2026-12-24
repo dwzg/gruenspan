@@ -8,14 +8,22 @@ use gruenspan_parts::*;
 const SKIN: Ohms = ohms(1e6);
 
 /// Both begin with this: nothing flows if the cells are the wrong way round. Its body diode lets the first current through, and then its gate at ground turns it on.
-fn guarded(c: &mut Circuit, cells: Volts) -> [Node; 3] {
+fn guarded(c: &mut Circuit, cells: Volts, guard: bool) -> [Node; 3] {
     let (plus, gnd) = (c.node("plus"), c.node("gnd"));
     c.ground(gnd);
     let ends = [c.part("cells_plus", TestPad("cells +")), c.part("cells_minus", TestPad("cells -"))];
     c.join((plus, ends[0].pad));
     c.join((gnd, ends[1].pad));
-    let (q, r) = (c.part("guard", PmosAo3401a), c.part("guard_r", Resistor::new(100e3)));
     let rail = c.node("rail");
+    if !guard {
+        let bare = c.part("bare", Resistor::new(1e-3));
+        c.join((plus, bare.a));
+        c.join((rail, bare.b));
+        c.volts(plus, cells);
+        c.volts(rail, cells);
+        return [plus, gnd, rail];
+    }
+    let (q, r) = (c.part("guard", PmosAo3401a), c.part("guard_r", Resistor::new(100e3)));
     c.join((plus, q.drain));
     c.join((rail, q.source));
     c.join((q.gate, r.a));
@@ -50,7 +58,10 @@ fn contacts(c: &mut Circuit, from: Node, high: Node, gnd: Node, ohm: f64, supply
 }
 
 /// "Handshake lamp": it shines when somebody holds one dome in each hand.
-pub struct Lamp;
+pub struct Lamp {
+    /// As it was drawn, or with a wire for the transistor that keeps cells out that are the wrong way round.
+    pub guard: bool,
+}
 
 pub struct LampPorts {
     pub plus: Node,
@@ -63,7 +74,7 @@ impl Block for Lamp {
     type Ports = LampPorts;
 
     fn build(&self, c: &mut Circuit) -> LampPorts {
-        let [plus, gnd, rail] = guarded(c, volts(3.4).to(5.5));
+        let [plus, gnd, rail] = guarded(c, volts(3.4).to(5.5), self.guard);
         let (bulk, cin) =
             (c.part("bulk", Capacitor::electrolytic(100e-6, 10.0)), c.part("cin", Capacitor::ceramic(1e-6, 16.0)));
         let ldo = c.part("ldo", Ldo::RT9080_33);
@@ -149,7 +160,9 @@ pub fn lamp<'a>(c: &'a Circuit, p: &'a LampPorts) -> Guest<'a> {
 }
 
 /// "Touch torch": it shines while a finger bridges its two contacts.
-pub struct Torch;
+pub struct Torch {
+    pub guard: bool,
+}
 
 pub struct TorchPorts {
     pub plus: Node,
@@ -163,7 +176,7 @@ impl Block for Torch {
 
     fn build(&self, c: &mut Circuit) -> TorchPorts {
         let cells = volts(2.7).to(5.5);
-        let [plus, gnd, rail] = guarded(c, cells);
+        let [plus, gnd, rail] = guarded(c, cells, self.guard);
         let (led_r, led, q) =
             (c.part("led_r", Resistor::new(330.0)), c.part("led", RedLed), c.part("switch", NmosAo3400a));
         c.join((rail, led_r.a));

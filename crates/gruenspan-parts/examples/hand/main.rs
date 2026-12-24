@@ -26,6 +26,9 @@
 //!
 //! `-- parts`: is it the toys that are good, or the hand that is blind? Take out what protects them, one part at a time. That something may join two things stays in gruenspan only if in each toy one part at
 //! least is missed by a joining hand alone. Written down before that ran.
+//!
+//! It stays. Without the resistor before its first dome the lamp has 4.4 V at the controller when a coin lies between dome and cell, or its regulator makes 4.3 W of heat, and the torch sends 5 A through its
+//! transistor. Nothing else that happens says so. (That the lamp's LED has lost its resistor nobody sees: our scenes never turn it on.)
 mod toys;
 use gruenspan::guest::Guest;
 use gruenspan::prelude::*;
@@ -33,7 +36,7 @@ use gruenspan_worlds::childs_hand;
 
 /// What the hand says to one toy without some of its parts.
 fn without<B: Block>(
-    toy: &B,
+    toy: fn(bool) -> B,
     guest: for<'a> fn(&'a Circuit, &'a B::Ports) -> Guest<'a>,
     parts: &[(&str, bool)],
 ) -> Result<(), String> {
@@ -49,22 +52,21 @@ fn without<B: Block>(
     println!("| without | one after the other | joined |\n|---|---|---|");
     for (part, wire) in parts {
         let mut c = Circuit::new();
-        if *wire {
-            c.wire_instead(part)
-        } else {
-            c.leave_out(part)
+        match (*part, *wire) {
+            ("guard", _) => {}
+            (_, true) => c.wire_instead(part),
+            (_, false) => c.leave_out(part),
         }
-        let ports = toy.build(&mut c);
+        let ports = toy(*part != "guard").build(&mut c);
         let guest = guest(&c, &ports);
         let (mut happens, mut joined) = (vec![], vec![]);
-        for met in hand.receive(&guest)?.met {
-            let Some(wrong) = met.wrong else { continue };
+        for (event, wrong) in hand.happens(&guest).into_iter().zip(hand.stands(&guest)?) {
+            let Some(wrong) = wrong else { continue };
             // (known of the whole lamp: 40 A from a capacitor without losses)
-            if met.event.ends_with("the cells' plus and the cells' minus") {
+            if event.ends_with("the cells' plus and the cells' minus") {
                 continue;
             }
-            if met.event.starts_with("a pin") { &mut joined } else { &mut happens }
-                .push(format!("{}: {wrong}", met.event));
+            if event.starts_with("a pin") { &mut joined } else { &mut happens }.push(format!("{}: {wrong}", event));
         }
         println!(
             "| {part}, {} | {} | {} |",
@@ -87,11 +89,11 @@ fn main() -> Result<(), String> {
             ("down", false),
             ("led_r", true),
         ];
-        without(&toys::Lamp, toys::lamp, &[&both[..], &[("last", true)]].concat())?;
-        return without(&toys::Torch, toys::torch, &both);
+        without(|guard| toys::Lamp { guard }, toys::lamp, &[&both[..], &[("last", true)]].concat())?;
+        return without(|guard| toys::Torch { guard }, toys::torch, &both);
     }
     let (mut a, mut b) = (Circuit::new(), Circuit::new());
-    let (lamp, torch) = (toys::Lamp.build(&mut a), toys::Torch.build(&mut b));
+    let (lamp, torch) = (toys::Lamp { guard: true }.build(&mut a), toys::Torch { guard: true }.build(&mut b));
     println!("{}\n{}", a.check(), b.check());
     let hand = childs_hand(3);
     let (lamp, torch) = (toys::lamp(&a, &lamp), toys::torch(&b, &torch));

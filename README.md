@@ -135,7 +135,7 @@ cargo run --release -p gruenspan-board -- judge design.json layout.json --footpr
 |---|---|
 | `gruenspan` | The framework: quantities, parts, blocks, circuits, checks, simulation, the design file |
 | `gruenspan-parts` | Parts and circuits that know of no board |
-| `gruenspan-worlds` | Places to live in that know of no device: a car, a truck |
+| `gruenspan-worlds` | Places to live in that know of no device: a car, a truck, what is electrical about a child's hand |
 | `gruenspan-bench` | Firmware on a simulated board, by `embedded-hal` and `embedded-can` |
 | `gruenspan-board` | Footprints, the finished board as geometry, the filling, the print, and the checker |
 | `gruenspan-route` | Placer and router, taken over from Leiterbahn |

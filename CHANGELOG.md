@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `gruenspan`: a place says what its supply has in series (`Surroundings::behind`), and `Event::joins` joins any two things that a guest calls `reached`. `Surroundings::happens` names what happens to a guest.
+- `gruenspan-worlds`: `childs_hand`, as far as it is electrical.
 - `gruenspan`: numbers that get old: `Quantity::drifts`, `Life`, `Age`. `Sim::aged` and `Guest::aged` play a part, a block or all of a circuit so many years older, and `Sim::ageing` says of whom nobody knows how.
 - `gruenspan-parts`: electrolytic capacitors have losses. `CarInput::for_24v` therefore has two of them, and the right size.
 - `gruenspan`: quantities with units and origins, parts, blocks, circuits, checks by numbers, simulation with ngspice, `design.json`.

@@ -487,6 +487,11 @@ impl Surroundings {
         self.applies(guest).iter().map(|h| guest.meets(self.at_rest(), h, h.event.asked, Corner::Middle)).collect()
     }
 
+    /// What happens to this guest there, by name and in the order of [`stands`](Self::stands): what joins two things happens to each two that can be reached.
+    pub fn happens(&self, guest: &Guest) -> Vec<String> {
+        self.applies(guest).into_iter().map(|h| h.name).collect()
+    }
+
     /// Does it stand all that may happen there? Each event as bad as it may get, with all values in the middle, at their lowest and
     /// at their highest. For each what went wrong.
     pub fn stands(&self, guest: &Guest) -> Result<Vec<Option<String>>, String> {

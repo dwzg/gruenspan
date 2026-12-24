@@ -47,7 +47,7 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Fourteen ideas, tried
+## Fifteen ideas, tried
 
 What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
@@ -403,6 +403,39 @@ lives, or so many years at so many degrees. For the years there are two rules: C
 
 **What went wrong on the way.** The first run had new boards failing. The scene ended before the slowest filter was done, and nobody had noticed as the middle of all values just made it.
 
+### 15. A place that is no vehicle
+
+Both worlds were on wheels. Does the same way of saying things do for a child's hand? *Dead if* what happens there cannot be said as voltages at a few pins. So that we do not judge ourselves, two sessions of an AI worked for us that did not know what for. One listed twenty things that happen to small electronics in a child's hand, twenty in a pocket and twenty in a greenhouse, from recalls, standards and reports.
+The other drew [two toys](../crates/gruenspan-parts/examples/hand/toys.rs) with three AA cells: a lamp that shines when two hands hold its domes, and a torch without a chip that a finger turns on. [The rules, how to count, and our guesses](../crates/gruenspan-parts/examples/hand/main.rs) were written down before either had answered.
+
+gruenspan learned two words for it. A place says [what its supply has in series](../crates/gruenspan/src/guest.rs), as three small cells have more than a car's battery. And a guest says what one can reach, `reached("one dome", …)`, any two of which something may join: a finger, a mouth, a coin.
+
+| Of 20 things on the list, these can be said | We guessed | It is |
+|---|---|---|
+| a child's hand | half | 5 |
+| a pocket | a third | 3 |
+| a greenhouse | two thirds | 4 |
+
+**The idea is dead, and not narrowly.** We had asked for half. (In the hand: a rod or a bent contact over the cells, cells the wrong way round, old ones among new ones, salt water. In the pocket: lint in a contact, sweat in a socket, contacts that send current into the skin. In the greenhouse: no sun, no mains, a gnawed cable, lightning near a wire. The counting is ours.) A car would hardly pass by this rule either: ISO 16750 has parts of its own for shaking, weather and chemicals, and ours is made from the
+one on electricity. A world here is what is electrical about a place, and not the place.
+
+**It is dead by the third rule as well**: the hand found nothing wrong with either toy. The lamp gives up when a fifth is left in its cells, and its designer had said so. A coin over the cells draws 40 A out of its capacitor, if that has next to no losses, and its maker does not say how little it has. We had guessed four things that go wrong.
+
+**But the hand is not blind, the toys are good.** We took out what protects them, one part at a time:
+
+| Without | What the hand says |
+|---|---|
+| the transistor against cells the wrong way round | lamp: -4.8 V at capacitor and regulator. Torch: 4.9 A through its small diodes |
+| the resistor before the first contact | lamp: with a coin from there to a cell 4.4 V at the controller, or 4.3 W in the regulator. Torch: 5.2 A through its transistor |
+| the resistor behind the second contact | lamp: with a coin 1.3 A through a small diode, with all values at their lowest. Torch: nothing |
+| one of the diodes at the contacts, the resistor at the transistor's gate | nothing. The diodes are there for static discharge, which this place leaves out |
+
+Of the resistors at the contacts only the coin tells, and only as it reaches the cells too. That one can reach those we said after the list had come, where a rod gets into the box and contacts bend. Whoever draws a toy whose box stays shut need not say so, and then nobody misses them. So [`childs_hand`](../crates/gruenspan-worlds/src/lib.rs) stays, with the name "as far as it is electrical" and a list of what it leaves out, and so does joining.
+
+**What went wrong on the way.** In the first run both toys died of cells the wrong way round. Our place had turned them round within 10 us and while they touched. A child takes them out first. We had also taken the voltage of tired cells under load for the one without. Both were put right after we had seen the result.
+
+**What the list says instead.** Eight of its twenty things are not about what happens to the toy but about what the toy does to the hand: it gets hot. No world here asks for that. See [below](#ideas-that-are-not-built).
+
 ### By-products
 
 - **A repair guide.** The same table read backwards leads from "it says nothing on the bus" with a voltmeter to 8 suspects on average, and says where one more test pad would help the most.
@@ -413,7 +446,7 @@ lives, or so many years at so many degrees. For the years there are two rules: C
 Whoever wrote the scenes also wrote the circuit. Only single faults are tried, and in idea 13 two that do no harm alone, with everything in the middle of its tolerances unless a scene says otherwise. A loose pin is taken to lie at 0 V. The converter's model knows
 no switching, so of 11 faults there sabotage learns nothing but that.
 
-Of the worlds there are two, both on wheels, and both ask only a supply and signal lines. The levels are what others say of ISO 16750-2 and ISO 7637-2; we have not read the standards. Whether a device has to work or to recover is our choice. Heat, radio, bursts of nanoseconds and
+Of the worlds there are three, two of them on wheels, and each is only what is electrical about its place. The levels are what others say of ISO 16750-2 and ISO 7637-2; we have not read the standards. Of IEC 62115 it is an old edition, and what salt water and a mouth have between two contacts is our estimate. Whether a device has to work or to recover is our choice. Heat, radio, bursts of nanoseconds and
 static discharge are left out, and each world says so. How long the surge stopper takes 39 W is drawn on from a curve that ends at a quarter of that time, and can-node's life in the car hangs on it. A version's number was tried on one block, by those who wrote it, and it means something only for the world it was measured in.
 
 What a part needs is said of three chips and of the ADC, so whatever else a model does not know can still be taken from it. The predictions for the game were ours, and so were the needs, written after we had seen what went wrong on the supply. The enemy knows two events in a row and not three, and that it finds nothing
@@ -431,7 +464,8 @@ Nothing of this has been held against a real board. And the methods are not new:
 
 Each with the experiment that could kill it.
 
-- **A place that is no vehicle.** A greenhouse, a pocket, a child's hand. *Dead if* what happens there cannot be said as voltages at a few pins.
+- **The device happens to the place.** A car asks whether the device lives. A hand asks whether the hand does: after each single fault, how many watts come out of the cells, where do they go, and what flows through whoever holds on? Toys are tested like that (IEC 62115, clause 9). *Dead if* it names no fault that the designer of our two toys has not named already: four of the lamp's parts, and none of the torch's.
+- **An order is as clear as its answers are alike.** Give the same order to several designers who know nothing of each other, and let the worlds say where the boards that they draw behave differently. Each such place is a sentence missing in the order. *Dead if* the differences are taste only, or if reading the order finds the same.
 
 ## What is taken over from Leiterbahn
 
@@ -522,6 +556,8 @@ Each with the experiment that could kill it.
 
 16. **Age as a knob**: what goes first? *Go on if* the datasheets have enough numbers.
     *Done (2026-12-24):* for capacitors, resistors and coils, see above, and not for what guards the board. can-node's input has twice the capacitors that it had.
+17. **A place that is no vehicle**: does a child's hand fit into volts and ohms? *Go on if* half of what happens there does.
+    *Done (2026-12-24):* it does not, see above. What is left of it is a world that says how little of the place it is, and a coin that finds missing resistors.
 
 ## Risks
 

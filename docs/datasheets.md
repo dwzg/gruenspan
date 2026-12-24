@@ -77,4 +77,7 @@ most: there the coil may be past its limit for a moment. TI itself recommends a 
   goes on until about 3.5 V. How long the ESP32-C3 takes to boot (30 ms) is a guess in can-node's tests.
 - **Rules of thumb:** 0.8 as the converter's efficiency, half the gain of a transistor that is cold and saturated.
 - **The heat of a linear regulator** in SOT-223 is marked as unchecked. No product stands behind it: it is there to be compared with.
+- **Skin, a mouth, salt water** between two contacts: 7.1 kohm is what a review for NASA has measured on fingers in salt water. 170 and 60 ohm are worked out from how well saliva and water with 1 % salt conduct,
+  for 1 cm2 at 1 cm. Nobody has measured them.
+- **How little an electrolytic capacitor loses** its maker does not say, only how much. The simulation goes down to 1 milliohm, and so sees 40 A when a coin lies over it.
 - **Distances in the layout rules** are ours. The datasheets only say "close".

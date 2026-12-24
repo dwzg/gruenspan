@@ -147,7 +147,13 @@ pub fn childs_hand(cells: u32) -> Surroundings {
         "a child that holds on to what moves: a motor is the toy's own",
         "more cells than there is room for (IEC 62115, 9.7), and cells of a kind with another voltage",
     ];
-    Surroundings { name: "a child's hand".into(), rest, behind: ohms(0.225 * n), events, left_out }
+    Surroundings {
+        name: "a child's hand, as far as it is electrical".into(),
+        rest,
+        behind: ohms(0.225 * n),
+        events,
+        left_out,
+    }
 }
 
 fn on_wheels(l: Levels) -> Surroundings {
