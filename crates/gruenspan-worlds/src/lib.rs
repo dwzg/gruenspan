@@ -94,6 +94,11 @@ pub fn childs_hand(cells: u32) -> Surroundings {
     let all = |each: f64| volts(each * n);
     let stays = |name: &str, volts: Volts, ohm: f64| Event::for_good(name, volts).behind(ohm);
     let touches = |name: &str, ohm: f64| Event::joins(name, ohms(ohm)).asks(ToRecover).from(ohms(1e7), ohms(1e-3));
+    // the old ones come out first. Nobody turns them round while they touch
+    let put_in = |name: &str, volts: Volts| {
+        let shape = |v, _| vec![(1e-3, 0.0), (0.3, 0.0), (0.301, v), (0.8, v), (0.801, 0.0), (1.1, 0.0)];
+        Event::passing(name, volts, shape).asks(ToRecover)
+    };
     let (zero, twice) = (volts(0.0), all(3.0));
     let events = vec![
         stays("an ordinary day", rest, 0.225 * n).from(rest, rest),
@@ -103,18 +108,19 @@ pub fn childs_hand(cells: u32) -> Surroundings {
         stays("the cells are lithium cells", all(1.83), 0.15 * n)
             .from(rest, twice)
             .source(cells!("L91 and L92 handbook: up to 1.83 V fresh")),
-        stays("a fifth is left in the cells", all(1.1), 0.63 * n)
+        // (1.1 V at 10 ohm, so that is what 1.17 V behind 0.63 ohm give)
+        stays("a fifth is left in the cells", all(1.17), 0.63 * n)
             .from(rest, zero)
-            .source(cells!("Alkaline Handbook: about 20 % left at 1.1 V; figure 10, by eye: 0.63 ohm")),
+            .source(cells!("Alkaline Handbook: about 20 % left at 1.1 V under load; figure 10, by eye: 0.63 ohm")),
         stays("one empty cell among fresh ones", volts(1.6 * (n - 1.0) + 0.85), 0.15 * (n - 1.0) + 0.63)
             .from(rest, zero)
             .source(cells!("Alkaline Handbook: do not mix; figure 10, by eye: 0.85 V and 0.63 ohm")),
-        stays("one cell is the wrong way round", volts(1.6 * (n - 2.0)), 0.15 * n)
-            .asks(ToRecover)
+        put_in("one cell is the wrong way round", volts(1.6 * (n - 2.0)))
+            .behind(0.15 * n)
             .from(rest, all(-1.6))
             .source(toys!("14.9 names reversed cells")),
-        stays("all cells are the wrong way round", all(-1.6), 0.15 * n)
-            .asks(ToRecover)
+        put_in("all cells are the wrong way round", all(-1.6))
+            .behind(0.15 * n)
             .from(zero, all(-6.4))
             .source(toys!("5.13: battery toys are also tested with the polarity reversed")),
         Event::passing("it falls, and the cells jump off their contacts for", seconds(0.2), |long, _| {
