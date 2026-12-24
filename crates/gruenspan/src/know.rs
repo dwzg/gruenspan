@@ -73,6 +73,10 @@ pub struct Says {
     pub looks: f64,
 }
 
+type Hear<'a> = Box<dyn Fn(&Traces, f64) -> Option<bool> + 'a>;
+/// The looks, those of each bench alone, and the faults with which its program does not run.
+type Looks = (Vec<Look>, Vec<Look>, Vec<usize>);
+
 /// Somebody else at the same wires.
 struct Others<'a> {
     says: Says,
@@ -82,7 +86,7 @@ struct Others<'a> {
     /// They say a word while the wave is 1.
     answer: Box<dyn Fn(Sim<'a>, Wave) -> Sim<'a> + 'a>,
     /// Whether they hear a word at this moment. Nobody knows: `None`.
-    hear: Box<dyn Fn(&Traces, f64) -> Option<bool> + 'a>,
+    hear: Hear<'a>,
 }
 
 /// Something that is broken where the board ends.
@@ -431,13 +435,7 @@ impl<'a> Insider<'a> {
     }
 
     /// `whole`: a board with nothing broken gets so many mixtures more. To call it broken is the worst mistake there is.
-    fn look(
-        &self,
-        steps: &[Step],
-        faults: &[Option<Fault>],
-        corners: &[Corner],
-        whole: u32,
-    ) -> Result<(Vec<Look>, Vec<Look>, Vec<usize>), String> {
+    fn look(&self, steps: &[Step], faults: &[Option<Fault>], corners: &[Corner], whole: u32) -> Result<Looks, String> {
         let mut all = vec![];
         let mut whose = vec![];
         for (n, fault) in faults.iter().enumerate() {

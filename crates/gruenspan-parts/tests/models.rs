@@ -205,3 +205,33 @@ fn a_divider_for_an_adc_uses_what_it_takes_and_no_more() {
         assert!((2.1..=2.5).contains(&most), "{top} V: {most} V from {d:?}");
     }
 }
+
+/// It works by what lies between its supply and its own ground. It once worked without either, and nobody missed them.
+#[test]
+fn a_transceiver_needs_its_supply_and_its_ground() {
+    let mut c = Circuit::new();
+    let (ic, end) = (c.part("ic", Sn65hvd233), c.part("end", Resistor { ohms: ohms(60.0) }));
+    let gnd = c.node("gnd");
+    c.ground(gnd);
+    let (supply, talk) = (c.node("supply"), c.node("talk"));
+    c.join((supply, ic.vcc));
+    c.join((talk, ic.d));
+    c.join((gnd, ic.gnd, ic.slope));
+    c.join((ic.canh, end.a));
+    c.join((ic.canl, end.b));
+    let bus = |says: f64, broken: &str| {
+        let sim = Sim::new(&c).drive(supply, Wave::step(0.0, 3.3, 0.0, 1e-4)).drive(talk, Wave::Steady(says));
+        let fault = c.faults("").into_iter().find(|f| f.name(&c) == broken);
+        assert!(fault.is_some() || broken.is_empty(), "nobody knows {broken}");
+        let sim = fault.into_iter().fold(sim, |sim, f| sim.broken(f));
+        let run = sim.run(seconds(2e-3), seconds(1e-5)).unwrap();
+        run.across(ic.canh, ic.canl).between(1e-3, 2e-3).mean()
+    };
+    let says = Sn65hvd233::SAYS;
+    assert!((says.lo..=says.hi).contains(&bus(0.0, "")), "{}", bus(0.0, ""));
+    for (what, volts) in
+        [("silent", bus(3.3, "")), ("supply", bus(0.0, "ic.vcc open")), ("ground", bus(0.0, "ic.gnd open"))]
+    {
+        assert!(volts.abs() < 0.1, "{what}: {volts} V");
+    }
+}

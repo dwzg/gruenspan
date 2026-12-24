@@ -47,7 +47,7 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Ten ideas, tried
+## Eleven ideas, tried
 
 What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
@@ -80,8 +80,8 @@ what fails everything is taken away that is not needed for it. For cars and aero
 
 *What it found* for can-node, with six knobs:
 
-- a battery that sinks to 0 V for a moment, or a little for 10 ms, is harmless. To 4.7 V for 5 ms is too much. That is an engine being started;
-- 23 ohm in the harness and a controller that takes 385 mA: either alone is far from any limit.
+- a battery that sinks to 0 V for a moment, or a little for 10 ms, is harmless. To 4.7 V for 4 ms is too much. That is an engine being started;
+- 23 ohm in the harness and a controller that takes 375 mA: either alone is far from any limit.
 
 A third one was a false alarm, and stood here for a day: a battery that comes back after 2.7 ms and sends 30.1 A through the input diode, which stands 30. Those 30 A are for 8.3 ms, and this lasted 0.05. A
 limit now knows for how long it is meant (`Limit::Surge`).
@@ -256,14 +256,14 @@ transistor and 18 without. So it was dead. The mistake was to call a fault notic
 - **A second divider is a witness**, by half a fault, for three parts instead of six. It is not much. can-node has it now, and the transistor is gone.
 - **The mistake that the enemy found in idea 7 is gone too.** With 6 V left in the battery the ignition is still on.
 
-The same question for each part of the new board, with what we had said before (36 of 42 were so):
+The same question for each part of the new board, with what we had said before (37 of 42 were so):
 
 | | |
 |---|---|
 | It works: 25 | Without it something that is asked for goes wrong |
 | A witness: 3 | the second divider's two resistors, and the divider as a whole |
-| A burden: 1 | `bus.quiet`, a pull-up at the line on which the node talks. It holds the line up also when the transceiver has lost its supply, and so hides that. It is there against noise, of which no scene has any, so it stays, as a question |
-| Neither: 13 | Capacitors of which one could go, as the numbers do not know where each of them stands. The converter's boot capacitor, as its model knows no switching. And what is there against noise, or as an option |
+| A burden: 0 | We had said one here: `bus.quiet`, a pull-up at the line on which the node talks, as it hides that the transceiver has lost its supply. That was a mistake in our transceiver ([idea 11](#11-asking-the-neighbours)), and with the mended one it is neither. Only this part was tried again |
+| Neither: 14 | The pull-up `bus.quiet`, against noise, of which no scene has any. Capacitors of which one could go, as the numbers do not know where each of them stands. The converter's boot capacitor, as its model knows no switching. And what is there against noise, or as an option |
 
 **The first run of that called the controller a burden.** The scenes drive its pins from outside, so nobody missed it, and without it nobody was left to look. Now whoever looks cannot be left out.
 
@@ -274,6 +274,42 @@ chip, and a divider by 11 cannot. No scene has the node sleep, so gruenspan coul
 
 For safety in cars and plants this is done by hand, with a rate for each fault: the bad ones are called [dangerous undetected](https://arxiv.org/html/2603.21770v1), and a witness is a safety mechanism. What is added here is that circuit, scenes and the chip's own look come from one source, so that one can ask for each
 part and for five circuits instead of one.
+
+### 11. Asking the neighbours
+
+Five of the 17 bad ones that were left are wires and pins of the bus that have come loose. We thought that the node still hears itself then, and nobody else does. On a CAN bus everybody confirms each frame, so a node that is never confirmed could know. But the others may just be asleep.
+
+There is somebody who never sleeps: **the two resistors at the ends of the bus**. When nobody says a word any more they pull its two lines together, in nanoseconds. Behind a cut wire they are gone. Then a word goes on when it is long over, for microseconds, until only what the transceiver has to ground
+has brought the lines back. A CAN controller compares each bit that it says with what it hears. So the node hears its own words go on, takes that for somebody more important, and gives way, each time, without end. That costs no part, and nobody has to be awake.
+
+So we let both ways compete, and a third: every node tells the others whether its ignition is on, so one whose wire is off can know better. With the [rules and guesses](../examples/can-node/examples/neighbours.rs) written before:
+
+| can-node has its own pins, and | Bad ones, as we guessed | Reckoned | Judged |
+|---|---|---|---|
+| nothing else | 16.7 | 16.7 | 16.7 |
+| it asks, and the others may be asleep at any time | 15.7 | 15.7 | 15.8 |
+| it asks, and the ignition wakes all | 14.2 | 14.2 | 14.3 |
+| it listens to itself, and asks nobody | 12.9 | 13.0 | 13.1 |
+| both | 12.7 | 12.8 | 12.9 |
+| both, and the others tell of the ignition | 11.7 | 11.8 | 11.9 |
+| **as it is built: it listens to itself, and is told of the ignition** | | 12.0 | 12.1 |
+
+- **To ask whether anybody confirms is dead.** Beside the resistors it is worth 0.17 of a fault, and we had asked for a quarter.
+- **What the others know is worth one fault.** A wire of the ignition that is off, or shorted to ground, looks like an ignition that is off. Now the node says so after a second, and that it may as well be the others who are wrong.
+- **Mine, or behind my plug?** A bus that is shorted somewhere looks the same as one that is shorted here. Before, the node blamed itself. Now it says that it may be either. A cut wire of its own it tells from a bus that is cut further on, as then one of the two resistors is still there. One mistake is left: with somebody who holds the bus for ever it still blames itself alone once in 20. By the letter that breaks one of our rules. Its own pins say so before it asks anybody, so it says nothing against asking.
+
+**This was the second round.** The first was dead, by two of its rules. With the bus shorted or held further on the node blamed itself alone in 29 cases of 40, as we had shown it such a bus with one battery only. And gruenspan had asked whether a fault may go unnoticed, but the judge how often.
+
+**It also found mistakes in our transceiver.** Its model had no capacitors, so a word was over at once, whatever was cut: that is why we thought that the node still hears itself. And it took no current from its supply, so with that pin off it still worked, and nobody noticed. That one was no bad fault at all, but one of the model, and the numbers of the
+ideas before this one still have it: 17 should have been 16. When that was mended, the list of what nobody misses had a new line: the chip's own ground pin, "nobody knows why". We had counted its voltages from the board's ground. And a test failed, rightly: when the chip takes all it may, from one moment to the next, just while the node says a word, then with one mixture of tolerances of eight its 3.3 V sink to 2.99 V for less than 0.1 ms, and it wants 3.0. **That is not mended.** It needs more
+capacitance behind the converter, which is probe-wink's converter too.
+
+**And the simulated board corrected the firmware.** We had been sure that such a node makes 32 errors and is off the bus, and had written the firmware for that. Run against the board it waited for ever. A CAN controller that hears a word where it says none counts no error while the first bits of a frame go out, as others may speak
+there too. It gives way to its own echo. If nobody confirms it, it does count, up to 128. So the sign is: for a second nothing got out, nobody was heard, and the errors are below 128. And if it had been heard before, it says that it may be somebody who holds the bus, as its own pins have not looked since.
+
+**What it does not know.** How much a metre of cable holds is a guess, and so is that the others start within a second. The delays of the transceiver are left out: they make a word seem longer, never shorter. That it gives way is simulated for one frame, and the second after which it counts only on a bus that a test makes up. No chip has done either.
+
+That missing resistors make a CAN bus fail is known to everybody who has forgotten them. That one can find a cut wire by them too: [General Motors](https://patentimages.storage.googleapis.com/4f/27/89/c5db670d17b809/US9568533.pdf) measures the resistance of the bus for it, with one controller that watches it for all.
 
 ### By-products
 
@@ -303,8 +339,8 @@ Nothing of this has been held against a real board. And the methods are not new:
 
 Each with the experiment that could kill it.
 
-- **Ask the neighbour.** Five of the 17 are wires and pins of the bus that have come loose: the node still hears itself, and nobody else does. On a CAN bus any other node confirms each frame, so one that is never confirmed could know. *Dead if* it
-  cannot tell its own broken wire from a bus on which nobody else is awake.
+- **Wake what sleeps.** Six of the bad ones left are guards: the diodes at the plugs, the large capacitor, the diode against a battery the wrong way round. Nobody misses them until the day they are needed. Can the node try them itself, with what is on the board, or with one part more? *Dead if* each needs a
+  surge to show itself.
 - **Sleeping faults, in pairs.** 18 faults do not show until a second thing happens. Which pairs are deadly, and which test at switching on would wake the first of them? *Dead if* the pairs, some 11,000, tell nothing that the single faults do not.
 - **Age as a knob.** Capacitors dry out, contacts corrode, batteries get weak. A world with years in it says what goes first. *Dead if* no datasheet gives enough numbers for it.
 - **A place that is no vehicle.** A greenhouse, a pocket, a child's hand. *Dead if* what happens there cannot be said as voltages at a few pins.
@@ -389,6 +425,8 @@ Each with the experiment that could kill it.
 
 12. **What a part is worth as a witness**: what is it there for, if it does no job? *Go on if* the answer is not always the same, and a judge agrees.
     *Done (2026-12-24):* at the second try, see above. can-node measures its ignition twice now, and the transistor is gone.
+13. **Asking the neighbours**: does a node find its cut wires, and does it know them from a sleeping bus? *Go on if* asking brings more than listening.
+    *Done (2026-12-24):* it does not, but listening does. can-node hears its own cut wires by the resistors at the ends of the bus, and believes the others about the ignition.
 
 ## Risks
 

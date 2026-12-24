@@ -104,11 +104,23 @@ pub fn know(hands: &mut impl Hands, delay: &mut impl DelayNs) -> Found {
 }
 
 impl Found {
-    /// By their numbers. None of them: something is wrong all the same.
+    /// By their numbers.
     pub fn one_of(all: &[u8]) -> Found {
         let mut out = Suspects([0; _]);
         all.iter().for_each(|f| out.0[usize::from(f / 32)] |= 1 << (f % 32));
-        if all.is_empty() { Found::Unknown } else { Found::OneOf(out) }
+        Found::OneOf(out)
+    }
+
+    /// Or it is something beyond the plug.
+    pub fn or_beyond(self) -> Found {
+        let last = FAULTS.len() - 1;
+        match self {
+            Found::OneOf(Suspects(mut all)) => {
+                all[last / 32] |= 1 << (last % 32);
+                Found::OneOf(Suspects(all))
+            }
+            other => other,
+        }
     }
 
     /// For the bus: 1 and how many suspects there are and the first six, or 2 if it knows none. `None`: there is nothing to tell.

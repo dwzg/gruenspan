@@ -2,8 +2,9 @@
 use can_node::inside::insider;
 use can_node::{CanNode, Ports, circuit};
 use can_node_firmware::inside::{Act, Found, Hands, know};
-use can_node_firmware::know::{BLOCKS, FAULTS, HANDS, MARK, OFF_HERE, ON_HERE};
+use can_node_firmware::know::{BLOCKS, FAULTS, HANDS, MARK, MUTE, OFF_HERE};
 use can_node_firmware::{BROKEN, Line, Millivolts, Node, RATE, STATUS, STRANGE, TURN};
+use embedded_can::nb::Can as _;
 use embedded_can::{Frame as _, Id};
 use embedded_hal::delay::DelayNs;
 use gruenspan::sim::{Corner, Sim, Wave};
@@ -261,26 +262,112 @@ fn a_broken_one_tells_the_others() {
     assert!(frames[1..].iter().any(|f| f.1.id() == id(STATUS + 1)), "and goes on with its work: {frames:?}");
 }
 
-/// A wire of the bus is cut. The two resistors at its ends never sleep, and without them its own word goes on when it is long over: its CAN controller soon has enough of that. (Nobody
-/// else can be told of it but whoever looks at the LED.)
+/// A wire of the bus is cut. The two resistors at its ends never sleep, and without them a word goes on when it is long over: until after the moment at which the CAN controller reads the
+/// next bit.
 #[test]
-fn a_cut_wire_is_known_without_asking() {
+fn behind_a_cut_wire_a_word_goes_on() {
     let (c, p) = circuit(&CanNode::default());
+    let bit = 1_000_000_000 / RATE;
+    // whether it still hears a word at the end of it, and at 0.8 of the next bit
+    let hears = |broken: &str| {
+        let out = RefCell::new((false, false));
+        let run = bench(&c, &p, 0.05).node(p.plug.high, p.plug.low, RATE.into(), &[]).run(
+            world(&c, &p, on(), broken),
+            |mcu| {
+                let (mut tx, mut rx, mut delay) = (mcu.pad(p.bus.tx), mcu.pad(p.bus.rx), mcu.delay());
+                tx.drive(Some(true));
+                delay.delay_ms(1);
+                tx.drive(Some(false));
+                delay.delay_ns(bit / 2);
+                let word = !rx.is_high();
+                tx.drive(Some(true));
+                delay.delay_ns(bit * 4 / 5);
+                *out.borrow_mut() = (word, !rx.is_high());
+            },
+        );
+        run.unwrap();
+        out.into_inner()
+    };
+    assert_eq!(hears(""), (true, false));
     for broken in ["plug.high open", "plug.low open", "bus.ic.canh open"] {
-        assert_eq!(finds(broken, on()), Found::Nothing, "{broken}: its pins know nothing of it");
-        let found = RefCell::new(Found::Nothing);
-        let run = bench(&c, &p, 0.12).run(world(&c, &p, on(), broken), |mcu| {
-            let mut delay = mcu.delay();
-            let mut node = node(mcu, &p);
-            loop {
-                node.turn();
-                *found.borrow_mut() = node.found();
-                delay.delay_ms(TURN);
-            }
+        assert_eq!(hears(broken), (true, true), "{broken}");
+    }
+}
+
+/// What its CAN controller makes of that: it takes its own echo for somebody more important, and gives way. Nothing gets out, and it does not count that as its error. If nobody is there to
+/// confirm it, it counts.
+#[test]
+fn behind_a_cut_wire_it_gives_way_to_itself() {
+    let (c, p) = circuit(&CanNode::default());
+    // whether the frame has gone out after 0.3 ms, and the errors
+    let says = |broken: &str, others: bool| {
+        let out = RefCell::new((false, 0));
+        let bench = bench(&c, &p, 0.0436);
+        let bench = if others { bench.node(p.plug.high, p.plug.low, RATE.into(), &[]) } else { bench };
+        let run = bench.run(world(&c, &p, on(), broken), |mcu| {
+            let (mut can, mut delay) = (Can(mcu.can(p.bus.tx, p.bus.rx, RATE.into())), mcu.delay());
+            delay.delay_ms(1);
+            let frame = status(1, true).unwrap();
+            can.transmit(&frame).unwrap();
+            delay.delay_us(300);
+            let errors = can.errors();
+            *out.borrow_mut() = (can.transmit(&frame).is_ok(), errors);
         });
         run.unwrap();
-        let found = found.into_inner();
-        assert!(has(found, broken) && !beyond(found), "{broken}: {found:?}");
+        out.into_inner()
+    };
+    assert_eq!(says("", true), (true, 0));
+    let (gone, errors) = says("", false);
+    assert!(!gone && errors > 0, "{errors} errors");
+    for broken in ["plug.high open", "plug.low open"] {
+        assert_eq!(says(broken, true), (false, 0), "{broken}");
+    }
+}
+
+/// Somebody else speaks: that is how it knows that it only has to wait for its turn.
+#[test]
+fn behind_a_cut_wire_it_hears_nobody() {
+    let (c, p) = circuit(&CanNode::default());
+    let hears = |broken: &str| {
+        let out = RefCell::new(false);
+        // one speaks, and another one confirms it
+        let says = [(0.0432, status(2, true).unwrap())];
+        let one = bench(&c, &p, 0.0438).node(p.plug.high, p.plug.low, RATE.into(), &says);
+        let both = one.node(p.plug.high, p.plug.low, RATE.into(), &[]);
+        let run = both.run(world(&c, &p, on(), broken), |mcu| {
+            let (mut can, mut delay) = (Can(mcu.can(p.bus.tx, p.bus.rx, RATE.into())), mcu.delay());
+            delay.delay_us(1500);
+            *out.borrow_mut() = can.receive().is_ok();
+        });
+        run.unwrap();
+        out.into_inner()
+    };
+    assert!(hears(""));
+    for broken in ["plug.high open", "plug.low open", "bus.ic.canh open", "bus.ic.canl open"] {
+        assert!(!hears(broken), "{broken}");
+    }
+}
+
+/// So it can tell a cut wire from others who are asleep.
+#[test]
+fn who_does_not_get_a_word_out_knows_why() {
+    for on in [false, true] {
+        let cut = || Told { stuck: Some(1), ..Told::default() };
+        assert_eq!(hears(on, &cut(), STRANGE / 2), Found::Nothing, "it may be a busy bus");
+        let found = hears(on, &cut(), 2 * STRANGE);
+        assert_eq!(found, Found::one_of(MUTE));
+        for broken in ["plug.high open", "plug.low open", "bus.ic.canh open", "bus.ic.canl open"] {
+            assert!(has(found, broken), "{broken}: {found:?}");
+        }
+        assert!(!beyond(found), "it is its own wire");
+        assert_eq!(hears(on, &Told { errors: 128, ..cut() }, 10 * STRANGE), Found::Nothing, "they are asleep");
+        let others = Frame::new(embedded_can::StandardId::new(0x10).unwrap(), &[]);
+        assert_eq!(hears(on, &Told { says: others, ..cut() }, 10 * STRANGE), Found::Nothing, "it is not its turn");
+        // it has been heard, and then no more. Its pins have not seen that, so it may be anybody who holds the bus
+        let found = hears(on, &Told { stuck: Some(5), ..cut() }, 3 * STRANGE);
+        assert!(has(found, "plug.high open") && beyond(found), "{found:?}");
+        // what makes it hear nothing where it says something is no cut wire
+        assert_eq!(hears(on, &Told { off: true, ..Told::default() }, 1), Found::Unknown);
     }
 }
 
@@ -301,7 +388,10 @@ fn beyond(found: Found) -> bool {
 /// A bus of which somebody says how it goes.
 #[derive(Clone, Default)]
 struct Told {
+    off: bool,
     errors: u8,
+    /// It takes so many frames. Of these the last one does not get out.
+    stuck: Option<usize>,
     /// What the others say in each turn.
     says: Option<Frame>,
     sent: std::rc::Rc<RefCell<Vec<Frame>>>,
@@ -314,7 +404,7 @@ impl Line for Told {
     }
 
     fn is_off(&self) -> bool {
-        false
+        self.off
     }
 }
 
@@ -323,7 +413,9 @@ impl embedded_can::nb::Can for Told {
     type Error = embedded_can::ErrorKind;
 
     fn transmit(&mut self, frame: &Frame) -> nb::Result<Option<Frame>, Self::Error> {
-        self.fresh = true;
+        if self.stuck == Some(self.sent.borrow().len()) {
+            return Err(nb::Error::WouldBlock);
+        }
         self.sent.borrow_mut().push(frame.clone());
         Ok(None)
     }
@@ -369,15 +461,12 @@ fn status(who: u16, on: bool) -> Option<Frame> {
     Frame::new(embedded_can::StandardId::new(STATUS + who).unwrap(), &[on.into(), 0x31, 0, 7])
 }
 
-/// Nobody confirms what it says. While the ignition is off that means nothing: they are asleep.
+/// Nobody says anything: they are asleep, or it is alone.
 #[test]
-fn alone_it_blames_nobody_who_sleeps() {
-    let bus = Told { errors: 128, ..Told::default() };
-    assert_eq!(hears(false, &bus, 10 * STRANGE), Found::Nothing);
-    assert_eq!(hears(true, &bus, STRANGE), Found::Nothing, "they may start later");
-    let found = hears(true, &bus, 2 * STRANGE);
-    assert!(has(found, "bus.ic.canl open") && beyond(found), "{found:?}");
-    assert_eq!(hears(true, &Told { errors: 127, ..Told::default() }, 10 * STRANGE), Found::Nothing);
+fn who_hears_nobody_blames_nobody() {
+    for on in [false, true] {
+        assert_eq!(hears(on, &Told::default(), 10 * STRANGE), Found::Nothing);
+    }
 }
 
 /// The wire of the ignition has come off. By itself it cannot know, and the others say that it is on.
@@ -391,7 +480,9 @@ fn the_others_know_better_whether_the_ignition_is_on() {
     assert!(has(found, "plug.ignition open") && has(found, "plug.gnd to ignition"), "{found:?}");
     let told = |f: &Frame| f.id() == id(BROKEN + 1);
     assert_eq!(bus.sent.borrow().iter().filter(|f| told(f)).count(), 1, "it says so, once");
-    assert_eq!(hears(true, &Told { says: status(2, false), ..Told::default() }, 2 * STRANGE), Found::one_of(ON_HERE));
+    assert!(beyond(found), "or it is the others who are wrong");
+    // no fault of its own makes an ignition that is off look on. So that is not its trouble
+    assert_eq!(hears(true, &Told { says: status(2, false), ..Told::default() }, 10 * STRANGE), Found::Nothing);
     // what it says itself is no news
     assert_eq!(hears(false, &Told { says: status(1, true), ..Told::default() }, 10 * STRANGE), Found::Nothing);
 }

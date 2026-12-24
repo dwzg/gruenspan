@@ -1,6 +1,6 @@
 //! What can-node does: it tells the bus ten times a second whether the ignition is on, and the battery's voltage. The LED
 //! shines while the ignition is on. Before all that it looks at itself, and if something is broken it says what ([`inside`]). And later it listens: whether
-//! it hears itself on the bus, whether anybody confirms what it says, and whether the others say the same of the ignition.
+//! it hears itself on the bus, and whether the others say the same of the ignition.
 //!
 //! It knows neither chip nor simulation, only `embedded-hal` and `embedded-can`. `../chip` runs it on the ESP32-C3,
 //! `../tests/firmware.rs` on the simulated board.
@@ -14,7 +14,7 @@ use embedded_can::nb::Can;
 use embedded_can::{Frame, Id, StandardId};
 use embedded_hal::digital::OutputPin;
 use inside::Found;
-use know::{ALONE, MUTE, OFF_HERE, ON_HERE, UNHEARD};
+use know::{MUTE, OFF_HERE};
 
 /// [`Node::turn`] is to be called this often, in ms.
 pub const TURN: u32 = 5;
@@ -32,9 +32,6 @@ const STEADY: u8 = 6;
 const EVERY: u8 = 20;
 /// So many turns something has to be strange before it counts: a second. The others may start later, and turn off later.
 pub const STRANGE: u16 = 200;
-/// Errors after which a CAN controller has given up on being heard. If nobody confirms what it says it stays there, and if it does not hear itself it goes on
-/// until it is off the bus.
-const GIVEN_UP: u8 = 128;
 
 /// An analogue input. `embedded-hal` has none.
 pub trait Millivolts {
@@ -43,10 +40,13 @@ pub trait Millivolts {
 
 /// What the CAN controller knows of how it goes. `embedded-can` has no word for it.
 pub trait Line {
+    /// Its transmit error counter. If nobody confirms what it says, that goes to 128 and stays there.
     fn errors(&self) -> u8;
-    /// It has made so many that it is off the bus.
     fn is_off(&self) -> bool;
 }
+
+/// So many errors has whoever is confirmed by nobody.
+const UNCONFIRMED: u8 = 128;
 
 pub struct Node<I, V, L, C> {
     who: u16,
@@ -64,10 +64,15 @@ pub struct Node<I, V, L, C> {
     found: Found,
     told: bool,
     turns: u32,
-    /// For how many turns it has not been confirmed, has heard nobody, and has heard that the ignition is not as it looks here.
-    alone: u16,
+    /// Something is to go out; it was given up; and for how many turns nothing has gone out and nobody was heard.
+    waits: bool,
+    lost: bool,
+    silent: u16,
+    /// Something has gone out since the start.
+    spoke: bool,
+    /// For how many turns the others have said that the ignition is on, while here it looks off, and how long ago the last one spoke.
+    on_there: u16,
     deaf: u16,
-    other_key: u16,
 }
 
 impl<I: Millivolts, V: Millivolts, L: OutputPin, C: Can + Line> Node<I, V, L, C> {
@@ -86,9 +91,12 @@ impl<I: Millivolts, V: Millivolts, L: OutputPin, C: Can + Line> Node<I, V, L, C>
             found: Found::Nothing,
             told: false,
             turns: 0,
-            alone: 0,
+            waits: false,
+            lost: false,
+            silent: 0,
+            spoke: false,
+            on_there: 0,
             deaf: 0,
-            other_key: 0,
         }
     }
 
@@ -139,30 +147,37 @@ impl<I: Millivolts, V: Millivolts, L: OutputPin, C: Can + Line> Node<I, V, L, C>
 
     /// What the bus can tell of itself. Only if its own pins told it nothing: then it knows more already.
     fn listen(&mut self) {
-        let more = |n: u16, strange: bool| if strange { n.saturating_add(1) } else { 0 };
-        self.deaf = more(self.deaf, true);
+        self.deaf = self.deaf.saturating_add(1);
+        self.silent = if self.waits { self.silent.saturating_add(1) } else { 0 };
         while let Ok(frame) = self.can.receive() {
-            self.deaf = 0;
+            self.silent = 0; // others have more important things to say
             let Id::Standard(id) = frame.id() else { continue };
             if id.as_raw() & !0xf == STATUS && id.as_raw() != STATUS + self.who {
-                let same = frame.data().first() == Some(&u8::from(self.on));
-                self.other_key = if same { 0 } else { self.other_key.max(1) };
+                self.deaf = 0;
+                // if only one of them says the same as this one, that is enough
+                let on = !self.on && frame.data().first() == Some(&1);
+                self.on_there = if on { self.on_there.max(1) } else { 0 };
             }
         }
-        self.other_key = more(self.other_key, self.other_key > 0 && self.deaf < STRANGE);
-        self.alone = more(self.alone, self.on && self.can.errors() >= GIVEN_UP);
+        if self.on || self.deaf >= STRANGE {
+            self.on_there = 0;
+        }
+        self.on_there = self.on_there.saturating_add(self.on_there.min(1));
         if self.found != Found::Nothing {
             return;
         }
-        let found = match () {
-            _ if self.can.is_off() => MUTE,
-            _ if self.alone >= STRANGE && self.deaf >= STRANGE => ALONE,
-            _ if self.alone >= STRANGE => UNHEARD,
-            _ if self.other_key >= STRANGE && self.on => ON_HERE,
-            _ if self.other_key >= STRANGE => OFF_HERE,
+        self.found = match () {
+            // A wire is cut, and its own word goes on when it is long over. In the first bits of a frame a CAN controller takes that for somebody more important, and gives way.
+            // So it never gets anything out, and does not even count that as an error. If they were only asleep, it would count.
+            _ if self.can.is_off() => Found::Unknown,
+            _ if self.silent >= STRANGE && self.can.errors() < UNCONFIRMED => match Found::one_of(MUTE) {
+                // it was right once, so its own pins have not seen what is wrong now: somebody may hold the bus
+                found if self.spoke => found.or_beyond(),
+                found => found,
+            },
+            _ if self.on_there >= STRANGE => Found::one_of(OFF_HERE),
             _ => return,
         };
-        self.found = Found::one_of(found);
         // and now it says so
         (self.told, self.turns) = (false, 0);
     }
@@ -178,6 +193,20 @@ impl<I: Millivolts, V: Millivolts, L: OutputPin, C: Can + Line> Node<I, V, L, C>
 
     fn send(&mut self, id: u16, data: &[u8]) -> Result<(), ()> {
         let frame = C::Frame::new(StandardId::new(id).ok_or(())?, data).ok_or(())?;
-        self.can.transmit(&frame).map(|_| ()).map_err(|_| ())
+        match self.can.transmit(&frame) {
+            Ok(_) => {
+                // there is room for one: so the last one has gone out, or was given up
+                if self.waits && !self.lost {
+                    (self.silent, self.spoke) = (0, true);
+                }
+                (self.waits, self.lost) = (true, false);
+                Ok(())
+            }
+            Err(nb::Error::WouldBlock) => Err(()),
+            Err(nb::Error::Other(_)) => {
+                self.lost = true;
+                Err(())
+            }
+        }
     }
 }

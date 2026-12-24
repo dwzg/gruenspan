@@ -1139,9 +1139,11 @@ impl Spice<Sn65hvd233Pins> for Sn65hvd233 {
         deck.resistor(&vcc, &d, ohms(1e5));
         // slopes and no steps: one that says a word as soon as its supply suffices, and takes it away by that, has no solution
         let slope = |x: String| format!("max(0, min(1, {x}))");
-        let says = format!("{}*{}", slope(format!("(v({vcc})-2.4)/0.2")), slope(format!("(1.45-v({d}))/0.1")));
+        // all of it from its own ground: with that pin off it has no supply either
+        let supply = format!("(v({vcc})-v({gnd}))");
+        let says = format!("{}*{}", slope(format!("({supply}-2.4)/0.2")), slope(format!("(1.45-v({d})+v({gnd}))/0.1")));
         let leans = deck.pick(Self::LEANS);
-        let rests = |node: &str| format!("(1-{says})*(v({node})-0.7*v({vcc}))/{leans:e}");
+        let rests = |node: &str| format!("(1-{says})*(v({node})-v({gnd})-0.7*{supply})/{leans:e}");
         deck.resistor(&vcc, &gnd, ohms(3.3 / Self::IDLES.mid()));
         deck.resistor(&high, &low, Self::TIES);
         deck.capacitor(&high, &low, Self::HOLDS_BETWEEN);
@@ -1150,10 +1152,10 @@ impl Spice<Sn65hvd233Pins> for Sn65hvd233 {
         // what it says comes out of its supply
         deck.element('B', format!("{high} {vcc} I = {says}*(v({high})-v({vcc}))/19.5"));
         deck.element('B', format!("{high} {gnd} I = {}", rests(&high)));
-        deck.element('B', format!("{low} {gnd} I = {says}*v({low})/19.5 + {}", rests(&low)));
+        deck.element('B', format!("{low} {gnd} I = {says}*(v({low})-v({gnd}))/19.5 + {}", rests(&low)));
         let hears = slope(format!("(0.77-(v({high})-v({low})))/0.04"));
-        let on = slope(format!("(v({vcc})-1.5)/0.5"));
-        deck.element('B', format!("{r} {gnd} I = {on}*(v({r})-v({vcc})*{hears})/50"));
+        let on = slope(format!("({supply}-1.5)/0.5"));
+        deck.element('B', format!("{r} {gnd} I = {on}*(v({r})-v({gnd})-{supply}*{hears})/50"));
     }
 }
 

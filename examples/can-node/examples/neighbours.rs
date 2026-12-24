@@ -32,6 +32,9 @@
 //! **The second round**, with the model mended, all of that learned in each of the six situations, and both asking how often. The rules are the same. Our guess: 16.7, 15.7, 14.2, 12.9, 12.7 and 11.7 bad ones. So whether anybody confirms what it says is worth less than a quarter
 //! of a fault, and is dead by the third rule. What the others tell of the ignition is worth one.
 //!
+//! **What came of it**, on the same day: 16.67 bad ones, 15.67, 14.17, 13.0, 12.83 and 11.83, and the judge says 16.67, 15.83, 14.25, 13.08, 12.92 and 11.92. No false alarm. Whether anybody confirms what it says is worth 0.17 of a fault: dead. What the others tell of the
+//! ignition is worth 1.0. By the letter the second rule still fails: with somebody else holding the bus the node blamed itself alone once in 20. It does so by its own pins, before it asks anybody, and as often without asking, so that says nothing against asking. But it is a mistake that is left. So can-node listens to itself, and to what the others say of the ignition: that is the seventh way, added afterwards: 12.0 bad ones, judged 12.08.
+//!
 //! `cargo run --release -p can-node --example neighbours` (`-- judge` also writes what the firmware knows, as `knows.rs` does: it learns the same.)
 use can_node::inside::{AWAKE, Bus, TOLD, insider, stuck, wakes};
 use can_node::scenes::{node, scenes};
@@ -41,17 +44,19 @@ use gruenspan::ohms;
 use gruenspan::sim::Corner;
 use std::collections::{BTreeMap, BTreeSet};
 
-fn ways() -> [(&'static str, Way); 6] {
+fn ways() -> [(&'static str, Way); 7] {
     let asks = Way { asks: true, ..Way::default() };
     let sure = Way { awake: AWAKE.to_vec(), ..asks.clone() };
     let both = Way { itself: true, ..sure.clone() };
+    let told = Some(TOLD.to_vec());
     [
         ("1 its own pins", Way::default()),
         ("2 asks, all may sleep", asks),
         ("3 asks, the ignition wakes all", sure),
         ("4 listens to itself", Way { itself: true, ..Way::default() }),
         ("5 both", both.clone()),
-        ("6 and is told of the ignition", Way { told: Some(TOLD.to_vec()), ..both }),
+        ("6 and is told of the ignition", Way { told: told.clone(), ..both }),
+        ("7 as it is built: 4, and told of the ignition", Way { itself: true, told, ..Way::default() }),
     ]
 }
 

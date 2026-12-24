@@ -63,6 +63,7 @@ name = "can-node-chip"
 version = "0.1.0"
 dependencies = [
  "can-node-firmware",
+ "embedded-can",
  "esp-backtrace",
  "esp-bootloader-esp-idf",
  "esp-hal",

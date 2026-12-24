@@ -147,28 +147,16 @@ pub const TOLD: [usize; 6] = [1, 1, 1, 0, 0, 0];
 pub fn for_firmware(it: &Insider, known: &Knowledge) -> Result<String, String> {
     // the ignition is on in the first three situations
     let on = |s: usize| AWAKE.contains(&s);
+    if !known.unseen([None, Some(1), None], |is, looks| !on(is) && on(looks)).is_empty() {
+        return Err("an ignition that is off may look on: the firmware does not ask the others about that".into());
+    }
+    let mute = known.unseen([Some(0), None, None], |_, _| true);
+    let mut off = known.unseen([None, Some(1), None], |is, looks| on(is) && !on(looks));
+    // it may as well be the others who are wrong
+    off.push(known.faults.len());
     let lists = [
-        ("MUTE", "it does not hear on the bus what it says", known.unseen([Some(0), None, None], |_, _| true)),
-        (
-            "ALONE",
-            "the ignition is on, nobody confirms what it says, and it hears nobody",
-            known.unseen([Some(1), Some(0), Some(0)], |is, _| on(is)),
-        ),
-        (
-            "UNHEARD",
-            "the ignition is on, nobody confirms what it says, and it hears the others",
-            known.unseen([Some(1), Some(1), Some(0)], |is, _| on(is)),
-        ),
-        (
-            "OFF_HERE",
-            "the others say that the ignition is on, and here it looks off",
-            known.unseen([None, Some(1), None], |is, looks| on(is) && !on(looks)),
-        ),
-        (
-            "ON_HERE",
-            "the others say that the ignition is off, and here it looks on",
-            known.unseen([None, Some(1), None], |is, looks| !on(is) && on(looks)),
-        ),
+        ("MUTE", "it does not hear on the bus what it says", mute),
+        ("OFF_HERE", "the others say that the ignition is on, and here it looks off", off),
     ];
     let lists = lists.map(|(name, what, all)| {
         format!("\n/// By its own pins it found nothing, but {what}.\npub const {name}: &[u8] = &{all:?};\n")

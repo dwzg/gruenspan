@@ -55,7 +55,7 @@ let s = s.because("level.filter open", "against noise in the harness, of which n
 assert!(s.questions().is_empty(), "{s}");                // no part without a reason
 
 let reach = car(&c, &p).reach()?;                        // the battery at: holds to 36 V, fails at 36.1 V: ...
-let search = car(&c, &p).trouble(&reach, 64)?;           // together too much: sinks to 4.72 V, for 5.16 ms: ...
+let search = car(&c, &p).trouble(&reach, 64)?;           // together too much: sinks to 4.72 V, for 3.86 ms: ...
 ```
 
 Where it is to live is somebody else's knowledge, and comes from a library. What a block has proven is kept, and the next version is held against it:
@@ -75,7 +75,7 @@ println!("{grown}");                                     // converter.enable: no
 The chip on the board can do more than run its program. It can pull at its own pins and look what the others do. What that tells about each fault is learned, and nobody writes the test:
 
 ```rust
-let known = insider(&c, &p).learn(&c.faults(""), &corners, 60)?;     // 13 steps, 18 readings
+let known = insider(&c, &p).learn(&c.faults(""), &corners, 60)?;     // 12 steps, 18 readings
 std::fs::write("firmware/src/know.rs", known.to_rust())?;            // bus.ic.d open: "I do not even hear myself"
 ```
 
@@ -101,6 +101,7 @@ Early. The interfaces will change.
 - **Works, for one board, in simulation:** a device that knows itself. can-node's firmware pulls at its own pins and tells what is broken, or that it does not know. It saw 31 of 150 faults. Then gruenspan said
   where two spare pins should listen, and then it saw 47.
 - **Works, for one board, in simulation:** what a part is worth as a witness. By that can-node's ignition input lost a transistor and five parts around it, got a second divider, and is right with an empty battery too.
+- **Works, for one board, in simulation:** a node that hears its own bus wires come loose, with no part more: the two resistors at the ends of the bus tell it. And it believes the others about the ignition. Whether anybody confirms what it says tells it next to nothing more.
 - **Works, for two boards and one block:** a car and a truck to live in, and versions that are measured. We have not read the standards behind them, only what others say of them.
 
 What comes next, and why it is built this way: [docs/concept.md](docs/concept.md).

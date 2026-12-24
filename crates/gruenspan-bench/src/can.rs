@@ -422,7 +422,7 @@ impl<'a> Port<'a> {
 }
 
 impl Port<'_> {
-    /// How many errors it has made: 8 more for each, one less for each frame that got through. Whoever nobody confirms stops at 128.
+    /// How often something went wrong with what it said: 8 more for each time, one less for each frame that got through. If only nobody confirms it, it stops at 128.
     pub fn errors(&self) -> u32 {
         self.mcu.state.borrow_mut().look();
         self.controller.borrow().wrong

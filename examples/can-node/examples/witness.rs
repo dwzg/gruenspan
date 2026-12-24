@@ -32,6 +32,8 @@
 //! **What came of it**, on the same day: just that. Reckoned 24.0 bad ones for the board of before, 19.0 with the transistor beside the divider, 18.5 with the divider alone and 18.0 with two. The judge: 23.9, 18.8, 18.5 and 17.9, and no false
 //! alarm. Of the parts 36 of 42 were as we had said. `bus.quiet` is a burden. So was the controller itself: no scene missed it, and without it nobody was left to look. That was a mistake of ours, and is mended.
 //!
+//! **Later that day** the transceiver's model got its supply current, which it had not drawn. With that `bus.quiet` is neither, as we had said at first (`-- bus.quiet`; the others were not tried again), and the board we took has one bad fault less, `bus.ic.vcc open`. The other ways were not tried again.
+//!
 //! `cargo run --release -p can-node --example witness -- ways`
 use can_node::inside::insider;
 use can_node::scenes::{guest, scenes};
@@ -73,7 +75,8 @@ fn main() -> Result<(), String> {
             println!("  {:.0} s", start.elapsed().as_secs_f64());
         }
     }
-    if args.iter().any(|a| a == "parts") {
+    let only: Vec<&String> = args.iter().filter(|a| !["ways", "parts"].contains(&a.as_str())).collect();
+    if args.iter().any(|a| a == "parts") || !only.is_empty() {
         let one = node(Ignition::MeasuredTwice);
         let court = Court::new(|c| one.build(c), scenes, insider);
         let whole = court.whole()?;
@@ -81,7 +84,8 @@ fn main() -> Result<(), String> {
         let outside = |path: &str| path == "plug" || !path.contains('.');
         let paths = c.parts().map(|p| p.path.clone()).filter(|p| !outside(p));
         let (mut right, mut all) = (0, 0);
-        for path in ["twin".to_string()].into_iter().chain(paths) {
+        let paths = ["twin".to_string()].into_iter().chain(paths);
+        for path in paths.filter(|p| only.is_empty() || only.contains(&p)) {
             let worth = court.hear(&whole, &path)?;
             let said = |list: &str| list.split(", ").any(|x| x.trim() == path);
             let guess = match () {

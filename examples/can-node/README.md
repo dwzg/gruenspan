@@ -10,8 +10,13 @@ Ten times a second, and at once when the ignition changes, it sends a frame of 4
 the battery's voltage in mV (high byte first), and a count. The voltage may be 1.2 V off, most of it by the diode at the input. The LED shines
 while the ignition is on.
 
-Before that it looks at itself. If something is broken it sends one frame with the id 0x3A2: 1, how many suspects there are, and the numbers of the first six in `FAULTS` of `firmware/src/know.rs` (of the version that it runs),
-or only a 2 if it knows no fault that looks like this. The LED then blinks as often as the number of the block in `BLOCKS`. No frame means that it saw nothing, and it does not see everything: 66 of 151 faults go unnoticed, and 17 of these do harm. Two pins are there only for this: IO1 measures the ignition a second time, and IO4 listens at the LED.
+Several nodes may be on one bus. Each has a number below 16, which is added to its ids: `Node::is`, 1 if nobody says anything.
+
+Before that it looks at itself. If something is broken it sends one frame with the id 0x3B1: 1, how many suspects there are, and the numbers of the first six in `FAULTS` of `firmware/src/know.rs` (of the version that it runs),
+or only a 2 if it knows no fault that looks like this. The last number stands for something beyond the plug. The LED then blinks as often as the number of the block in `BLOCKS`. Two pins are there only for this: IO1 measures the ignition a second time, and IO4 listens at the LED.
+
+Later it listens. If for a second it gets no word out, hears nobody, and its CAN controller counts no errors, it gives way to its own echo: one of its own wires to the bus is cut. (If it had got a word out before, somebody may hold the bus instead.) If the others say for a second that the ignition is on, and here it looks off, it does not believe itself. No frame means that it saw nothing, and it does not see everything: 59 of 151 faults go unnoticed, and some 12 of these do
+harm.
 
 | | |
 |---|---|
