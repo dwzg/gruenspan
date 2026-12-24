@@ -75,7 +75,7 @@ println!("{grown}");                                     // converter.enable: no
 The chip on the board can do more than run its program. It can pull at its own pins and look what the others do. What that tells about each fault is learned, and nobody writes the test:
 
 ```rust
-let known = insider(&c, &p).learn(&c.faults(""), &corners, 60)?;     // 13 steps, 17 readings
+let known = insider(&c, &p).learn(&c.faults(""), &corners, 60)?;     // 13 steps, 18 readings
 std::fs::write("firmware/src/know.rs", known.to_rust())?;            // bus.ic.d open: "I do not even hear myself"
 ```
 
