@@ -25,7 +25,7 @@ use gruenspan::sim::Corner;
 use gruenspan_parts::Esp32C3;
 
 fn main() -> Result<(), String> {
-    let (c, p) = circuit(&CanNode { ears: false, ..CanNode::default() });
+    let (c, p) = circuit(&CanNode::deaf());
     let it = insider(&c, &p);
     let adc = (Esp32C3::ADC, Esp32C3::ADC_OFF);
     for ears in it.ears(&c.faults(""), &[Corner::Lows, Corner::Highs], 15, 2, adc)? {

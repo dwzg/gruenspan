@@ -63,7 +63,7 @@ fn main() -> Result<(), String> {
     let way = args.first().copied().unwrap_or(2);
     let car = car_12v();
     // without its ears: they do nothing in the scenes, so it would only take them out
-    let build = |c: &mut Circuit| CanNode { ears: false, ..CanNode::default() }.build(c);
+    let build = |c: &mut Circuit| CanNode::deaf().build(c);
     let mut grower = Grower::new(&car, build, guest).scenes(|c, p: &Ports| scenes(c, p));
     for (path, why) in [("plug", "the outside"), ("mcu.ic", "the controller"), ("bus.ic", "the bus")] {
         grower = grower.keep(path, why);

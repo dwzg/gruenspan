@@ -45,18 +45,56 @@ impl Spice<PlugPins> for Plug {
     fn spice(&self, _: &PlugPins, _: &mut Deck) {}
 }
 
+/// How the node gets to know the ignition.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ignition {
+    /// By a transistor that switches at a voltage of its own.
+    Switched,
+    /// The same, and a divider listens beside it.
+    SwitchedAndHeard,
+    /// By a divider and the ADC, and the transistor is there to agree or not.
+    MeasuredAndSwitched,
+    /// By a divider and the ADC alone.
+    Measured,
+    /// By a divider and the ADC, and a second one of these is there to agree or not.
+    MeasuredTwice,
+}
+
+/// What the ignition's line has to have to be on, where it is measured. Off it has 1.4 V at most, and an empty battery has 6.
+pub const COUNTS_FROM: Volts = volts(3.5);
+
+/// The pin that the program asks for the ignition, and what it has there if it is on and if it is off.
+pub struct Asked {
+    pub pin: Pin,
+    pub on: Volts,
+    pub off: Volts,
+}
+
 /// The fields are what the trials change.
 pub struct CanNode {
     pub battery: Volts,
     /// The bus's two lines are the wrong way round at the plug.
     pub crossed: bool,
-    /// Two pins only listen, so that it knows more of itself: at the ignition and at the LED.
-    pub ears: bool,
+    pub ignition: Ignition,
+    /// A pin listens at the LED, so that it knows more of itself.
+    pub light_heard: bool,
+}
+
+impl CanNode {
+    /// As it was before it had any pin that only listens.
+    pub fn deaf() -> Self {
+        CanNode { ignition: Ignition::Switched, light_heard: false, ..CanNode::default() }
+    }
 }
 
 impl Default for CanNode {
     fn default() -> Self {
-        CanNode { battery: volts(9.0).to(16.0), crossed: false, ears: true }
+        CanNode {
+            battery: volts(9.0).to(16.0),
+            crossed: false,
+            ignition: Ignition::SwitchedAndHeard,
+            light_heard: true,
+        }
     }
 }
 
@@ -65,10 +103,14 @@ pub struct Ports {
     pub plug: Placed<Plug>,
     pub mcu: ControllerPorts,
     pub bus: CanBusPorts,
-    pub ignition: LineSensePorts,
+    /// The transistor at the ignition.
+    pub ignition: Option<LineSensePorts>,
     pub level: SupplySensePorts,
-    /// The ignition as an ear hears it.
+    /// The divider at the ignition, and its twin.
     pub ear: Option<SupplySensePorts>,
+    pub twin: Option<SupplySensePorts>,
+    pub asked: Asked,
+    pub light_heard: bool,
     pub logic: Node,
     pub pads: [Placed<TestPad>; 6],
 }
@@ -82,15 +124,13 @@ impl Block for CanNode {
         let converter = c.block("converter", &Buck(Wanted { volts: 3.3, amps: drawn, from: input.gives }));
         let mcu = c.block("mcu", &Controller { supply: converter.gives, light: true });
         let bus = c.block("bus", &CanBus { faults: volts(0.0).with(self.battery) });
-        let ignition = c.block(
-            "ignition",
-            &LineSense {
-                live: self.battery,
-                dead: volts(0.0).to(1.4),
-                logic: converter.gives,
-                divider: Divider { high: 330e3, low: 220e3 },
-            },
-        );
+        let dead = volts(0.0).to(1.4);
+        use Ignition::*;
+        let switched = matches!(self.ignition, Switched | SwitchedAndHeard | MeasuredAndSwitched);
+        let ignition = switched.then(|| {
+            let divider = Divider { high: 330e3, low: 220e3 };
+            c.block("ignition", &LineSense { live: self.battery, dead, logic: converter.gives, divider })
+        });
         let level = c.block(
             "level",
             &SupplySense { rail: input.gives, adc: Esp32C3::ADC_FINE, divider: Divider { high: 1e6, low: 68e3 } },
@@ -105,37 +145,65 @@ impl Block for CanNode {
         input.feeds(c, &converter);
         input.is_seen_by(c, &level);
         converter.feeds(c, &mcu);
-        c.join((plug.gnd, bus.gnd, ignition.gnd, plug.shield, tgnd.pad));
+        c.join((plug.gnd, bus.gnd, plug.shield, tgnd.pad));
         c.ground(plug.gnd);
-        c.join((converter.vout, bus.supply, ignition.logic, t3v3.pad));
+        c.join((converter.vout, bus.supply, t3v3.pad));
+        if let Some(i) = &ignition {
+            c.join((plug.gnd, i.gnd));
+            c.join((converter.vout, i.logic));
+        }
 
         // ---- the car's lines
         let (high, low) = if self.crossed { (plug.low, plug.high) } else { (plug.high, plug.low) };
         c.join((bus.high, high));
         c.join((bus.low, low));
-        c.join((ignition.line, plug.ignition));
 
         // ---- the module's pins
         // (IO21 will not do for tx: it tells of the start before any program runs. IO4 and IO5 sit behind the supply's capacitors)
         c.join((mcu.ic.io10, bus.tx));
         c.join((mcu.ic.io20, bus.rx));
-        c.join((mcu.ic.io1, ignition.out)); // one of those that wake it
         mcu.measures(c, mcu.ic.io3, &level);
         mcu.talks_usb(c, dm.pad, dp.pad);
         c.join((mcu.en, en.pad));
         c.join((mcu.boot, boot.pad));
         c.open([mcu.ic.io5, mcu.ic.io6, mcu.ic.io21]);
-        let ear = self.ears.then(|| {
+        if self.light_heard {
+            c.join((mcu.led, mcu.ic.io4));
+        } else {
+            c.open([mcu.ic.io4]);
+        }
+
+        // ---- the ignition
+        let measures = |c: &mut Circuit, name: &str, pin: Pin| {
             let (rail, divider) = (volts(0.0).with(self.battery), Divider { high: 1e6, low: 100e3 });
-            let ear = c.block("ear", &SupplySense { rail, adc: Esp32C3::ADC, divider });
+            let ear = c.block(name, &SupplySense { rail, adc: Esp32C3::ADC, divider });
             c.join((plug.ignition, ear.rail));
             c.join((plug.gnd, ear.gnd));
-            mcu.measures(c, mcu.ic.io0, &ear);
-            c.join((mcu.led, mcu.ic.io4));
+            mcu.measures(c, pin, &ear);
             ear
-        });
+        };
+        let ear = (self.ignition != Switched).then(|| measures(c, "ear", mcu.ic.io0));
+        let twin = (self.ignition == MeasuredTwice).then(|| measures(c, "twin", mcu.ic.io1));
+        if let Some(i) = &ignition {
+            c.join((i.line, plug.ignition));
+            c.join((mcu.ic.io1, i.out));
+        }
+        let asked = match (&ear, self.ignition) {
+            (Some(ear), MeasuredAndSwitched | Measured | MeasuredTwice) => {
+                let from = COUNTS_FROM / ear.times;
+                let sure = |v: f64, sign: f64| v + sign * Esp32C3::ADC_OFF.hi;
+                let counts = c.claim("the ignition is on from", COUNTS_FROM, volts(dead.hi).to(self.battery.lo));
+                counts.why("above what may be left on the line when it is off, and below what any battery gives");
+                let on = volts(sure(from.hi, 1.0)).to(3.6);
+                Asked { pin: mcu.ic.io0, on, off: volts(-0.3).to(sure(from.lo, -1.0)) }
+            }
+            _ => Asked { pin: mcu.ic.io1, on: volts(0.0).to(0.8), off: volts(2.5).to(3.6) },
+        };
         if ear.is_none() {
-            c.open([mcu.ic.io0, mcu.ic.io4]);
+            c.open([mcu.ic.io0]);
+        }
+        if ignition.is_none() && twin.is_none() {
+            c.open([mcu.ic.io1]);
         }
 
         // what the firmware makes of its reading takes the resistors and the diode as they are in the middle
@@ -164,7 +232,8 @@ impl Block for CanNode {
         );
         c.require(gap((bus.high, bus.low), converter.quiet, 0.5), "surges from the harness");
 
-        Ports { plug, mcu, bus, ignition, level, ear, logic: converter.vout, pads }
+        let light_heard = self.light_heard;
+        Ports { plug, mcu, bus, ignition, level, ear, twin, asked, light_heard, logic: converter.vout, pads }
     }
 }
 
@@ -182,7 +251,7 @@ pub fn for_firmware(c: &Circuit, p: &Ports) -> Result<String, String> {
          /// `pin!(peripherals.led)` is the pin of the chip on which the board has its LED.\n#[macro_export]\nmacro_rules! pin {\n",
     );
     let signals = [
-        ("ignition", p.ignition.out),
+        ("ignition", p.asked.pin.into()),
         ("battery", p.level.out),
         ("can_tx", p.bus.tx),
         ("can_rx", p.bus.rx),

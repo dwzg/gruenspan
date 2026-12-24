@@ -11,6 +11,7 @@
 //! - [`guest::Surroundings`]: whether it would live there, with surroundings that somebody else has written;
 //! - [`grow::Grower`]: which of its parts have to be there at all, and what for, found by playing against an enemy;
 //! - [`know::Insider`]: what the chip on it can find out about the board with its own pins, as a table for its firmware;
+//! - [`witness::Court`]: which of its parts do no job, and are there so that the chip notices when others are broken;
 //! - [`version::Record`]: what a block has proven to do, kept beside it, and what a change to it means for all who use it;
 //! - [`Circuit::design`]: the board as it is meant to be, a [`design::Design`], for placer, router and checker.
 //!
@@ -72,6 +73,7 @@ pub mod rule;
 pub mod scene;
 pub mod sim;
 pub mod version;
+pub mod witness;
 
 pub use circuit::{Block, Circuit, Node, Nodes, PartInfo, Placed};
 pub use names::Names;

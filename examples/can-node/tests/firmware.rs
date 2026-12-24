@@ -22,7 +22,7 @@ impl Millivolts for Adc<'_> {
 
 /// As `chip/src/main.rs`, with the pins of the simulated board.
 fn firmware(mcu: &Mcu, p: &Ports) {
-    run(mcu, p, mcu.input(p.ignition.out), mcu.can(p.bus.tx, p.bus.rx, RATE.into()));
+    run(mcu, p, mcu.input(p.asked.pin), mcu.can(p.bus.tx, p.bus.rx, RATE.into()));
 }
 
 fn run(mcu: &Mcu, p: &Ports, ignition: impl InputPin, can: impl Can) {
@@ -244,7 +244,7 @@ impl Millivolts for OtherDivider<'_> {
 #[test]
 fn an_input_the_wrong_way_round_is_found() {
     let (c, p) = circuit(&CanNode::default());
-    let run = trip(&c, &p, |m| run(m, &p, Not(m.input(p.ignition.out)), m.can(p.bus.tx, p.bus.rx, RATE.into())));
+    let run = trip(&c, &p, |m| run(m, &p, Not(m.input(p.asked.pin)), m.can(p.bus.tx, p.bus.rx, RATE.into())));
     assert!(right(&run, &p).unwrap_err().contains("the ignition is on"));
 }
 
@@ -253,7 +253,7 @@ fn a_wrong_divider_is_found() {
     let (c, p) = circuit(&CanNode::default());
     let run = trip(&c, &p, |m| {
         let battery = OtherDivider(m.analog(p.level.out, Esp32C3::ADC_FINE, Esp32C3::ADC_FINE_OFF));
-        run_with(m, &p, m.input(p.ignition.out), battery, m.can(p.bus.tx, p.bus.rx, RATE.into()));
+        run_with(m, &p, m.input(p.asked.pin), battery, m.can(p.bus.tx, p.bus.rx, RATE.into()));
     });
     assert!(right(&run, &p).unwrap_err().contains("the battery has"));
 }
@@ -262,7 +262,7 @@ fn a_wrong_divider_is_found() {
 fn a_bus_the_wrong_way_is_found() {
     let (c, p) = circuit(&CanNode::default());
     let rate = f64::from(RATE);
-    let with = |tx, rx, rate| first(&c, &p, |m| run(m, &p, m.input(p.ignition.out), m.can(tx, rx, rate)));
+    let with = |tx, rx, rate| first(&c, &p, |m| run(m, &p, m.input(p.asked.pin), m.can(tx, rx, rate)));
     assert_eq!(with(p.bus.tx, p.bus.rx, rate), Ok(()));
     assert_eq!(with(p.bus.rx, p.bus.tx, rate), Err("silence".into()), "the controller's two pins swapped");
     let wrong = with(p.bus.tx, p.bus.rx, rate / 2.0);

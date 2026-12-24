@@ -127,7 +127,7 @@ fn trip<'a>(c: &'a Circuit, p: &Ports, till: f64, broken: &str) -> Run<'a> {
         let found = know(&mut Pins::new(mcu, p), &mut delay);
         let battery = Adc(mcu.analog(p.level.out, Esp32C3::ADC_FINE, Esp32C3::ADC_FINE_OFF));
         let can = mcu.can(p.bus.tx, p.bus.rx, RATE.into());
-        let node = Node::new(mcu.input(p.ignition.out), battery, mcu.output(p.mcu.led, false), can);
+        let node = Node::new(mcu.input(p.asked.pin), battery, mcu.output(p.mcu.led, false), can);
         let mut node = node.knows(found);
         loop {
             node.turn();

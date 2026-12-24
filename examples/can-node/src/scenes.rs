@@ -55,8 +55,8 @@ pub fn guest<'a>(c: &'a Circuit, p: &'a Ports) -> Guest<'a> {
         .always("the controller's supply", Esp32C3::TAKES, move |t, from, till| {
             t.across(ic.v33, ic.gnd).between(from, till).range()
         })
-        .always("it knows that the ignition is on", volts(0.0).to(0.8), move |t, from, till| {
-            t.of(ic.io1).between(from, till).range()
+        .always("it knows that the ignition is on", p.asked.on, move |t, from, till| {
+            t.of(p.asked.pin).between(from, till).range()
         })
         .always("its light", amps(0.8e-3).to(2e-3), move |t, from, till| t.current(light).between(from, till).range())
         .does("a word on the bus", volts(1.5).to(3.0), bus(1.2e-3, 1.9e-3))
@@ -97,7 +97,7 @@ pub fn works<'a>(c: &'a Circuit, p: &'a Ports) -> Scene<'a> {
         .expect("silence on the bus", volts(-0.05).to(0.05), bus(16.5e-3, 17.5e-3))
         .expect("it hears a word", volts(0.0).to(0.8), seen(ic.io20, 14.5e-3, 15.5e-3))
         .expect("it hears silence", volts(2.5).to(3.6), seen(ic.io20, 16.5e-3, 17.5e-3))
-        .expect("it knows that the ignition is on", volts(0.0).to(0.8), seen(ic.io1, 12e-3, 18e-3))
+        .expect("it knows that the ignition is on", p.asked.on, seen(p.asked.pin, 12e-3, 18e-3))
         // 12.6 V less the diode, through 1 M and 68 k. Its filter takes 6 ms and is not quite done
         .expect("it knows the battery", volts(0.65).to(0.80), seen(ic.io3, 16.5e-3, 18e-3))
         .expect("its light", amps(0.8e-3).to(2e-3), move |t| t.current(light).between(12e-3, 18e-3).range())
@@ -132,8 +132,8 @@ pub fn starts<'a>(c: &'a Circuit, p: &'a Ports) -> Scene<'a> {
 pub fn parked<'a>(c: &'a Circuit, p: &'a Ports) -> Scene<'a> {
     let line = Wave::Steady(1.4);
     let sim = on_the_car(c, p).at(Corner::Lows).drive_behind(p.plug.ignition, line, ohms(100.0));
-    let knows = move |t: &Traces| t.of(p.mcu.ic.io1).between(50e-3, 60e-3).range();
-    scene("parked", sim, 60.0, p).expect("it knows that the ignition is off", volts(2.5).to(3.6), knows)
+    let knows = move |t: &Traces| t.of(p.asked.pin).between(50e-3, 60e-3).range();
+    scene("parked", sim, 60.0, p).expect("it knows that the ignition is off", p.asked.off, knows)
 }
 
 /// 100 V behind 4 ohm for 2 ms, on the battery and on the ignition.

@@ -46,7 +46,7 @@ pub fn insider<'a>(c: &'a Circuit, p: &'a Ports) -> Insider<'a> {
     };
     let (wide, off) = (Esp32C3::ADC, Esp32C3::ADC_OFF);
     let mut it = Insider::new(c, chip, LOOKS_AT, runs)
-        .analog("IO1", ic.io1, wide, off, SHORT)
+        .analog("IO1", ic.io1, wide, off, if p.twin.is_some() { LONG } else { SHORT })
         .analog("IO2", ic.io2, wide, off, SHORT)
         .pin("IO7", ic.io7, SHORT)
         .pin("IO8", ic.io8, SHORT)
@@ -58,7 +58,10 @@ pub fn insider<'a>(c: &'a Circuit, p: &'a Ports) -> Insider<'a> {
         .drives("IO7", Act::Low, SHORT)
         .drives("IO10", Act::Low, WORD);
     if p.ear.is_some() {
-        it = it.analog("IO0", ic.io0, wide, off, LONG).analog("IO4", ic.io4, wide, off, SHORT);
+        it = it.analog("IO0", ic.io0, wide, off, LONG);
+    }
+    if p.light_heard {
+        it = it.analog("IO4", ic.io4, wide, off, SHORT);
     }
     for (key, on) in [("on", true), ("off", false)] {
         for (name, ends) in [("low", [9.0, 11.0]), ("usual", [11.0, 14.0]), ("full", [14.0, 16.0])] {

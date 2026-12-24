@@ -48,7 +48,7 @@ fn main() -> Result<(), String> {
     let start = std::time::Instant::now();
     // `-- deaf`: the board as it was before it got its two ears
     let deaf = std::env::args().any(|a| a == "deaf");
-    let before = CanNode { ears: false, ..CanNode::default() };
+    let before = CanNode::deaf();
     let old: Vec<String> = {
         let (c, _) = circuit(&before);
         c.faults("").iter().map(|f| f.name(&c)).collect()

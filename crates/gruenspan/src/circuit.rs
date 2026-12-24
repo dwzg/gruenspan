@@ -536,11 +536,10 @@ impl Circuit {
         let mut claims = self.claims.clone();
         let mut say = |path: &str, text: String, ok| claims.push(Claim::plain(path.into(), text, ok));
         // (who has lost a neighbour is alone on purpose)
-        let left = |pin: Pin| self.parts.iter().any(|p| p.gone && p.pins.iter().any(|g| self.joined(*g, pin)));
         for pin in self.parts.iter().filter(|p| !p.gone).flat_map(|p| &p.pins) {
             let path = &self.nodes[pin.0 as usize].path;
             match (self.alone(*pin), self.open.contains(pin)) {
-                (true, false) if !left(*pin) => {
+                (true, false) if !self.lost(*pin) => {
                     say(path, "joined to nothing, and nobody says that it is on purpose".into(), Some(false))
                 }
                 (false, true) => say(path, "to be left open, but it is joined".into(), Some(false)),
@@ -622,6 +621,7 @@ impl Circuit {
         };
         // who asks for how much, and between which nets
         let asked = |need: &Need| match *need {
+            Need::Decoupled(a, _, _) if self.lost(a) => None,
             Need::Decoupled(a, b, farads) => Some((pair(a, b), farads.mid())),
             Need::Choke(at, henries, ground, farads) => Some((pair(coil(at, henries)?, ground), farads.mid())),
             Need::Rectifier(..) | Need::Tied(..) => None,
@@ -675,7 +675,14 @@ impl Circuit {
             claim.why(why);
             claim
         };
-        self.needs.iter().enumerate().map(claim).collect()
+        // (a pin that has lost all it was joined to needs nothing any more)
+        let there = |n: &(usize, &(String, Need, String))| !matches!(n.1.1, Need::Decoupled(a, ..) if self.lost(a));
+        self.needs.iter().enumerate().filter(there).map(claim).collect()
+    }
+
+    /// Is this pin alone because its neighbours are left out?
+    fn lost(&self, pin: Pin) -> bool {
+        self.alone(pin) && self.parts.iter().any(|p| p.gone && p.pins.iter().any(|g| self.joined(*g, pin)))
     }
 
     pub(crate) fn field(&self, pin: Pin) -> &str {

@@ -420,6 +420,28 @@ impl<'a> Insider<'a> {
         hand.is_some_and(|h| self.hands[h].measures.is_none()) || self.steps[step].long >= self.chip.samples
     }
 
+    /// Faults with which the program runs and sees nothing amiss, in none of its situations. Reckoned from one round of learning, with all it can do: what
+    /// it learns to do later is less.
+    pub fn blind(&self, faults: &[Fault], corners: &[Corner], whole: u32) -> Result<BTreeSet<String>, String> {
+        let all = self.different(faults);
+        let broken: Vec<_> = all.iter().map(|f| f.0).collect();
+        let (looks, silent) = self.look(&self.steps, &broken, corners, whole)?;
+        if silent[0] > 0 {
+            return Err("with nothing broken the program does not run everywhere".into());
+        }
+        let count = self.steps.len() * self.hands.len();
+        let wide = |l: &Look, r: usize| self.wider(l.ranges[r], r % self.hands.len());
+        let read: Vec<usize> =
+            (0..count).filter(|r| self.can(r / self.hands.len(), Some(r % self.hands.len()))).collect();
+        let whole: Vec<&Look> = looks.iter().filter(|l| l.fault == 0).collect();
+        let apart = |a: Range, b: Range| a.1 < b.0 || b.1 < a.0;
+        // it knows not in which situation it is: what looks like a whole board in any looks whole
+        let shows = |l: &&Look| whole.iter().all(|w| read.iter().any(|r| apart(wide(l, *r), wide(w, *r))));
+        let seen: BTreeSet<usize> = looks.iter().filter(|l| l.fault > 0).filter(shows).map(|l| l.fault).collect();
+        let runs = looks.iter().filter(|l| l.fault > 0 && !seen.contains(&l.fault));
+        Ok(runs.flat_map(|l| all[l.fault].1.clone()).collect())
+    }
+
     /// The circuit made easier to know: at which nets the chip's spare pins would show the most, if `spare` of them could listen there. Each of them measures
     /// `range`, and may be off by `error`. Only nets count of which somebody has said what voltage they may have, or that are at one of its pins already. For each number of ears the best places, and the best of those that need no part. It is reckoned from one round of learning, as if
     /// an ear changed nothing where it listens: build it, and learn again.
