@@ -918,3 +918,6 @@ pub const MUTE: &[u8] = &[83, 84, 115, 116];
 
 /// By its own pins it found nothing, but the others say that the ignition is on, and here it looks off.
 pub const OFF_HERE: &[u8] = &[114, 119, 136];
+
+/// By its own pins it found nothing, but with the ignition on nobody confirms what it says.
+pub const ALONE: &[u8] = &[];

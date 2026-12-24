@@ -196,6 +196,11 @@ pub trait Part: 'static {
         vec![]
     }
 
+    /// What somebody may join on the finished board, with a drop of solder. That is no fault but a setting, and the board has to work either way: [`Circuit::settings`](crate::Circuit::settings).
+    fn sets(&self, _pins: &Self::Pins) -> Vec<(Pin, Pin)> {
+        vec![]
+    }
+
     /// How it behaves, if anybody has said so.
     fn spice(&self) -> Option<&dyn Spice<Self::Pins>> {
         None

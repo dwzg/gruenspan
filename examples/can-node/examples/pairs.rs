@@ -119,14 +119,30 @@ fn main() -> Result<(), String> {
         harmful.iter().zip(&bad).filter(|b| *b.1 > 0.0).for_each(|(f, b)| println!("  {} ({b})", name(*f)));
         let both: Vec<_> = asleep.iter().flat_map(|a| harmful.iter().map(|b| vec![*a, *b])).collect();
         let quiet = quiet(&it, &known, &days, &both)?;
-        println!("blinding, of {}:", both.len());
+        // it only hides something if there still is harm: many a second fault is cured by the first
+        let more: Vec<usize> = (0..both.len()).filter(|n| quiet[*n] > bad[n % harmful.len()]).collect();
+        let lots: Vec<_> = more.iter().map(|n| both[*n].clone()).collect();
+        let harm = gruenspan::pairs::play(&c, &scenes, &lots)?;
+        println!("the node says less of {} of {} pairs. Of these do harm:", more.len(), both.len());
         let mut worst: BTreeMap<String, f64> = BTreeMap::new();
-        for (n, (pair, q)) in both.iter().zip(&quiet).enumerate() {
-            let alone = bad[n % harmful.len()];
-            if (q - alone).abs() > 0.0 {
-                *worst.entry(name(pair[0])).or_default() += q - alone;
-                println!("  {} hides {}: {alone} -> {q}", name(pair[0]), name(pair[1]));
+        for ((n, pair), harm) in more.iter().zip(&lots).zip(&harm) {
+            let (alone, q) = (bad[n % harmful.len()], quiet[*n]);
+            let what: Vec<String> = harm
+                .iter()
+                .zip(&scenes)
+                .filter_map(|(v, s)| match v {
+                    Ok(v) if v.held() => None,
+                    Ok(v) => Some(format!("{}: {}", s.name, s.tell(v))),
+                    Err(e) => Some(format!("{}: nobody can tell, {e}", s.name)),
+                })
+                .collect();
+            if what.is_empty() {
+                println!("  (cured: {} by {})", name(pair[1]), name(pair[0]));
+                continue;
             }
+            *worst.entry(name(pair[0])).or_default() += q - alone;
+            let what: String = what.join(" | ").chars().take(260).collect();
+            println!("  {} hides {}: {alone} -> {q}. {what}", name(pair[0]), name(pair[1]));
         }
         println!("by the first: {worst:?}\n{:.0} s", start.elapsed().as_secs_f64());
         return Ok(());

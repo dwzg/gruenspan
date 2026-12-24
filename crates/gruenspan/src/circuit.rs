@@ -1,5 +1,6 @@
 //! A circuit while it is being put together, and what follows from it.
 use crate::design::{Component, Design, Kind, Net, Requirement, Side, Spot};
+use crate::fault::Fault;
 use crate::names::Names;
 use crate::part::{Limit, Need, Part, Pin, PinInfo, Pins, Rating, Role};
 use crate::quantity::{Amps, Farads, Henries, Quantity, Unit, Volts, amps, farads, volts};
@@ -233,6 +234,7 @@ pub struct Circuit {
     /// Who needs it, what, and who says so.
     pub(crate) needs: Vec<(String, Need, String)>,
     roles: Vec<Role>,
+    pub(crate) settings: Vec<Fault>,
     claims: Vec<Claim>,
     rules: Vec<Stated>,
     lines: BTreeMap<Node, Lines>,
@@ -333,6 +335,7 @@ impl Circuit {
                 self.limits.extend(part.limits(&pins).into_iter().map(|l| (id, l)));
                 self.needs.extend(part.needs(&pins).into_iter().map(|(n, why)| (path.clone(), n, why.to_string())));
                 self.roles.extend(part.roles(&pins));
+                self.settings.extend(part.sets(&pins).into_iter().map(|(a, b)| Fault::Bridge(a, b)));
             }
             Some(true) => {
                 assert!(made.len() == 2, "{path} has {} pins, and a wire has two ends", made.len());

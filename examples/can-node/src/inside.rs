@@ -2,7 +2,7 @@
 use crate::Ports;
 use gruenspan::know::{Act, Chip, Insider, Knowledge, Says};
 use gruenspan::prelude::*;
-use gruenspan::sim::{Sim, Traces, Wave};
+use gruenspan::sim::{Corner, Sim, Traces, Wave};
 use gruenspan_parts::{Esp32C3, Sn65hvd233};
 
 /// The controller looks at itself so long after the battery came. (The filter at the ignition takes 13 ms: four times that, and the 12 ms
@@ -15,6 +15,19 @@ const SHORT: f64 = 20e-6;
 const LONG: f64 = 1e-3;
 const WORD: f64 = 1e-6;
 
+/// The boards from which it learns what a broken one looks like. With only the first four a resistor that had come loose was taken for its neighbour, twice in 60: some
+/// of its readings were 25 mV beyond all that had been learned, and just as its neighbour's may be.
+pub const LEARNS_FROM: [Corner; 8] = [
+    Corner::Lows,
+    Corner::Highs,
+    Corner::Mixed(1),
+    Corner::Mixed(2),
+    Corner::Mixed(3),
+    Corner::Mixed(4),
+    Corner::Mixed(5),
+    Corner::Mixed(6),
+];
+
 /// The harness that it hangs on.
 #[derive(Clone, Copy)]
 pub struct Bus {
@@ -23,11 +36,13 @@ pub struct Bus {
     pub metres: f64,
     /// Both ends together, 120 ohm each.
     pub ends: Ohms,
+    /// This node is one of the ends: its jumper is closed, and that is 120 ohm of the above.
+    pub end: bool,
 }
 
 impl Bus {
-    pub const SHORT: Bus = Bus { others: 1.0, metres: 1.0, ends: ohms(60.0) };
-    pub const LONG: Bus = Bus { others: 10.0, metres: 20.0, ends: ohms(60.0) };
+    pub const SHORT: Bus = Bus { others: 1.0, metres: 1.0, ends: ohms(60.0), end: false };
+    pub const LONG: Bus = Bus { others: 10.0, metres: 20.0, ends: ohms(60.0), end: false };
 }
 
 /// The battery and the ignition as given, and a bus. What the others have on its lines is what this node has: a transceiver, and diodes with 30 pF.
@@ -35,10 +50,13 @@ impl Bus {
 pub fn wakes<'a>(c: &'a Circuit, p: &Ports, battery: f64, ignition: bool, bus: Bus) -> Sim<'a> {
     let key = if ignition { battery - 0.1 } else { 0.0 };
     let (own, between) = (Sn65hvd233::HOLDS.mid() + 30e-12, Sn65hvd233::HOLDS_BETWEEN.mid());
-    let sim = Sim::new(c)
+    // what is left for the others, and if that is nothing, as much as nothing
+    let ends = if bus.end { ohms(1.0 / (1.0 / bus.ends.mid() - 1.0 / 120.0).max(1e-7)) } else { bus.ends };
+    let sim = c.settings().iter().filter(|_| bus.end).fold(Sim::new(c), |sim, jumper| sim.broken(*jumper));
+    let sim = sim
         .drive_behind(p.plug.battery, Wave::step(0.0, battery, 0.0, 1e-4), ohms(0.1))
         .drive_behind(p.plug.ignition, Wave::step(0.0, key, 0.0, 1e-4), ohms(100.0))
-        .across(p.plug.high, p.plug.low, bus.ends)
+        .across(p.plug.high, p.plug.low, ends)
         .wires(p.plug.high, p.plug.low, farads(bus.others * between + bus.metres * 50e-12));
     [p.plug.high, p.plug.low].into_iter().fold(sim, |sim, line| {
         sim.wires(line, p.plug.gnd, farads(bus.others * own + bus.metres * 50e-12)).drive_behind(
@@ -73,7 +91,7 @@ fn hear(t: &Traces, p: &Ports, at: f64) -> Option<bool> {
     }
 }
 
-/// What the controller has of the board. In six situations: the ignition on or off, and a battery that is low, usual or full.
+/// What the controller has of the board. In six situations: the ignition on or off, and a battery that is low, usual or full. In each it is once somewhere along a short bus, and once the end of a long one.
 pub fn insider<'a>(c: &'a Circuit, p: &'a Ports) -> Insider<'a> {
     let ic = &p.mcu.ic;
     let chip = Chip {
@@ -125,7 +143,10 @@ pub fn insider<'a>(c: &'a Circuit, p: &'a Ports) -> Insider<'a> {
     for (n, ((key, on), (name, ends))) in all.enumerate() {
         let with = |ohm: f64| {
             let bus = |bus: Bus| Bus { ends: ohms(ohm), ..bus };
-            vec![wakes(c, p, ends[0], on, bus(Bus::SHORT)), wakes(c, p, ends[1], on, bus(Bus::LONG))]
+            vec![
+                wakes(c, p, ends[0], on, bus(Bus::SHORT)),
+                wakes(c, p, ends[1], on, bus(Bus { end: true, ..Bus::LONG })),
+            ]
         };
         it = it.situation(&format!("ignition {key}, battery {name}"), with(60.0));
         // something is broken, but not here
@@ -154,9 +175,14 @@ pub fn for_firmware(it: &Insider, known: &Knowledge) -> Result<String, String> {
     let mut off = known.unseen([None, Some(1), None], |is, looks| on(is) && !on(looks));
     // it may as well be the others who are wrong
     off.push(known.faults.len());
+    let alone = known.unseen([Some(1), None, Some(0)], |_, looks| on(looks));
+    if alone.last() != Some(&known.faults.len()) {
+        return Err("a bus that is cut further on is to be among what it says if nobody confirms it".into());
+    }
     let lists = [
         ("MUTE", "it does not hear on the bus what it says", mute),
         ("OFF_HERE", "the others say that the ignition is on, and here it looks off", off),
+        ("ALONE", "with the ignition on nobody confirms what it says", alone),
     ];
     let lists = lists.map(|(name, what, all)| {
         format!("\n/// By its own pins it found nothing, but {what}.\npub const {name}: &[u8] = &{all:?};\n")

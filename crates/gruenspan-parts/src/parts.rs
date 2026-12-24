@@ -1227,12 +1227,34 @@ pins! { pub struct OnePin { pad: Passive "1" [1] } }
 bare! {
     /// A round pad of 1.5 mm. With its name.
     TestPad(OnePin) { "TP", "TestPoint:TestPoint_Pad_D1.5mm" }
-    /// Two pads that a drop of solder joins. With its name.
-    SolderJumper(TwoPins) { "JP", "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm" }
     /// A hole for an M3 screw.
     MountingHole(()) { "H", "MountingHole:MountingHole_3.2mm_M3" }
     /// A mark by which the machine finds the board.
     Fiducial(()) { "FID", "Fiducial:Fiducial_1mm_Mask2mm" }
+}
+
+/// Two pads that a drop of solder joins. With its name.
+pub struct SolderJumper(pub &'static str);
+
+impl Part for SolderJumper {
+    type Pins = TwoPins;
+    fn prefix(&self) -> &str {
+        "JP"
+    }
+    fn footprint(&self) -> &str {
+        "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm"
+    }
+    fn value(&self) -> String {
+        self.0.into()
+    }
+    fn sets(&self, pins: &TwoPins) -> Vec<(Pin, Pin)> {
+        vec![(pins.a, pins.b)]
+    }
+    simulated!();
+}
+
+impl Spice<TwoPins> for SolderJumper {
+    fn spice(&self, _: &TwoPins, _: &mut Deck) {}
 }
 
 /// Screw terminals, 5 mm apart. With the name.

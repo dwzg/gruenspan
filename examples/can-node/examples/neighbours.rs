@@ -37,12 +37,21 @@
 //!
 //! All this was played before can-node got a second one of three of its guards (`twice.rs`). With them 7.0 bad ones are left of the 12.0, and judged 6.8 of the 12.1.
 //!
+//! **The third round.** Two faults at once (`pairs.rs`) have shown that all of this was played with the node somewhere along the bus. It may also be the end of it: then somebody closes its jumper, and it has one of the two resistors itself. Behind a cut wire it still hears its own word end in time, and says nothing.
+//! So now each second board is an end, in learning and in judging, and `7` is held against a new one, `6` as it was above: it is also told of the ignition. The numbers are means over both settings. Asking is dead again if one of these is so:
+//! - it is worth less than a quarter of a fault;
+//! - a whole board is called broken;
+//! - something is broken further on, and the node blames itself alone more often than without asking.
+//!
+//! Our guess: 8.5 bad ones as it is built, 7 along the bus and 10 at its end (the two wires, and the transceiver's low line at its ground pin, by which the resistor burns when the harness is chafed). Asking is worth 1.1 at the end and 0.2 elsewhere, so 7.9 are left.
+//!
 //! `cargo run --release -p can-node --example neighbours` (`-- judge` also writes what the firmware knows, as `knows.rs` does: it learns the same.)
-use can_node::inside::{AWAKE, Bus, TOLD, insider, stuck, wakes};
+use can_node::inside::{AWAKE, Bus, LEARNS_FROM, TOLD, insider, stuck, wakes};
 use can_node::scenes::{node, scenes};
 use gruenspan::fault::sabotage;
 use gruenspan::know::{Found, Way};
 use gruenspan::ohms;
+use gruenspan::scene::Scene;
 use gruenspan::sim::Corner;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -72,14 +81,20 @@ fn main() -> Result<(), String> {
     let it = insider(&c, &p);
     let faults = c.faults("");
     // by which something goes wrong that somebody asks for
-    let harm: BTreeSet<String> = sabotage(&c, &scenes(&c, &p), &faults)?
-        .cases
-        .into_iter()
-        .filter(|c| c.noticed() == Some(true))
-        .flat_map(|c| c.faults)
-        .collect();
+    let harm = |scenes: Vec<Scene>| -> Result<BTreeSet<String>, String> {
+        let cases = sabotage(&c, &scenes, &faults)?.cases.into_iter();
+        Ok(cases.filter(|c| c.noticed() == Some(true)).flat_map(|c| c.faults).collect())
+    };
+    // along the bus, and as its end
+    let at_the_end = scenes(&c, &p).into_iter().map(|s| s.set(c.settings()[0])).collect();
+    let harm = [harm(scenes(&c, &p))?, harm(at_the_end)?];
+    println!("only at the end: {}", harm[1].difference(&harm[0]).cloned().collect::<Vec<_>>().join(", "));
+    println!("only along the bus: {}", harm[0].difference(&harm[1]).cloned().collect::<Vec<_>>().join(", "));
     let harmful = |mut all: BTreeMap<String, f64>| {
-        all.retain(|f, _| harm.contains(f));
+        for (f, share) in &mut all {
+            *share *= harm.iter().filter(|h| h.contains(f)).count() as f64 / 2.0;
+        }
+        all.retain(|_, share| *share > 0.0);
         all
     };
 
@@ -107,14 +122,15 @@ fn main() -> Result<(), String> {
         return Ok(());
     }
 
-    let known = it.learn(&faults, &[Corner::Lows, Corner::Highs, Corner::Mixed(1), Corner::Mixed(2)], 60)?;
+    let known = it.learn(&faults, &LEARNS_FROM, 60)?;
     println!("learned in {:.0} s", start.elapsed().as_secs_f64());
     let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("firmware/src/know.rs");
     std::fs::write(&file, can_node::inside::for_firmware(&it, &known)?)
         .map_err(|e| format!("{}: {e}", file.display()))?;
     // batteries, keys and buses that it has never seen: a whole board 300 times, each broken one 12 times, and 60 with something broken further on
     let boards = [(9.6, true), (12.4, true), (15.2, true), (10.3, false), (12.9, false), (14.7, false)];
-    let buses = [Bus { others: 2.0, metres: 3.0, ..Bus::SHORT }, Bus { others: 7.0, metres: 12.0, ..Bus::SHORT }];
+    let buses =
+        [Bus { others: 2.0, metres: 3.0, ..Bus::SHORT }, Bus { others: 7.0, metres: 12.0, end: true, ..Bus::SHORT }];
     let mut all = vec![];
     // which fault, whether its ignition is on, and what is broken further on
     let mut who = vec![];
@@ -124,7 +140,7 @@ fn main() -> Result<(), String> {
             for (i, (battery, on)) in boards.iter().enumerate() {
                 let corner = Corner::Mixed(900_000 + 1000 * n as u32 + 6 * round + i as u32);
                 all.push((fault, wakes(&c, &p, *battery, *on, buses[(round as usize + i) % 2]), corner));
-                who.push((n, *on, None));
+                who.push((n, *on, None, (round as usize + i) % 2));
             }
         }
     }
@@ -136,16 +152,16 @@ fn main() -> Result<(), String> {
         let sim = wakes(&c, &p, battery, on, Bus { ends: ohms(ends), ..buses[i as usize % 2] });
         let sim = if i / 20 == 2 { stuck(sim, &p) } else { sim };
         all.push((None, sim, Corner::Mixed(990_000 + i)));
-        who.push((0, on, Some(what)));
+        who.push((0, on, Some(what), i as usize % 2));
     }
     let seen = it.talk_to(&known, &all, true)?;
     for (name, way) in ways() {
         let (mut alarms, mut whole, mut said, mut wrong) = (0, 0, 0, vec![]);
-        let mut quiet: BTreeMap<usize, f64> = BTreeMap::new();
-        let mut boards: BTreeMap<usize, f64> = BTreeMap::new();
+        let mut quiet: BTreeMap<(usize, usize), f64> = BTreeMap::new();
+        let mut boards: BTreeMap<(usize, usize), f64> = BTreeMap::new();
         let mut further: BTreeMap<&str, BTreeMap<&str, usize>> = BTreeMap::new();
-        for ((n, on, what), seen) in who.iter().zip(&seen) {
-            *boards.entry(*n).or_default() += 1.0;
+        for ((n, on, what, end), seen) in who.iter().zip(&seen) {
+            *boards.entry((*n, *end)).or_default() += 1.0;
             let Some((read, Some(talk))) = seen else { continue };
             let slept = [talk[0], 0, 0];
             let talks = match what {
@@ -171,7 +187,7 @@ fn main() -> Result<(), String> {
                     alarms += usize::from(found != Found::Nothing);
                 } else {
                     match found {
-                        Found::Nothing => *quiet.entry(*n).or_default() += 1.0 / count,
+                        Found::Nothing => *quiet.entry((*n, *end)).or_default() += 1.0 / count,
                         Found::OneOf(s) => {
                             said += 1;
                             if !s.contains(n) {
@@ -183,11 +199,16 @@ fn main() -> Result<(), String> {
                 }
             }
         }
-        let shares = quiet
-            .iter()
-            .flat_map(|(n, q)| known.faults[*n].iter().map(|f| (f.clone(), *q / boards[n])).collect::<Vec<_>>());
-        let bad = harmful(shares.collect());
-        println!("\n{name}: {:.2} bad ones\n  {}", bad.values().sum::<f64>(), list(&bad));
+        let of = |end: usize| -> BTreeMap<String, f64> {
+            let here = quiet.iter().filter(|(who, _)| who.1 == end);
+            let boards = &boards;
+            let all = here.flat_map(|(who, q)| known.faults[who.0].iter().map(move |f| (f.clone(), *q / boards[who])));
+            all.filter(|(f, _)| harm[end].contains(f)).collect()
+        };
+        let bad = [of(0), of(1)];
+        let sums = bad.each_ref().map(|b| b.values().sum::<f64>());
+        println!("\n{name}: {:.2} bad ones", (sums[0] + sums[1]) / 2.0);
+        println!("  along the bus {:.2}: {}\n  at its end {:.2}: {}", sums[0], list(&bad[0]), sums[1], list(&bad[1]));
         println!(
             "  {alarms} false alarms of {whole}; {said} times it said what is wrong, {} times wrongly: {}",
             wrong.len(),

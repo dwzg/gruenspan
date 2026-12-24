@@ -71,8 +71,8 @@ pub fn pairs(c: &Circuit, scenes: &[Scene], faults: &[Fault]) -> Result<Pairs, S
     Ok(Pairs { harmless, all })
 }
 
-/// Each scene with all of these broken at once.
-fn play(c: &Circuit, scenes: &[Scene], all: &[Vec<Fault>]) -> Result<Vec<Vec<Result<Verdict, String>>>, String> {
+/// Each scene with all of these broken at once, for as many such lots as there are.
+pub fn play(c: &Circuit, scenes: &[Scene], all: &[Vec<Fault>]) -> Result<Vec<Vec<Result<Verdict, String>>>, String> {
     // (that a part suffers from its own fault is no news)
     let own = |faults: &[Fault]| -> BTreeSet<String> {
         let of = |f: &Fault| {

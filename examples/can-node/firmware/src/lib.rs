@@ -14,7 +14,7 @@ use embedded_can::nb::Can;
 use embedded_can::{Frame, Id, StandardId};
 use embedded_hal::digital::OutputPin;
 use inside::Found;
-use know::{MUTE, OFF_HERE};
+use know::{ALONE, MUTE, OFF_HERE};
 
 /// [`Node::turn`] is to be called this often, in ms.
 pub const TURN: u32 = 5;
@@ -73,6 +73,8 @@ pub struct Node<I, V, L, C> {
     /// For how many turns the others have said that the ignition is on, while here it looks off, and how long ago the last one spoke.
     on_there: u16,
     deaf: u16,
+    /// For how many turns the ignition is on, and nobody confirms what it says.
+    alone: u16,
 }
 
 impl<I: Millivolts, V: Millivolts, L: OutputPin, C: Can + Line> Node<I, V, L, C> {
@@ -97,6 +99,7 @@ impl<I: Millivolts, V: Millivolts, L: OutputPin, C: Can + Line> Node<I, V, L, C>
             spoke: false,
             on_there: 0,
             deaf: 0,
+            alone: 0,
         }
     }
 
@@ -163,6 +166,9 @@ impl<I: Millivolts, V: Millivolts, L: OutputPin, C: Can + Line> Node<I, V, L, C>
             self.on_there = 0;
         }
         self.on_there = self.on_there.saturating_add(self.on_there.min(1));
+        // (with the ignition on somebody is awake)
+        let alone = self.on && self.deaf > 0 && self.can.errors() >= UNCONFIRMED;
+        self.alone = if alone { self.alone.saturating_add(1) } else { 0 };
         if self.found != Found::Nothing {
             return;
         }
@@ -176,6 +182,8 @@ impl<I: Millivolts, V: Millivolts, L: OutputPin, C: Can + Line> Node<I, V, L, C>
                 found => found,
             },
             _ if self.on_there >= STRANGE => Found::one_of(OFF_HERE),
+            // it hears itself, as it has one end of the bus or the wire is cut behind that. Its own wire or one further on, or it is the only one that is there
+            _ if self.alone >= STRANGE => Found::one_of(ALONE),
             _ => return,
         };
         // and now it says so

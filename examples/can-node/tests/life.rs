@@ -97,3 +97,19 @@ fn one_of_two_guards_may_be_broken() {
     assert_eq!(harmful(&CanNode::default()), (10, 0));
     assert_eq!(harmful(&CanNode { twice: Default::default(), ..CanNode::default() }), (5, 5));
 }
+
+/// Somebody closes the jumper, as the node is the end of the bus. (The scenes have both other ends too: that is one more than there will be.) It works as well, and one fault does harm that does none elsewhere.
+#[test]
+fn it_may_be_the_end_of_the_bus() {
+    let (c, p) = node();
+    let &[end] = c.settings() else { panic!("there is one jumper: {:?}", c.settings()) };
+    assert_eq!(end.name(&c), "bus.ends shorted");
+    for scene in scenes(&c, &p) {
+        let scene = scene.set(end);
+        let verdict = scene.play().unwrap();
+        assert!(verdict.held(), "{}: {}", scene.name, scene.tell(&verdict));
+    }
+    let one: Vec<_> = c.faults("").into_iter().filter(|f| f.name(&c) == "bus.ic.loopback to canl").collect();
+    let harmful = |scene| sabotage(&c, &[scene], &one).unwrap().cases[0].noticed();
+    assert_eq!((harmful(harness(&c, &p)), harmful(harness(&c, &p).set(end))), (Some(false), Some(true)));
+}

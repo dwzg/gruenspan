@@ -1,4 +1,5 @@
 //! Something that is done to a circuit, and what is expected of it then.
+use crate::fault::Fault;
 use crate::quantity::{Quantity, Seconds, Unit};
 use crate::sim::{Columns, Sim, Traces, stands};
 use std::collections::BTreeMap;
@@ -75,6 +76,12 @@ impl<'a> Scene<'a> {
     ) -> Self {
         let show = |lo, hi| Quantity::<U>::new(lo, hi).to_string();
         self.expected.push(Expected { what: what.into(), lo: allowed.lo, hi: allowed.hi, seen: Box::new(seen), show });
+        self
+    }
+
+    /// The same with one of the board's [settings](crate::Circuit::settings) made.
+    pub fn set(mut self, setting: Fault) -> Self {
+        self.sim = self.sim.broken(setting);
         self
     }
 

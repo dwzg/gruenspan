@@ -51,6 +51,11 @@ impl Fault {
 }
 
 impl Circuit {
+    /// What somebody may set on the finished board, each as the bridge that it is. Whoever plays only the board as it comes from the factory knows nothing of the other.
+    pub fn settings(&self) -> &[Fault] {
+        &self.settings
+    }
+
     /// Each pin loose, and each two neighbours of a part joined, for the parts whose path begins with `under`. The pins of a part with two
     /// are one break. Neighbours are pads with numbers that follow each other; of a part with three pads, all.
     pub fn faults(&self, under: &str) -> Vec<Fault> {
