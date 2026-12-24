@@ -129,12 +129,11 @@ impl fmt::Display for Suffers {
         for (what, draws, bears) in &self.whole {
             writeln!(f, "{what}: whole it draws {draws}, and {bears} would be too much")?;
         }
-        writeln!(
-            f,
-            "{} tried, {} nobody can tell of\n\n| What suffers | By | Seen |\n|---|---|---|",
-            self.tried,
-            self.untold.len()
-        )?;
+        writeln!(f, "{} tried", self.tried)?;
+        if !self.untold.is_empty() {
+            writeln!(f, "nobody can tell what they do: {}", self.untold.join(", "))?;
+        }
+        writeln!(f, "\n| What suffers | By | Seen |\n|---|---|---|")?;
         for (what, by, seen) in &self.by {
             writeln!(f, "| {what} | {} | {seen} |", by.join(", "))?;
         }

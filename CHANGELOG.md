@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `gruenspan`: `harm`: what a guest does to its place. `Surroundings::demands` says what a place asks for itself, `Surroundings::suffers` holds each single fault against it.
+- `gruenspan-parts`: linear regulators give less into a short and turn themselves off when they get too hot. Before they gave twice what they carry, for ever.
 - `gruenspan`: a place says what its supply has in series (`Surroundings::behind`), and `Event::joins` joins any two things that a guest calls `reached`. `Surroundings::happens` names what happens to a guest.
 - `gruenspan-worlds`: `childs_hand`, as far as it is electrical.
 - `gruenspan`: numbers that get old: `Quantity::drifts`, `Life`, `Age`. `Sim::aged` and `Guest::aged` play a part, a block or all of a circuit so many years older, and `Sim::ageing` says of whom nobody knows how.

@@ -54,3 +54,23 @@ fn a_lamp_gives_up_where_its_designer_says() {
     assert_eq!(wrong[0], None);
     assert!(wrong[1].as_ref().is_some_and(|w| w.contains("the controller's supply")), "{wrong:?}");
 }
+
+/// What its designer says, but for the transistor: behind that is the lamp, and not ground.
+#[test]
+fn three_shorts_in_the_lamp_make_the_cells_hot_and_none_in_the_torch() {
+    let mut hand = childs_hand(3);
+    hand.events.clear();
+    let (mut a, mut b) = (Circuit::new(), Circuit::new());
+    let (lamp, torch) = (toys::Lamp { guard: true }.build(&mut a), toys::Torch { guard: true }.build(&mut b));
+    let faults: Vec<_> = ["bulk", "cin", "cout", "guard", "ldo"].iter().flat_map(|p| a.faults(p)).collect();
+    let lamp = hand.suffers(&toys::lamp(&a, &lamp), &faults).unwrap();
+    let hot = |s: &gruenspan::harm::Suffers| {
+        s.by.iter().filter(|b| b.0.contains("hot")).map(|b| b.1.join(", ")).collect::<Vec<_>>()
+    };
+    assert_eq!(hot(&lamp), ["bulk shorted, cin shorted, ldo.input to gnd"]);
+    let faults: Vec<_> = ["guard", "led", "switch", "feeds"].iter().flat_map(|p| b.faults(p)).collect();
+    let torch = hand.suffers(&toys::torch(&b, &torch), &faults).unwrap();
+    assert_eq!(hot(&torch), Vec::<String>::new());
+    // (it shines on with cells that its maker calls empty)
+    assert_eq!(torch.by.len(), 1);
+}

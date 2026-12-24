@@ -27,7 +27,7 @@
 //! `-- parts`: is it the toys that are good, or the hand that is blind? Take out what protects them, one part at a time. That something may join two things stays in gruenspan only if in each toy one part at
 //! least is missed by a joining hand alone. Written down before that ran.
 //!
-//! It stays. Without the resistor before its first dome the lamp has 4.4 V at the controller when a coin lies between dome and cell, or its regulator makes 4.3 W of heat, and the torch sends 5 A through its
+//! It stays. Without the resistor before its first dome the lamp has 4.4 V at the controller when a coin lies between dome and cell, or its regulator is driven until it turns itself off, and the torch sends 5 A through its
 //! transistor. Nothing else that happens says so. (That the lamp's LED has lost its resistor nobody sees: our scenes never turn it on.)
 mod toys;
 use gruenspan::guest::Guest;

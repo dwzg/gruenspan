@@ -27,6 +27,7 @@ with the part. A maker may have a newer revision.
 | DMP6023LE-13 | Diodes, DS37199 Rev. 3 - 2 | [diodes.com](https://www.diodes.com/assets/Datasheets/DMP6023LE.pdf) |
 | AP2112K-3.3TRG1 (C51118) | Diodes, DS39724 Rev. 2 - 2 | [lcsc.com](https://www.lcsc.com/product-detail/C51118.html) |
 | RT9080-33GJ5 (C841192) | Richtek, DS9080-05, June 2017 | [lcsc.com](https://www.lcsc.com/product-detail/C841192.html) |
+| RT9080, how it looks after itself | Richtek, DS9080-09 | [richtek.com](https://www.richtek.com/assets/product_file/RT9080/DS9080-09.pdf) |
 | SS34 (C8678) | MDD, SS32 thru SS3200, Rev. 2024A5 | [lcsc.com](https://www.lcsc.com/product-detail/C8678.html) |
 | SWPA5040S220MT (C68434) | Sunlord, SWPA series, 1 April 2019 | [szlcsc.com](https://atta.szlcsc.com/upload/public/pdf/source/20260722/2E1AF3DDC73E718387934E6B7AB7AF01.pdf) |
 | RVT63V47M6X8 (C47023121) and the others of its kind | JIERR, RVT series | [lcsc.com](https://www.lcsc.com/product-detail/C47023121.html) |
@@ -68,7 +69,9 @@ most: there the coil may be past its limit for a moment. TI itself recommends a 
 - **How long a surge stopper takes how much**: ST's curve ends at 100 ms. For the 400 ms of a battery that comes off it is drawn on, to 39 W.
 - **Numbers for ordering** (LCSC) are missing for most surge stoppers, the 5.6 V zener, the IRLML0060 and the DMP6023LE.
 - **What the relay stands** in currents and heat nobody has entered yet; the simulation says so.
-- **How a linear regulator limits its current**, and how fast it follows a load: the model gives up to twice what it carries for good, at once.
+- **How a linear regulator limits its current**, and how fast it follows a load: the model gives up to twice what it carries for good, at once, and less into a short (typical values only). It turns itself off a tenth of a second after it got too hot; a real one takes longer.
+- **How much heat a cell bears**: 1.7 W for 45 K is worked out from one figure for a lithium cell alone in the air. For alkaline cells, and for three side by side in a box, nobody says it.
+- **How much an empty cell may still give**: its maker names 0.8 V, and no current. The 0.1 mA are ours.
 - **The gate threshold of the 2N7002** is given at 25 degrees only.
 - **The inductance of the relay's coil** (0.5 H) is a guess: the datasheet has none. The simulation uses it, the numbers do not.
 - **The models for the simulation** are our own. MOSFETs, zeners, surge stoppers and regulators are held against single numbers of their datasheets

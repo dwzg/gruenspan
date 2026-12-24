@@ -14,6 +14,9 @@
 //! Our guess: dead by the first. In the lamp `bulk`, `cin` and the regulator from its input to ground make the cells hot, all three the same to the circuit, and not the transistor, of which the designer is wrong: behind it is the whole lamp, and
 //! not ground. In the torch nothing does. Shorts behind the regulator do not either, as it looks after itself. A fuse has to carry 0.2 A and to stop 3.4 A, so there is room for one. And both toys go on with empty cells: the torch as
 //! it is touched, and the lamp always. The designer says of the torch that it "just gets dimmer", and of the lamp that its program has to sleep. That is no fault, and does not save the idea.
+//!
+//! It came out as guessed, and dead. One short in the lamp makes the cells hot, with three names, 8.3 A and 31 W, and none in the torch. All three the designer had named. The transistor they had named as well, and none of its faults changes what the cells
+//! give. A fuse has to carry 88 mA in the mean, with bursts of 0.35 A, and to stop 3.4 A: the one that the designer asks for does. The torch with its LED's resistor bridged takes 1 A, which the cells bear, and the LED does not.
 #[path = "hand/toys.rs"]
 mod toys;
 use gruenspan::prelude::*;

@@ -47,7 +47,7 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Fifteen ideas, tried
+## Sixteen ideas, tried
 
 What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
@@ -426,7 +426,7 @@ one on electricity. A world here is what is electrical about a place, and not th
 | Without | What the hand says |
 |---|---|
 | the transistor against cells the wrong way round | lamp: -4.8 V at capacitor and regulator. Torch: 4.9 A through its small diodes |
-| the resistor before the first contact | lamp: with a coin from there to a cell 4.4 V at the controller, or 4.3 W in the regulator. Torch: 5.2 A through its transistor |
+| the resistor before the first contact | lamp: with a coin from there to a cell 4.4 V at the controller, or the regulator is driven until it turns itself off. Torch: 5.2 A through its transistor |
 | the resistor behind the second contact | lamp: with a coin 1.3 A through a small diode, with all values at their lowest. Torch: nothing |
 | one of the diodes at the contacts, the resistor at the transistor's gate | nothing. The diodes are there for static discharge, which this place leaves out |
 
@@ -434,7 +434,28 @@ Of the resistors at the contacts only the coin tells, and only as it reaches the
 
 **What went wrong on the way.** In the first run both toys died of cells the wrong way round. Our place had turned them round within 10 us and while they touched. A child takes them out first. We had also taken the voltage of tired cells under load for the one without. Both were put right after we had seen the result.
 
-**What the list says instead.** Eight of its twenty things are not about what happens to the toy but about what the toy does to the hand: it gets hot. No world here asks for that. See [below](#ideas-that-are-not-built).
+**What the list says instead.** Eight of its twenty things are not about what happens to the toy but about what the toy does to the hand: it gets hot. No world here asked for that, until the next idea.
+
+### 16. The device happens to the place
+
+A car asks whether the device lives. A hand asks whether the hand does. So a place may now [ask something for itself](../crates/gruenspan/src/harm.rs), and each single fault is held against it, as the standard for toys does. *Dead if* it names no fault that the designer of the two toys has not named already. [Rules and guesses](../crates/gruenspan-parts/examples/harm.rs) came first again.
+
+The hand asks for two things. **Its cells stay cool enough to be touched:** a toy's may get 45 K warmer (IEC 62115). How many watts that is, Energizer has measured without meaning to: a lithium cell that is shorted rests at 1.1 A and 53 K, so 1.7 W are too much. **What is empty stays alone:** below 0.8 V a cell gasses, and later it leaks.
+That a current flows through the hand we wanted to ask as well, but below some 42 V no standard that we know of minds.
+
+| | The designer had said | It is |
+|---|---|---|
+| lamp: the capacitors at its input shorted, or its regulator from input to ground | makes the cells hot | 8.3 A, 31 W in the cells |
+| lamp: its transistor against cells the wrong way round | the same | nothing, whatever breaks of it: behind it is the lamp and not ground |
+| lamp: shorts behind the regulator | nothing | 0.23 A, 23 mW: it looks after itself |
+| torch: any short | nothing | nothing for the cells |
+| a fuse of 0.75 A that comes back by itself | needed in the lamp | fits: it has to carry 0.09 A with bursts of 0.35, and to stop 3.4 |
+
+**The idea is dead, just as we had guessed.** All that makes the cells hot the designer had named. Of the five things that they said one was wrong, on the safe side. For somebody who thinks of it, the tool brings nothing but numbers. It stays all the same, for those who do not think of it, and as it takes half a minute.
+
+**It says two more things that nobody had said**, and neither saves it, as they are no faults that make cells hot. The torch goes on shining with cells that their maker calls empty, and its designer finds that it "just gets dimmer". And with the resistor of its LED bridged it draws 1 A. The cells bear that, and the LED does not. How hot it gets in the hand nobody can say from a circuit.
+
+**What went wrong on the way was in idea 15.** Our regulator gave 1.2 A into a short for ever, and we had written that a coin makes 4.3 W in it. Its datasheet says 0.6 A, and that it turns itself off at 150 degrees. Now the model does so too, and it is 0.55 W.
 
 ### By-products
 
@@ -464,7 +485,7 @@ Nothing of this has been held against a real board. And the methods are not new:
 
 Each with the experiment that could kill it.
 
-- **The device happens to the place.** A car asks whether the device lives. A hand asks whether the hand does: after each single fault, how many watts come out of the cells, where do they go, and what flows through whoever holds on? Toys are tested like that (IEC 62115, clause 9). *Dead if* it names no fault that the designer of our two toys has not named already: four of the lamp's parts, and none of the torch's.
+- **Take the designer at their word.** Of five things that the toys' designer said of shorts one was wrong. Whoever draws a circuit writes a page about it: what range it is for, how fast it is, what each part is there for, what each fault does. Read that page as claims, and play each. *Dead if* less than half of the claims can be played, or if all that can be are right.
 - **An order is as clear as its answers are alike.** Give the same order to several designers who know nothing of each other, and let the worlds say where the boards that they draw behave differently. Each such place is a sentence missing in the order. *Dead if* the differences are taste only, or if reading the order finds the same.
 
 ## What is taken over from Leiterbahn
@@ -558,6 +579,8 @@ Each with the experiment that could kill it.
     *Done (2026-12-24):* for capacitors, resistors and coils, see above, and not for what guards the board. can-node's input has twice the capacitors that it had.
 17. **A place that is no vehicle**: does a child's hand fit into volts and ohms? *Go on if* half of what happens there does.
     *Done (2026-12-24):* it does not, see above. What is left of it is a world that says how little of the place it is, and a coin that finds missing resistors.
+18. **The device happens to the place**: what does a broken toy do to the hand? *Go on if* it names a fault that its designer had not.
+    *Done (2026-12-24):* it does not, see above. A place may ask something for itself now, and a regulator looks after itself.
 
 ## Risks
 
