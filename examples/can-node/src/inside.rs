@@ -120,21 +120,20 @@ pub fn insider<'a>(c: &'a Circuit, p: &'a Ports) -> Insider<'a> {
         |sim, word| say(sim, p, word),
         |t, at| hear(t, p, at),
     );
-    for (key, on) in [("on", true), ("off", false)] {
-        for (name, ends) in [("low", [9.0, 11.0]), ("usual", [11.0, 14.0]), ("full", [14.0, 16.0])] {
-            let sims = [wakes(c, p, ends[0], on, Bus::SHORT), wakes(c, p, ends[1], on, Bus::LONG)].to_vec();
-            it = it.situation(&format!("ignition {key}, battery {name}"), sims);
-        }
-        // something is broken, but not here
-        let at = if on { 1 } else { 4 };
-        let with = |ends: f64| {
-            [Bus::SHORT, Bus::LONG].map(|bus| wakes(c, p, 12.5, on, Bus { ends: ohms(ends), ..bus })).to_vec()
+    let batteries = [("low", [9.0, 11.0]), ("usual", [11.0, 14.0]), ("full", [14.0, 16.0])];
+    let all = [("on", true), ("off", false)].into_iter().flat_map(|key| batteries.map(|b| (key, b)));
+    for (n, ((key, on), (name, ends))) in all.enumerate() {
+        let with = |ohm: f64| {
+            let bus = |bus: Bus| Bus { ends: ohms(ohm), ..bus };
+            vec![wakes(c, p, ends[0], on, bus(Bus::SHORT)), wakes(c, p, ends[1], on, bus(Bus::LONG))]
         };
+        it = it.situation(&format!("ignition {key}, battery {name}"), with(60.0));
+        // something is broken, but not here
         let stuck = with(60.0).into_iter().map(|sim| self::stuck(sim, p)).collect();
         it = it
-            .beyond("the bus is cut further on", at, with(120.0), true)
-            .beyond("the bus is shorted", at, with(0.1), false)
-            .beyond("somebody says one word for ever", at, stuck, false);
+            .beyond("the bus is cut further on", n, with(120.0), true)
+            .beyond("the bus is shorted", n, with(0.1), false)
+            .beyond("somebody says one word for ever", n, stuck, false);
     }
     it
 }
@@ -146,11 +145,40 @@ pub const TOLD: [usize; 6] = [1, 1, 1, 0, 0, 0];
 
 /// What the firmware is to know: its `know.rs`.
 pub fn for_firmware(it: &Insider, known: &Knowledge) -> Result<String, String> {
+    // the ignition is on in the first three situations
+    let on = |s: usize| AWAKE.contains(&s);
+    let lists = [
+        ("MUTE", "it does not hear on the bus what it says", known.unseen([Some(0), None, None], |_, _| true)),
+        (
+            "ALONE",
+            "the ignition is on, nobody confirms what it says, and it hears nobody",
+            known.unseen([Some(1), Some(0), Some(0)], |is, _| on(is)),
+        ),
+        (
+            "UNHEARD",
+            "the ignition is on, nobody confirms what it says, and it hears the others",
+            known.unseen([Some(1), Some(1), Some(0)], |is, _| on(is)),
+        ),
+        (
+            "OFF_HERE",
+            "the others say that the ignition is on, and here it looks off",
+            known.unseen([None, Some(1), None], |is, looks| on(is) && !on(looks)),
+        ),
+        (
+            "ON_HERE",
+            "the others say that the ignition is off, and here it looks on",
+            known.unseen([None, Some(1), None], |is, looks| !on(is) && on(looks)),
+        ),
+    ];
+    let lists = lists.map(|(name, what, all)| {
+        format!("\n/// By its own pins it found nothing, but {what}.\npub const {name}: &[u8] = &{all:?};\n")
+    });
     Ok(format!(
         "//! What can-node knows of itself. Written by `cargo run --release -p can-node --example knows`.\n\
          use crate::inside::{{Act, Look, Step}};\n\n\
-         /// Of the circuit that this was learned from: with another one it has to learn again.\npub const MARK: u64 = {:#x};\n\n{}",
+         /// Of the circuit that this was learned from: with another one it has to learn again.\npub const MARK: u64 = {:#x};\n\n{}{}",
         it.mark()?,
-        known.to_rust()
+        known.to_rust(),
+        lists.concat()
     ))
 }

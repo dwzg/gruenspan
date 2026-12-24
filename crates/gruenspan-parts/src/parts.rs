@@ -1105,6 +1105,8 @@ impl Sn65hvd233 {
     pub const STANDS: Volts = volts(-36.0).to(36.0).source(sheet!(HVD233, "page 5, 8.1"));
     /// Between the lines while it says something: the most, and at least with 60 ohm.
     pub const SAYS: Volts = volts(1.5).to(3.0).source(sheet!(HVD233, "page 7, 8.6"));
+    /// Of these, for itself.
+    pub const IDLES: Amps = amps(0.006).source(sheet!(HVD233, "page 7, 8.6: ICC, no load"));
     /// What each line has to ground, and the two to each other: when nobody says a word, only this brings them back together, and the bus's two ends.
     pub const LEANS: Ohms = ohms(20e3).to(50e3).source(sheet!(HVD233, "page 8, 8.7: RIN"));
     pub const TIES: Ohms = ohms(40e3).to(100e3).source(sheet!(HVD233, "page 8, 8.7: RID"));
@@ -1128,7 +1130,8 @@ impl Part for Sn65hvd233 {
     simulated!();
 }
 
-/// Two resistors that give 2 V between the lines with 60 ohm, or 2.3 V behind some 35 k on both. Slope and delay are left out.
+/// Two resistors that give 2 V between the lines with 60 ohm, or 2.3 V behind some 35 k on both. Slope and delay are left out. Without a supply it leaves
+/// the bus alone, says the datasheet, and of its output R it says nothing: here that lets go too.
 impl Spice<Sn65hvd233Pins> for Sn65hvd233 {
     fn spice(&self, pins: &Sn65hvd233Pins, deck: &mut Deck) {
         let [d, vcc, r, high, low, gnd] =
@@ -1138,19 +1141,19 @@ impl Spice<Sn65hvd233Pins> for Sn65hvd233 {
         let slope = |x: String| format!("max(0, min(1, {x}))");
         let says = format!("{}*{}", slope(format!("(v({vcc})-2.4)/0.2")), slope(format!("(1.45-v({d}))/0.1")));
         let leans = deck.pick(Self::LEANS);
-        let line = |to: &str, node: &str| {
-            format!("{says}*(v({node})-{to})/19.5 + (1-{says})*(v({node})-0.7*v({vcc}))/{leans:e}")
-        };
+        let rests = |node: &str| format!("(1-{says})*(v({node})-0.7*v({vcc}))/{leans:e}");
+        deck.resistor(&vcc, &gnd, ohms(3.3 / Self::IDLES.mid()));
         deck.resistor(&high, &low, Self::TIES);
         deck.capacitor(&high, &low, Self::HOLDS_BETWEEN);
         deck.capacitor(&high, &gnd, Self::HOLDS);
         deck.capacitor(&low, &gnd, Self::HOLDS);
-        deck.element('B', format!("{high} {gnd} I = {}", line(&format!("v({vcc})"), &high)));
-        deck.element('B', format!("{low} {gnd} I = {}", line("0", &low)));
-        let out = deck.inner("out");
+        // what it says comes out of its supply
+        deck.element('B', format!("{high} {vcc} I = {says}*(v({high})-v({vcc}))/19.5"));
+        deck.element('B', format!("{high} {gnd} I = {}", rests(&high)));
+        deck.element('B', format!("{low} {gnd} I = {says}*v({low})/19.5 + {}", rests(&low)));
         let hears = slope(format!("(0.77-(v({high})-v({low})))/0.04"));
-        deck.element('B', format!("{out} {gnd} V = v({vcc})*{hears}"));
-        deck.resistor(&out, &r, ohms(50.0));
+        let on = slope(format!("(v({vcc})-1.5)/0.5"));
+        deck.element('B', format!("{r} {gnd} I = {on}*(v({r})-v({vcc})*{hears})/50"));
     }
 }
 

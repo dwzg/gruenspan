@@ -7,13 +7,13 @@ use core::cell::RefCell;
 
 use can_node_firmware::inside::{Act, Hands, know};
 use can_node_firmware::know::HANDS;
-use can_node_firmware::{Millivolts, Node, TURN, pin};
+use can_node_firmware::{Line, Millivolts, Node, TURN, pin};
 use esp_backtrace as _;
 use esp_hal::analog::adc::{Adc, AdcCalCurve, AdcConfig, AdcPin, Attenuation};
 use esp_hal::delay::Delay;
 use esp_hal::gpio::{Flex, InputConfig, Level, Output, OutputConfig, Pull};
 use esp_hal::peripherals::{ADC1, GPIO0, GPIO1, GPIO2, GPIO3, GPIO4, Peripherals};
-use esp_hal::twai::{BaudRate, TwaiConfiguration, TwaiMode};
+use esp_hal::twai::{BaudRate, EspTwaiError, EspTwaiFrame, Twai, TwaiConfiguration, TwaiMode};
 use esp_hal::{Blocking, main};
 
 esp_bootloader_esp_idf::esp_app_desc!();
@@ -27,6 +27,32 @@ struct Measured<'a, 'd, P> {
 impl<P: esp_hal::analog::adc::AdcChannel> Millivolts for Measured<'_, '_, P> {
     fn millivolts(&mut self) -> u16 {
         nb::block!(self.adc.borrow_mut().read_oneshot(&mut self.pin)).unwrap_or(0)
+    }
+}
+
+/// The CAN controller, and what it knows of how it goes.
+struct Bus<'d>(Twai<'d, Blocking>);
+
+impl Line for Bus<'_> {
+    fn errors(&self) -> u8 {
+        self.0.transmit_error_count()
+    }
+
+    fn is_off(&self) -> bool {
+        self.0.is_bus_off()
+    }
+}
+
+impl embedded_can::nb::Can for Bus<'_> {
+    type Frame = EspTwaiFrame;
+    type Error = EspTwaiError;
+
+    fn transmit(&mut self, frame: &EspTwaiFrame) -> nb::Result<Option<EspTwaiFrame>, EspTwaiError> {
+        self.0.transmit(frame).map(|_| None)
+    }
+
+    fn receive(&mut self) -> nb::Result<EspTwaiFrame, EspTwaiError> {
+        self.0.receive()
     }
 }
 
@@ -151,7 +177,7 @@ fn main() -> ! {
     const { assert!(can_node_firmware::RATE == 500_000) };
     let can = TwaiConfiguration::new(p.TWAI0, pin!(p.can_rx), pin!(p.can_tx), BaudRate::B500K, TwaiMode::Normal);
 
-    let mut node = Node::new(ignition, battery, led, can.start()).knows(found);
+    let mut node = Node::new(ignition, battery, led, Bus(can.start())).knows(found);
     loop {
         node.turn();
         delay.delay_millis(TURN);

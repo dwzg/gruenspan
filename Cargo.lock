@@ -36,6 +36,7 @@ dependencies = [
  "gruenspan-build",
  "gruenspan-parts",
  "gruenspan-worlds",
+ "nb",
 ]
 
 [[package]]

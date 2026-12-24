@@ -81,7 +81,7 @@ fn learned(it: &Insider, c: &Circuit) -> Knowledge {
 }
 
 /// What it finds with this broken, at values it has not learned from.
-fn finds(it: &Insider, known: &Knowledge, c: &Circuit, plug: Node, broken: &str) -> Option<Found> {
+fn finds<'a>(it: &Insider<'a>, known: &Knowledge, c: &'a Circuit, plug: Node, broken: &str) -> Option<Found> {
     let sim = Sim::new(c).drive(plug, Wave::step(0.0, 3.3, 0.0, 1e-6));
     let fault = c.faults("").into_iter().find(|f| f.name(c) == broken);
     assert!(fault.is_some() || broken == "nothing", "nobody knows {broken}");

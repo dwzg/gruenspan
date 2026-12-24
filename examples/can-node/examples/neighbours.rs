@@ -25,7 +25,14 @@
 //!
 //! Our guess: 18.0 bad ones, 17.0, 15.0, 13.0, 13.0 and 12.0. So asking for a confirmation is dead by the third rule, and what the others tell of the ignition is worth one fault. With 4 none of the five wires looks like something beyond the plug.
 //!
-//! `cargo run --release -p can-node --example neighbours`
+//! **What came of the first round**, on 2026-12-24: reckoned 18.0, 17.0, 15.0, 15.0, 13.75 and 12.75, judged 17.67, 16.25, 14.5, 13.92, 13.0 and 12.0. No false alarm. But with the bus shorted or held further on the node blamed itself alone in 29
+//! cases of 40. That is dead by the second rule. The mistake was ours: it had learned how that looks with one battery only. And by the fourth: gruenspan asked whether a fault may go unnoticed, and the judge how often. Between the two we also found that the transceiver's model drew no
+//! current from its supply. So with that pin off it still worked, and nobody noticed.
+//!
+//! **The second round**, with the model mended, all of that learned in each of the six situations, and both asking how often. The rules are the same. Our guess: 16.7, 15.7, 14.2, 12.9, 12.7 and 11.7 bad ones. So whether anybody confirms what it says is worth less than a quarter
+//! of a fault, and is dead by the third rule. What the others tell of the ignition is worth one.
+//!
+//! `cargo run --release -p can-node --example neighbours` (`-- judge` also writes what the firmware knows, as `knows.rs` does: it learns the same.)
 use can_node::inside::{AWAKE, Bus, TOLD, insider, stuck, wakes};
 use can_node::scenes::{node, scenes};
 use gruenspan::fault::sabotage;
@@ -73,7 +80,7 @@ fn main() -> Result<(), String> {
         let round = it.round(&faults, &[Corner::Lows, Corner::Highs, Corner::Mixed(1)], 20)?;
         let mut last: Option<BTreeMap<String, f64>> = None;
         for (name, way) in ways() {
-            let bad = harmful(round.blind(&way));
+            let bad = harmful(round.often(&way));
             println!("\n{name}: {:.2} bad ones", bad.values().sum::<f64>());
             match &last {
                 None => println!("  {}", list(&bad)),
@@ -95,6 +102,9 @@ fn main() -> Result<(), String> {
 
     let known = it.learn(&faults, &[Corner::Lows, Corner::Highs, Corner::Mixed(1), Corner::Mixed(2)], 60)?;
     println!("learned in {:.0} s", start.elapsed().as_secs_f64());
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("firmware/src/know.rs");
+    std::fs::write(&file, can_node::inside::for_firmware(&it, &known)?)
+        .map_err(|e| format!("{}: {e}", file.display()))?;
     // batteries, keys and buses that it has never seen: a whole board 300 times, each broken one 12 times, and 60 with something broken further on
     let boards = [(9.6, true), (12.4, true), (15.2, true), (10.3, false), (12.9, false), (14.7, false)];
     let buses = [Bus { others: 2.0, metres: 3.0, ..Bus::SHORT }, Bus { others: 7.0, metres: 12.0, ..Bus::SHORT }];

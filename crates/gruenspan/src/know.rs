@@ -153,6 +153,8 @@ pub struct Round {
     names: Vec<Vec<String>>,
     situations: usize,
     looks: Vec<Look>,
+    /// The same with something broken, for each bench alone.
+    each: Vec<Look>,
     beyond: Vec<(String, Look)>,
     /// Which of a look's ranges can be read at all.
     read: Vec<usize>,
@@ -435,7 +437,7 @@ impl<'a> Insider<'a> {
         faults: &[Option<Fault>],
         corners: &[Corner],
         whole: u32,
-    ) -> Result<(Vec<Look>, Vec<usize>), String> {
+    ) -> Result<(Vec<Look>, Vec<Look>, Vec<usize>), String> {
         let mut all = vec![];
         let mut whose = vec![];
         for (n, fault) in faults.iter().enumerate() {
@@ -450,12 +452,19 @@ impl<'a> Insider<'a> {
                 }
             }
         }
-        let looks = together(whose.into_iter().zip(self.play(steps, &all)?));
+        let seen = self.play(steps, &all)?;
+        let hands = steps.len() * self.hands.len();
+        let alone = |((fault, situation), seen): (&(usize, usize), &Option<Seen>)| {
+            let (ranges, talk) = seen.as_ref().filter(|_| *fault > 0)?;
+            Some(Look { fault: *fault, situation: *situation, ranges: ranges[..hands].to_vec(), talk: *talk })
+        };
+        let each = whose.iter().zip(&seen).filter_map(alone).collect();
+        let looks = together(whose.into_iter().zip(seen));
         let runs = |n: usize| looks.keys().filter(|k| k.0 == n).count();
         let silent = (0..faults.len()).map(|n| self.situations.len() - runs(n)).collect();
         let looks =
             looks.into_iter().map(|((fault, situation), (ranges, talk))| Look { fault, situation, ranges, talk });
-        Ok((looks.collect(), silent))
+        Ok((looks.collect(), each, silent))
     }
 
     /// The same of a board on which nothing is broken, but something where it ends.
@@ -494,7 +503,7 @@ impl<'a> Insider<'a> {
     pub fn learn(&self, faults: &[Fault], corners: &[Corner], whole: u32) -> Result<Knowledge, String> {
         let all = self.different(faults);
         let broken: Vec<_> = all.iter().map(|f| f.0).collect();
-        let (looks, _) = self.look(&self.steps, &broken, &corners[..corners.len().min(2)], whole / 4)?;
+        let (looks, ..) = self.look(&self.steps, &broken, &corners[..corners.len().min(2)], whole / 4)?;
         let healthy = looks.iter().filter(|l| l.fault == 0).count();
         if healthy < self.situations.len() {
             return Err("with nothing broken the program does not run everywhere".into());
@@ -509,7 +518,7 @@ impl<'a> Insider<'a> {
         };
         let readings: Vec<(usize, usize)> = chosen.iter().map(|r| place(*r)).collect();
         let steps: Vec<Step> = steps.iter().map(|s| self.steps[*s]).collect();
-        let (looks, silent) = self.look(&steps, &broken, corners, whole)?;
+        let (looks, _, silent) = self.look(&steps, &broken, corners, whole)?;
         let own = |l: &Look| -> Vec<Range> {
             readings.iter().map(|(s, h)| self.wider(l.ranges[s * self.hands.len() + h], *h)).collect()
         };
@@ -602,7 +611,7 @@ impl<'a> Insider<'a> {
     pub fn round(&self, faults: &[Fault], corners: &[Corner], whole: u32) -> Result<Round, String> {
         let all = self.different(faults);
         let broken: Vec<_> = all.iter().map(|f| f.0).collect();
-        let (mut looks, silent) = self.look(&self.steps, &broken, corners, whole)?;
+        let (mut looks, each, silent) = self.look(&self.steps, &broken, corners, whole)?;
         if silent[0] > 0 {
             return Err("with nothing broken the program does not run everywhere".into());
         }
@@ -616,7 +625,7 @@ impl<'a> Insider<'a> {
         beyond.iter_mut().for_each(|b| wide(&mut b.1));
         let read = (0..count).filter(|r| self.can(r / self.hands.len(), Some(r % self.hands.len()))).collect();
         let names = all.into_iter().map(|f| f.1).collect();
-        Ok(Round { names, situations: self.situations.len(), looks, beyond, read })
+        Ok(Round { names, situations: self.situations.len(), looks, each, beyond, read })
     }
 
     /// The circuit made easier to know: at which nets the chip's spare pins would show the most, if `spare` of them could listen there. Each of them measures
@@ -632,7 +641,7 @@ impl<'a> Insider<'a> {
     ) -> Result<Vec<Ears>, String> {
         let all = self.different(faults);
         let broken: Vec<_> = all.iter().map(|f| f.0).collect();
-        let (looks, _) = self.look(&self.steps, &broken, corners, whole)?;
+        let (looks, ..) = self.look(&self.steps, &broken, corners, whole)?;
         let nets: Vec<Node> = self.circuit.nets().into_iter().collect();
         let hands = self.steps.len() * self.hands.len();
         let supply = self.circuit.voltage(self.chip.supply).map_or(range.hi, |v| v.hi);
@@ -846,6 +855,21 @@ impl Round {
         out
     }
 
+    /// The same, and each with the share of all benches on which it sees nothing amiss: how often, where [`Round::blind`] asks whether it may be.
+    pub fn often(&self, way: &Way) -> BTreeMap<String, f64> {
+        let mut of: BTreeMap<usize, (f64, f64)> = BTreeMap::new();
+        for look in &self.each {
+            let talks = way.talks(look);
+            let share = 1.0 / talks.len() as f64;
+            let whole = |t: &Option<Talk>| self.looks.iter().any(|w| w.fault == 0 && self.like(way, (look, *t), w));
+            let quiet = talks.iter().filter(|t| whole(t)).count() as f64 * share;
+            let all = of.entry(look.fault).or_default();
+            *all = (all.0 + quiet, all.1 + 1.0);
+        }
+        let quiet = of.into_iter().filter(|(_, (quiet, _))| *quiet > 0.0);
+        quiet.flat_map(|(n, (quiet, all))| self.names[n].iter().map(move |f| (f.clone(), quiet / all))).collect()
+    }
+
     /// Faults that may look like something that is broken where the board ends, and like what.
     pub fn or_beyond(&self, way: &Way) -> BTreeMap<String, BTreeSet<String>> {
         let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
@@ -891,7 +915,24 @@ impl Knowledge {
         }
     }
 
-    /// For firmware: consts `HANDS`, `REST`, `STEPS`, `READINGS`, `BLOCKS` and `FAULTS`, and the static `LOOKS`. It has to bring its own `Act`, `Step` and `Look`.
+    /// What is left if its own pins told it nothing, and the talk then goes like this (`None`: whatever). `here`: may it be in the first of these situations and take it for the second? By their
+    /// numbers, and after the last of them: something beyond the end of the board.
+    pub fn unseen(&self, talk: [Option<i32>; 3], here: impl Fn(usize, usize) -> bool) -> Vec<usize> {
+        let goes = |l: &Look| {
+            let fits = |(r, v): (Range, Option<i32>)| v.is_none_or(|v| r.0 <= v && v <= r.1);
+            l.talk.is_some_and(|t| t.into_iter().zip(talk).all(fits))
+        };
+        let whole = |l: &Look| {
+            let same = |w: &Look| !l.ranges.iter().zip(&w.ranges).any(|(a, b)| apart(*a, *b));
+            self.looks.iter().any(|w| w.fault == 0 && here(l.situation, w.situation) && same(w))
+        };
+        let own: BTreeSet<usize> =
+            self.looks.iter().filter(|l| l.fault > 0 && goes(l) && whole(l)).map(|l| l.fault).collect();
+        let beyond = self.beyond.iter().any(|(_, l)| goes(l) && whole(l));
+        own.into_iter().chain(beyond.then_some(self.faults.len())).collect()
+    }
+
+    /// For firmware: consts `HANDS`, `REST`, `STEPS`, `READINGS`, `BLOCKS` and `FAULTS`, and the static `LOOKS`. If something may be broken where the board ends, that is the last block and the last fault. It has to bring its own `Act`, `Step` and `Look`.
     pub fn to_rust(&self) -> String {
         let mut blocks: Vec<&str> = vec![];
         let mut faults = vec![];
@@ -902,6 +943,11 @@ impl Knowledge {
                 blocks.len() - 1
             });
             faults.push((n, names.join(" = ")));
+        }
+        if !self.beyond.is_empty() {
+            blocks.push("beyond");
+            let what: BTreeSet<&str> = self.beyond.iter().map(|b| b.0.as_str()).collect();
+            faults.push((blocks.len() - 1, what.into_iter().collect::<Vec<_>>().join(" = ")));
         }
         let us = |s: f64| (s * 1e6).round();
         let mut out = String::new();
@@ -933,8 +979,10 @@ impl Knowledge {
             "(u8, &str)",
             faults,
         );
-        let look = |l: &Look| format!("Look({}, {}, {:?})", l.fault, l.situation, l.ranges);
-        list("How that looks.", "LOOKS", "Look", self.looks.iter().map(look).collect());
+        let look = |n: usize, l: &Look| format!("Look({n}, {}, {:?})", l.situation, l.ranges);
+        let beyond = self.beyond.iter().map(|(_, l)| look(self.faults.len(), l));
+        let looks = self.looks.iter().map(|l| look(l.fault, l)).chain(beyond).collect();
+        list("How that looks.", "LOOKS", "Look", looks);
         // the one large table is there once, and not wherever somebody uses it
         let mut out = out.replace("pub const LOOKS", "pub static LOOKS");
         out.truncate(out.trim_end().len());

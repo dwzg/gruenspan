@@ -421,6 +421,20 @@ impl<'a> Port<'a> {
     }
 }
 
+impl Port<'_> {
+    /// How many errors it has made: 8 more for each, one less for each frame that got through. Whoever nobody confirms stops at 128.
+    pub fn errors(&self) -> u32 {
+        self.mcu.state.borrow_mut().look();
+        self.controller.borrow().wrong
+    }
+
+    /// With 256 of them it is off the bus.
+    pub fn is_off(&self) -> bool {
+        self.mcu.state.borrow_mut().look();
+        matches!(self.controller.borrow().doing, Doing::Off)
+    }
+}
+
 impl embedded_can::nb::Can for Port<'_> {
     type Frame = Frame;
     type Error = ErrorKind;

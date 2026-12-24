@@ -10,7 +10,7 @@
 //! saves rounds.
 mod can;
 
-pub use can::{Frame, Heard};
+pub use can::{Frame, Heard, Port};
 
 use embedded_hal::delay::DelayNs;
 use embedded_hal::digital::{ErrorType, InputPin, OutputPin};

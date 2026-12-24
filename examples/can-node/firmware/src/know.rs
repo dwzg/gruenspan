@@ -858,3 +858,8 @@ pub static LOOKS: [Look; 636] = [
 
 /// Microseconds it leaves all alone after each act.
 pub const REST: u32 = 1000;
+pub const MUTE: &[u8] = &[];
+pub const ALONE: &[u8] = &[];
+pub const UNHEARD: &[u8] = &[];
+pub const OFF_HERE: &[u8] = &[];
+pub const ON_HERE: &[u8] = &[];

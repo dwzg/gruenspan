@@ -2,13 +2,12 @@
 //!
 //! The board gets its battery at 0. A second node on the bus, right in all it does, hears what this one says.
 use can_node::{CanNode, Ports, circuit};
-use can_node_firmware::{Millivolts, Node, RATE, STATUS, TURN};
-use embedded_can::nb::Can;
+use can_node_firmware::{Line, Millivolts, Node, RATE, STATUS, TURN};
 use embedded_can::{Frame as _, StandardId};
 use embedded_hal::delay::DelayNs;
 use gruenspan::sim::{Sim, Wave};
 use gruenspan::{Circuit, Ohms, ohms};
-use gruenspan_bench::{Analog, Bench, Chip, Frame, Heard, Mcu, Run};
+use gruenspan_bench::{Analog, Bench, Chip, Frame, Heard, Mcu, Port, Run};
 use gruenspan_parts::Esp32C3;
 
 struct Adc<'a>(Analog<'a>);
@@ -19,21 +18,53 @@ impl Millivolts for Adc<'_> {
     }
 }
 
+/// The CAN controller, as on the chip.
+struct Can<'a>(Port<'a>);
+
+impl Line for Can<'_> {
+    fn errors(&self) -> u8 {
+        self.0.errors().min(255) as u8
+    }
+
+    fn is_off(&self) -> bool {
+        self.0.is_off()
+    }
+}
+
+impl embedded_can::nb::Can for Can<'_> {
+    type Frame = Frame;
+    type Error = <Port<'static> as embedded_can::nb::Can>::Error;
+
+    fn transmit(&mut self, frame: &Frame) -> nb::Result<Option<Frame>, Self::Error> {
+        self.0.transmit(frame)
+    }
+
+    fn receive(&mut self) -> nb::Result<Frame, Self::Error> {
+        self.0.receive()
+    }
+}
+
 /// As `chip/src/main.rs`, with the pins of the simulated board.
 fn firmware(mcu: &Mcu, p: &Ports) {
-    run(mcu, p, key(mcu, p), mcu.can(p.bus.tx, p.bus.rx, RATE.into()));
+    run(mcu, p, key(mcu, p), Can(mcu.can(p.bus.tx, p.bus.rx, RATE.into())));
 }
 
 fn key<'a>(mcu: &Mcu<'a>, p: &Ports) -> Adc<'a> {
     Adc(mcu.analog(p.asked.pin, Esp32C3::ADC, Esp32C3::ADC_OFF))
 }
 
-fn run(mcu: &Mcu, p: &Ports, ignition: impl Millivolts, can: impl Can) {
+fn run(mcu: &Mcu, p: &Ports, ignition: impl Millivolts, can: impl embedded_can::nb::Can<Frame = Frame> + Line) {
     let battery = Adc(mcu.analog(p.level.out, Esp32C3::ADC_FINE, Esp32C3::ADC_FINE_OFF));
     run_with(mcu, p, ignition, battery, can);
 }
 
-fn run_with(mcu: &Mcu, p: &Ports, ignition: impl Millivolts, battery: impl Millivolts, can: impl Can) {
+fn run_with(
+    mcu: &Mcu,
+    p: &Ports,
+    ignition: impl Millivolts,
+    battery: impl Millivolts,
+    can: impl embedded_can::nb::Can<Frame = Frame> + Line,
+) {
     let mut node = Node::new(ignition, battery, mcu.output(p.mcu.led, false), can);
     let mut delay = mcu.delay();
     loop {
@@ -72,7 +103,7 @@ const DRAWS: Ohms = ohms(3.3 / Esp32C3::DRAWS.hi);
 /// (when, ignition, battery in V, count) of each status.
 fn told(heard: &Heard) -> Vec<(f64, bool, f64, u8)> {
     let read = |(t, f): &(f64, Frame)| match (f.id(), f.data()) {
-        (embedded_can::Id::Standard(id), &[on, high, low, count]) if id.as_raw() == STATUS => {
+        (embedded_can::Id::Standard(id), &[on, high, low, count]) if id.as_raw() == STATUS + 1 => {
             (*t, on == 1, f64::from(u16::from_be_bytes([high, low])) / 1000.0, count)
         }
         _ => panic!("nobody expects {f:?}"),
@@ -240,7 +271,7 @@ impl Millivolts for OtherDivider<'_> {
 #[test]
 fn an_input_the_wrong_way_round_is_found() {
     let (c, p) = circuit(&CanNode::default());
-    let run = trip(&c, &p, |m| run(m, &p, Not(key(m, &p)), m.can(p.bus.tx, p.bus.rx, RATE.into())));
+    let run = trip(&c, &p, |m| run(m, &p, Not(key(m, &p)), Can(m.can(p.bus.tx, p.bus.rx, RATE.into()))));
     assert!(right(&run, &p).unwrap_err().contains("the ignition is on"));
 }
 
@@ -249,7 +280,7 @@ fn a_wrong_divider_is_found() {
     let (c, p) = circuit(&CanNode::default());
     let run = trip(&c, &p, |m| {
         let battery = OtherDivider(m.analog(p.level.out, Esp32C3::ADC_FINE, Esp32C3::ADC_FINE_OFF));
-        run_with(m, &p, key(m, &p), battery, m.can(p.bus.tx, p.bus.rx, RATE.into()));
+        run_with(m, &p, key(m, &p), battery, Can(m.can(p.bus.tx, p.bus.rx, RATE.into())));
     });
     assert!(right(&run, &p).unwrap_err().contains("the battery has"));
 }
@@ -258,7 +289,7 @@ fn a_wrong_divider_is_found() {
 fn a_bus_the_wrong_way_is_found() {
     let (c, p) = circuit(&CanNode::default());
     let rate = f64::from(RATE);
-    let with = |tx, rx, rate| first(&c, &p, |m| run(m, &p, key(m, &p), m.can(tx, rx, rate)));
+    let with = |tx, rx, rate| first(&c, &p, |m| run(m, &p, key(m, &p), Can(m.can(tx, rx, rate))));
     assert_eq!(with(p.bus.tx, p.bus.rx, rate), Ok(()));
     assert_eq!(with(p.bus.rx, p.bus.tx, rate), Err("silence".into()), "the controller's two pins swapped");
     let wrong = with(p.bus.tx, p.bus.rx, rate / 2.0);

@@ -2,13 +2,13 @@
 use can_node::inside::insider;
 use can_node::{CanNode, Ports, circuit};
 use can_node_firmware::inside::{Act, Found, Hands, know};
-use can_node_firmware::know::{BLOCKS, FAULTS, HANDS, MARK};
-use can_node_firmware::{BROKEN, Millivolts, Node, RATE, STATUS, TURN};
+use can_node_firmware::know::{BLOCKS, FAULTS, HANDS, MARK, OFF_HERE, ON_HERE};
+use can_node_firmware::{BROKEN, Line, Millivolts, Node, RATE, STATUS, STRANGE, TURN};
 use embedded_can::{Frame as _, Id};
 use embedded_hal::delay::DelayNs;
 use gruenspan::sim::{Corner, Sim, Wave};
 use gruenspan::{Circuit, Ohms, ohms};
-use gruenspan_bench::{Analog, Bench, Chip, Mcu, Pad, Run};
+use gruenspan_bench::{Analog, Bench, Chip, Frame, Mcu, Pad, Port, Run};
 use gruenspan_parts::Esp32C3;
 use std::cell::RefCell;
 
@@ -63,6 +63,32 @@ struct Adc<'a>(Analog<'a>);
 impl Millivolts for Adc<'_> {
     fn millivolts(&mut self) -> u16 {
         self.0.millivolts()
+    }
+}
+
+/// The CAN controller, as on the chip.
+struct Can<'a>(Port<'a>);
+
+impl Line for Can<'_> {
+    fn errors(&self) -> u8 {
+        self.0.errors().min(255) as u8
+    }
+
+    fn is_off(&self) -> bool {
+        self.0.is_off()
+    }
+}
+
+impl embedded_can::nb::Can for Can<'_> {
+    type Frame = Frame;
+    type Error = <Port<'static> as embedded_can::nb::Can>::Error;
+
+    fn transmit(&mut self, frame: &Frame) -> nb::Result<Option<Frame>, Self::Error> {
+        self.0.transmit(frame)
+    }
+
+    fn receive(&mut self) -> nb::Result<Frame, Self::Error> {
+        self.0.receive()
     }
 }
 
@@ -125,11 +151,7 @@ fn trip<'a>(c: &'a Circuit, p: &Ports, till: f64, broken: &str) -> Run<'a> {
     let run = bench.run(world(c, p, on(), broken), |mcu| {
         let mut delay = mcu.delay();
         let found = know(&mut Pins::new(mcu, p), &mut delay);
-        let battery = Adc(mcu.analog(p.level.out, Esp32C3::ADC_FINE, Esp32C3::ADC_FINE_OFF));
-        let can = mcu.can(p.bus.tx, p.bus.rx, RATE.into());
-        let key = Adc(mcu.analog(p.asked.pin, Esp32C3::ADC, Esp32C3::ADC_OFF));
-        let node = Node::new(key, battery, mcu.output(p.mcu.led, false), can);
-        let mut node = node.knows(found);
+        let mut node = node(mcu, p).knows(found);
         loop {
             node.turn();
             delay.delay_ms(TURN);
@@ -203,7 +225,7 @@ fn a_whole_board_says_nothing_of_it_and_disturbs_nobody() {
     let (c, p) = circuit(&CanNode::default());
     let heard = &trip(&c, &p, 0.13, "").heard[0];
     assert!(heard.errors.is_empty(), "{:?}", heard.errors);
-    assert!(!heard.frames.is_empty() && heard.frames.iter().all(|f| f.1.id() == id(STATUS)), "{:?}", heard.frames);
+    assert!(!heard.frames.is_empty() && heard.frames.iter().all(|f| f.1.id() == id(STATUS + 1)), "{:?}", heard.frames);
 }
 
 /// Why the word that it says to itself is so short: the others read a bit after 1.6 us.
@@ -233,8 +255,143 @@ fn a_broken_one_tells_the_others() {
     let run = trip(&c, &p, 0.22, "level.filter open");
     let frames = &run.heard[0].frames;
     let told = &frames[0].1;
-    assert!(told.id() == id(BROKEN) && told.data()[0] == 1, "{told:?}");
+    assert!(told.id() == id(BROKEN + 1) && told.data()[0] == 1, "{told:?}");
     let names: Vec<&str> = told.data()[2..].iter().map(|n| FAULTS[usize::from(*n)].1).collect();
     assert!(names.contains(&"level.filter open"), "{names:?}");
-    assert!(frames[1..].iter().any(|f| f.1.id() == id(STATUS)), "and goes on with its work: {frames:?}");
+    assert!(frames[1..].iter().any(|f| f.1.id() == id(STATUS + 1)), "and goes on with its work: {frames:?}");
+}
+
+/// A wire of the bus is cut. The two resistors at its ends never sleep, and without them its own word goes on when it is long over: its CAN controller soon has enough of that. (Nobody
+/// else can be told of it but whoever looks at the LED.)
+#[test]
+fn a_cut_wire_is_known_without_asking() {
+    let (c, p) = circuit(&CanNode::default());
+    for broken in ["plug.high open", "plug.low open", "bus.ic.canh open"] {
+        assert_eq!(finds(broken, on()), Found::Nothing, "{broken}: its pins know nothing of it");
+        let found = RefCell::new(Found::Nothing);
+        let run = bench(&c, &p, 0.12).run(world(&c, &p, on(), broken), |mcu| {
+            let mut delay = mcu.delay();
+            let mut node = node(mcu, &p);
+            loop {
+                node.turn();
+                *found.borrow_mut() = node.found();
+                delay.delay_ms(TURN);
+            }
+        });
+        run.unwrap();
+        let found = found.into_inner();
+        assert!(has(found, broken) && !beyond(found), "{broken}: {found:?}");
+    }
+}
+
+fn node<'a>(mcu: &Mcu<'a>, p: &Ports) -> Node<Adc<'a>, Adc<'a>, gruenspan_bench::Output<'a>, Can<'a>> {
+    let battery = Adc(mcu.analog(p.level.out, Esp32C3::ADC_FINE, Esp32C3::ADC_FINE_OFF));
+    let can = Can(mcu.can(p.bus.tx, p.bus.rx, RATE.into()));
+    let key = Adc(mcu.analog(p.asked.pin, Esp32C3::ADC, Esp32C3::ADC_OFF));
+    Node::new(key, battery, mcu.output(p.mcu.led, false), can)
+}
+
+/// May it be something behind the plug?
+fn beyond(found: Found) -> bool {
+    matches!(found, Found::OneOf(all) if all.has(FAULTS.len() as u8 - 1))
+}
+
+// ---- what takes seconds, without a simulated board
+
+/// A bus of which somebody says how it goes.
+#[derive(Clone, Default)]
+struct Told {
+    errors: u8,
+    /// What the others say in each turn.
+    says: Option<Frame>,
+    sent: std::rc::Rc<RefCell<Vec<Frame>>>,
+    fresh: bool,
+}
+
+impl Line for Told {
+    fn errors(&self) -> u8 {
+        self.errors
+    }
+
+    fn is_off(&self) -> bool {
+        false
+    }
+}
+
+impl embedded_can::nb::Can for Told {
+    type Frame = Frame;
+    type Error = embedded_can::ErrorKind;
+
+    fn transmit(&mut self, frame: &Frame) -> nb::Result<Option<Frame>, Self::Error> {
+        self.fresh = true;
+        self.sent.borrow_mut().push(frame.clone());
+        Ok(None)
+    }
+
+    fn receive(&mut self) -> nb::Result<Frame, Self::Error> {
+        self.fresh = !self.fresh;
+        self.says.clone().filter(|_| self.fresh).ok_or(nb::Error::WouldBlock)
+    }
+}
+
+struct Always(u16);
+
+impl Millivolts for Always {
+    fn millivolts(&mut self) -> u16 {
+        self.0
+    }
+}
+
+struct Lamp;
+
+impl embedded_hal::digital::ErrorType for Lamp {
+    type Error = std::convert::Infallible;
+}
+
+impl embedded_hal::digital::OutputPin for Lamp {
+    fn set_low(&mut self) -> Result<(), Self::Error> {
+        Ok(())
+    }
+
+    fn set_high(&mut self) -> Result<(), Self::Error> {
+        Ok(())
+    }
+}
+
+/// What it makes of that, after so many turns.
+fn hears(on: bool, bus: &Told, turns: u16) -> Found {
+    let mut node = Node::new(Always(if on { 1100 } else { 0 }), Always(800), Lamp, bus.clone());
+    (0..turns).for_each(|_| node.turn());
+    node.found()
+}
+
+fn status(who: u16, on: bool) -> Option<Frame> {
+    Frame::new(embedded_can::StandardId::new(STATUS + who).unwrap(), &[on.into(), 0x31, 0, 7])
+}
+
+/// Nobody confirms what it says. While the ignition is off that means nothing: they are asleep.
+#[test]
+fn alone_it_blames_nobody_who_sleeps() {
+    let bus = Told { errors: 128, ..Told::default() };
+    assert_eq!(hears(false, &bus, 10 * STRANGE), Found::Nothing);
+    assert_eq!(hears(true, &bus, STRANGE), Found::Nothing, "they may start later");
+    let found = hears(true, &bus, 2 * STRANGE);
+    assert!(has(found, "bus.ic.canl open") && beyond(found), "{found:?}");
+    assert_eq!(hears(true, &Told { errors: 127, ..Told::default() }, 10 * STRANGE), Found::Nothing);
+}
+
+/// The wire of the ignition has come off. By itself it cannot know, and the others say that it is on.
+#[test]
+fn the_others_know_better_whether_the_ignition_is_on() {
+    let bus = Told { says: status(2, true), ..Told::default() };
+    assert_eq!(hears(true, &bus, 10 * STRANGE), Found::Nothing);
+    assert_eq!(hears(false, &bus, STRANGE / 2), Found::Nothing, "somebody turns the key");
+    let found = hears(false, &bus, 2 * STRANGE);
+    assert_eq!(found, Found::one_of(OFF_HERE));
+    assert!(has(found, "plug.ignition open") && has(found, "plug.gnd to ignition"), "{found:?}");
+    let told = |f: &Frame| f.id() == id(BROKEN + 1);
+    assert_eq!(bus.sent.borrow().iter().filter(|f| told(f)).count(), 1, "it says so, once");
+    assert_eq!(hears(true, &Told { says: status(2, false), ..Told::default() }, 2 * STRANGE), Found::one_of(ON_HERE));
+    // what it says itself is no news
+    assert_eq!(hears(false, &Told { says: status(1, true), ..Told::default() }, 10 * STRANGE), Found::Nothing);
 }
