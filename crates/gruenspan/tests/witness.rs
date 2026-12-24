@@ -125,6 +125,8 @@ fn two_that_have_to_agree_are_witnesses_of_each_other() {
     assert!(twin.shows.contains(&("asked_high open".into(), 0.5)), "{twin}");
     assert!(matches!(court.hear(&whole, "asked_high").unwrap().verdict, Verdict::Works(_)));
     assert!(court.hear(&whole, "nothing_like_it").is_err());
+    // no scene misses the chip: they look at its pins only
+    assert_eq!(court.hear(&whole, "chip").unwrap().verdict, Verdict::Works("nobody is left to look".into()));
 }
 
 /// With nobody to watch, a part that does nothing is one more that can break the others.

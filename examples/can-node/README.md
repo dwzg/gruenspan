@@ -11,7 +11,7 @@ the battery's voltage in mV (high byte first), and a count. The voltage may be 1
 while the ignition is on.
 
 Before that it looks at itself. If something is broken it sends one frame with the id 0x3A2: 1, how many suspects there are, and the numbers of the first six in `FAULTS` of `firmware/src/know.rs` (of the version that it runs),
-or only a 2 if it knows no fault that looks like this. The LED then blinks as often as the number of the block in `BLOCKS`. No frame means that it saw nothing, and it does not see everything: 69 of 161 faults go unnoticed. Two pins only listen for this, IO0 at the ignition and IO4 at the LED.
+or only a 2 if it knows no fault that looks like this. The LED then blinks as often as the number of the block in `BLOCKS`. No frame means that it saw nothing, and it does not see everything: 66 of 151 faults go unnoticed, and 17 of these do harm. Two pins are there only for this: IO1 measures the ignition a second time, and IO4 listens at the LED.
 
 | | |
 |---|---|

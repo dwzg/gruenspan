@@ -47,7 +47,7 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Nine ideas, tried
+## Ten ideas, tried
 
 What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
@@ -231,6 +231,50 @@ So the idea lives. The board has been laid out anew with the ears, and every rul
 
 To choose where to measure so that a table of faults tells the most is a [known problem](https://link.springer.com/article/10.1007/s10836-016-5620-2) of testing analogue circuits. There a technician or a machine measures. Here it is the chip on the board, with pins it has left, and the answer is built in and judged.
 
+### 10. What a part is worth as a witness
+
+A part can be there for two reasons. It does a job, or it is there so that somebody notices when another one is broken. [Growing](#7-growing-against-an-enemy) asks only for the job, and takes every witness out. So
+[`witness`](../crates/gruenspan/src/witness.rs) plays each fault twice: does anything go wrong by it that somebody asks for, and does the chip notice? The bad ones are those that do harm and go unnoticed. More of them without a part: it is a witness. Fewer: a burden, that brings
+more of them than it shows.
+
+The question came from can-node's ignition. Since idea 9 two circuits tell it: a transistor with five parts around it, which the program asked, and a divider that only listened. We were sure that the transistor could not go, as the node notices so much only because
+the two have to agree.
+
+**We were wrong, and so was the first round.** It called the transistor neither, as it shows one bad fault and brings one. The [rules written before](../examples/can-node/examples/witness.rs) asked for a judge with boards that the node has not learned from, and there it was 17 with the
+transistor and 18 without. So it was dead. The mistake was to call a fault noticed or not. A divider that has lost its line looks like an ignition that is off, and that is noticed only while it is on. Now each fault counts by how often it goes unnoticed. With a new rule, and new boards for the judge:
+
+| How can-node gets to know the ignition | Parts | Bad ones, reckoned | Judged | With an empty battery |
+|---|---|---|---|---|
+| The transistor, as at first | 39 | 28.5 | | takes it for off |
+| The transistor, and a divider listens | 42 | 24.0 | 23.9 | takes it for off |
+| The divider, and the transistor has to agree | 42 | 19.0 | 18.8 | right |
+| The divider alone | 36 | 18.5 | 18.5 | right |
+| **Two dividers that have to agree** | 39 | **18.0** | **17.9** | right |
+
+- **Whom one asks matters more than what is there.** The second and the third row are the same board. Only the program asks the other pin, and five bad ones are gone.
+- **The transistor is a burden**, by half a fault: with it one resistor that is shorted lets the battery into the gate, and nobody notices.
+- **A second divider is a witness**, by half a fault, for three parts instead of six. It is not much. can-node has it now, and the transistor is gone.
+- **The mistake that the enemy found in idea 7 is gone too.** With 6 V left in the battery the ignition is still on.
+
+The same question for each part of the new board, with what we had said before (36 of 42 were so):
+
+| | |
+|---|---|
+| It works: 25 | Without it something that is asked for goes wrong |
+| A witness: 3 | the second divider's two resistors, and the divider as a whole |
+| A burden: 1 | `bus.quiet`, a pull-up at the line on which the node talks. It holds the line up also when the transceiver has lost its supply, and so hides that. It is there against noise, of which no scene has any, so it stays, as a question |
+| Neither: 13 | Capacitors of which one could go, as the numbers do not know where each of them stands. The converter's boot capacitor, as its model knows no switching. And what is there against noise, or as an option |
+
+**The first run of that called the controller a burden.** The scenes drive its pins from outside, so nobody missed it, and without it nobody was left to look. Now whoever looks cannot be left out.
+
+What is left are 17 faults that no witness at the ignition can show: the protection at the plugs, the lines of the bus, the wires of the plug, and EN.
+
+**What it does not know.** Two of a kind fail in the same way, and a surge that kills one resistor kills its twin. Only single faults are tried. All count the same, as nobody has said how often each happens. It also cost something nobody had asked for: the transistor could have woken a sleeping
+chip, and a divider by 11 cannot. No scene has the node sleep, so gruenspan could not say so.
+
+For safety in cars and plants this is done by hand, with a rate for each fault: the bad ones are called [dangerous undetected](https://arxiv.org/html/2603.21770v1), and a witness is a safety mechanism. What is added here is that circuit, scenes and the chip's own look come from one source, so that one can ask for each
+part and for five circuits instead of one.
+
 ### By-products
 
 - **A repair guide.** The same table read backwards leads from "it says nothing on the bus" with a voltmeter to 8 suspects on average, and says where one more test pad would help the most.
@@ -259,8 +303,8 @@ Nothing of this has been held against a real board. And the methods are not new:
 
 Each with the experiment that could kill it.
 
-- **How much doubling is right.** The ear at the ignition could be the input itself: it measures what the transistor beside it only guesses, also with an empty battery, where the transistor is wrong. Then six parts could go. But the ear knows of the transistor's
-  faults only because there are two that must agree. So one can ask for each part what it is worth as a witness. *Dead if* the answer is always the same: keep both, or keep one.
+- **Ask the neighbour.** Five of the 17 are wires and pins of the bus that have come loose: the node still hears itself, and nobody else does. On a CAN bus any other node confirms each frame, so one that is never confirmed could know. *Dead if* it
+  cannot tell its own broken wire from a bus on which nobody else is awake.
 - **Sleeping faults, in pairs.** 18 faults do not show until a second thing happens. Which pairs are deadly, and which test at switching on would wake the first of them? *Dead if* the pairs, some 11,000, tell nothing that the single faults do not.
 - **Age as a knob.** Capacitors dry out, contacts corrode, batteries get weak. A world with years in it says what goes first. *Dead if* no datasheet gives enough numbers for it.
 - **A place that is no vehicle.** A greenhouse, a pocket, a child's hand. *Dead if* what happens there cannot be said as voltages at a few pins.
@@ -342,6 +386,9 @@ Each with the experiment that could kill it.
 
 11. **A circuit that is easy to know**: where should its spare pins listen? *Go on if* it notices ten more faults for at most four parts.
     *Done (2026-12-24):* 16 more for three parts, see above. can-node has the ears now.
+
+12. **What a part is worth as a witness**: what is it there for, if it does no job? *Go on if* the answer is not always the same, and a judge agrees.
+    *Done (2026-12-24):* at the second try, see above. can-node measures its ignition twice now, and the transistor is gone.
 
 ## Risks
 

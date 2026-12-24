@@ -420,6 +420,11 @@ impl<'a> Insider<'a> {
         hand.is_some_and(|h| self.hands[h].measures.is_none()) || self.steps[step].long >= self.chip.samples
     }
 
+    /// Is the chip itself left out of the circuit? Then nobody looks.
+    pub(crate) fn gone(&self) -> bool {
+        self.circuit.parts().any(|p| p.gone && p.pins.contains(&self.chip.supply))
+    }
+
     /// Faults with which the program runs and may see nothing amiss, each with the share of its situations in which that is so: 1 if it never notices. Reckoned from one round
     /// of learning, with all it can do: what it learns to do later is less.
     pub fn blind(&self, faults: &[Fault], corners: &[Corner], whole: u32) -> Result<BTreeMap<String, f64>, String> {

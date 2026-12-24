@@ -164,6 +164,7 @@ In the scenes works, starts, parked, surge, harness, reversed, gap: 151 faults: 
 - mcu.ic.io9 open: then the pull-up inside is alone, and that is enough
 - mcu.ic.io1 open: a witness: its reading has to agree with that of the other divider (examples/witness.rs), and that tells of either
 - mcu.ic.io8 to io9: high at the start is what they have to be, and nobody uses them later
+- mcu.ic.io2 to io1: IO2 has to be high at the start, and its 10 k are stronger than a divider of 100 k
 - mcu.ic.io1 to io0: a witness: its reading has to agree with that of the other divider (examples/witness.rs), and that tells of either
 - mcu.small open: tracks have no inductance here; its datasheet asks for the capacitor
 - mcu.bulk open: tracks have no inductance here; its datasheet asks for the capacitor
@@ -186,7 +187,6 @@ In the scenes works, starts, parked, surge, harness, reversed, gap: 151 faults: 
 - twin.divider.low shorted: a witness: its reading has to agree with that of the other divider (examples/witness.rs), and that tells of either
 - twin.filter shorted: a witness: its reading has to agree with that of the other divider (examples/witness.rs), and that tells of either
 - twin.filter open: a witness: its reading has to agree with that of the other divider (examples/witness.rs), and that tells of either
-- mcu.ic.io2 to io1: **nobody knows why**
 
 Nobody can tell of: converter.ic.gnd open, mcu.ic.io18 open, mcu.ic.io19 open, mcu.ic.io18 to io19, mcu.ic.io19 to io3, bus.ic.loopback open, bus.ic.slope open, bus.slope open, bus.slope shorted, bus.end shorted, bus.ends open, plug.gnd open, plug.shield open, en.pad open, boot.pad open, dm.pad open, dp.pad open, t3v3.pad open, tgnd.pad open.
 

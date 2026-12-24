@@ -119,7 +119,12 @@ impl<'w, P> Court<'w, P> {
             }
         }
         let faults = c.faults("");
-        let blind = match (self.insider)(&c, &p).blind(&faults, &self.corners, self.whole) {
+        let insider = (self.insider)(&c, &p);
+        // (scenes may drive the chip's pins from outside, and then they do not miss it)
+        if insider.gone() {
+            return Ok(Err("nobody is left to look".into()));
+        }
+        let blind = match insider.blind(&faults, &self.corners, self.whole) {
             Ok(blind) => blind,
             Err(e) => return Ok(Err(e)),
         };

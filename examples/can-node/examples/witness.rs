@@ -29,6 +29,9 @@
 //!
 //! Our guess: the transistor is a burden, by half a fault, and the second divider a witness, by half a fault.
 //!
+//! **What came of it**, on the same day: just that. Reckoned 24.0 bad ones for the board of before, 19.0 with the transistor beside the divider, 18.5 with the divider alone and 18.0 with two. The judge: 23.9, 18.8, 18.5 and 17.9, and no false
+//! alarm. Of the parts 36 of 42 were as we had said. `bus.quiet` is a burden. So was the controller itself: no scene missed it, and without it nobody was left to look. That was a mistake of ours, and is mended.
+//!
 //! `cargo run --release -p can-node --example witness -- ways`
 use can_node::inside::insider;
 use can_node::scenes::{guest, scenes};

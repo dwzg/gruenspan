@@ -99,7 +99,8 @@ Early. The interfaces will change.
 - **Works, for one board:** sabotage, the edge, and a car of three nodes. The models are simple ones, and only single faults are tried.
 - **Works, as a question and not as a designer:** growing against an enemy. On can-node it takes out 12 of 39 parts, 5 of them wrongly by our own judgement.
 - **Works, for one board, in simulation:** a device that knows itself. can-node's firmware pulls at its own pins and tells what is broken, or that it does not know. It saw 31 of 150 faults. Then gruenspan said
-  where two spare pins should listen, and now it sees 47. 34 keep it from starting at all, and 69 it does not notice.
+  where two spare pins should listen, and then it saw 47.
+- **Works, for one board, in simulation:** what a part is worth as a witness. By that can-node's ignition input lost a transistor and five parts around it, got a second divider, and is right with an empty battery too.
 - **Works, for two boards and one block:** a car and a truck to live in, and versions that are measured. We have not read the standards behind them, only what others say of them.
 
 What comes next, and why it is built this way: [docs/concept.md](docs/concept.md).
