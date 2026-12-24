@@ -20,7 +20,7 @@ mod cover;
 pub mod place;
 pub mod route;
 
-use gruenspan::design::Design;
+use gruenspan::design::{Design, Requirement};
 use gruenspan_board::board::{Footprints, Routed, draw, finished, problems};
 use gruenspan_board::check::check;
 use gruenspan_board::layout::Layout;
@@ -224,7 +224,13 @@ impl Build<'_> {
             }
         }
         let asked = design.requirements.iter().filter(|r| ["near", "edge", "side"].contains(&r.kind.as_str()));
-        let asked: Vec<_> = asked.cloned().collect();
+        // (a part that is new has no place yet. That is no reason to move the others of whom the same is asked)
+        let of_those_there = |r: &Requirement| {
+            let mut r = r.clone();
+            r.of.retain(|p| spots.contains_key(stub(p, '.')));
+            Some(r).filter(|r| !r.of.is_empty())
+        };
+        let asked: Vec<_> = asked.filter_map(of_those_there).collect();
         for a in answers(&layout, &asked).iter().filter(|a| a.state != State::Met) {
             free.extend(a.requirement.of.iter().map(|p| stub(p, '.').to_string()));
         }
@@ -260,6 +266,8 @@ impl Build<'_> {
             self.say(&format!("to be placed: {}", lost.join(", ")));
             let found = place(design, self.job.prints, &routed.spots, 1..=SIDE)?.swap_remove(0);
             if found.wrong > 0 || !found.unmet.is_empty() {
+                let told: String = found.unmet.iter().map(|a| format!("; {a}")).collect();
+                self.say(&format!("between the others they do not fit: {} faults{}", found.wrong, told));
                 return Ok(None);
             }
             routed.spots = found.spots;

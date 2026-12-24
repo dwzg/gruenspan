@@ -6,7 +6,7 @@ Written by `cargo run --release -p can-node --example papers` from the circuit a
 
 Each of these alone, with all others as on any day:
 
-- the battery at: holds to 36 V, fails at 36.1 V: input.surge turns into heat for good: 2.09 W, allowed 0 to 1 W
+- the battery at: holds to 36 V, fails at 36.1 V: input.surge turns into heat for good: 1.55 W, allowed 0 to 1 W; input.surge2 turns into heat for good: 1.55 W, allowed 0 to 1 W
 - sinks to: holds to 0 V, the end of the scale
 - for: holds to 10 ms, the end of the scale
 - a harness with: holds to 50 ohm, the end of the scale
@@ -15,8 +15,8 @@ Each of these alone, with all others as on any day:
 
 Harmless one by one, and too much together:
 
-- sinks to 4.72 V, for 3.86 ms: the controller's supply: 2.26 to 3.29 V, allowed 3 to 3.6 V; a word on the bus: 0 to 1.99 V, allowed 1.5 to 3 V
-- a harness with 23 ohm, a controller that takes 380 mA: the controller's supply: 2.94 to 3.29 V, allowed 3 to 3.6 V
+- sinks to 4.72 V, for 7.18 ms: the controller's supply: 2.1 to 3.3 V, allowed 3 to 3.6 V
+- a harness with 23 ohm, a controller that takes 391 mA: the controller's supply: 2.86 to 3.29 V, allowed 3 to 3.6 V
 
 127 combinations were tried. That no other is here is no proof that there is none.
 
@@ -35,64 +35,59 @@ Sent to [places](../../crates/gruenspan-worlds/src/lib.rs) that know nothing of 
 | a fuse blows somewhere else | 4.5 V | recovers | 0 V, the end of the scale |
 | the engine starts, warm | 8 V | works on | 4.92 V, at 4.89 V it fails: the controller's supply: 2.8 to 3.29 V, allowed 3 to 3.6 V |
 | the engine starts, ice-cold | 3 V | recovers | 0 V, the end of the scale |
-| the battery comes off while it is charged | 35 V | recovers | 37.3 V, at 37.4 V it fails: input.surge turns into heat within 400 ms: 40.3 W, allowed 0 to 39 W |
+| the battery comes off while it is charged | 35 V | recovers | 38 V, at 38.1 V it fails: input.surge turns into heat within 400 ms: 40.4 W, allowed 0 to 39 W; input.surge2 turns into heat within 400 ms: 40.4 W, allowed 0 to 39 W |
 | the battery is the wrong way round | -14 V | recovers | -56 V, the end of the scale |
 | a loose contact, for | 200 ms | recovers | 400 ms, the end of the scale |
 | the supply is cut off beside a motor | -150 V | recovers | -450 V, the end of the scale |
-| somebody beside it is switched off | 112 V | works on | 220 V, at 221 V it fails: input.surge takes at cathode at any moment: 0 to 31 A, allowed -200 to 31 A |
-| a signal's line is chafed and touches the battery's | 16 V | recovers | 24 V, at 24 V it fails: bus.guard sees from one to gnd for good: 24 V, allowed -24 to 24 V; bus.guard sees from two to gnd for good: 24 V, allowed -24 to 24 V |
+| somebody beside it is switched off | 112 V | works on | 336 V, the end of the scale |
+| a signal's line is chafed and touches the battery's | 16 V | recovers | 24 V, at 24 V it fails: bus.guard sees from one to gnd for good: 24 V, allowed -24 to 24 V; bus.guard sees from two to gnd for good: 24 V, allowed -24 to 24 V; bus.guard2 sees from one to gnd for good: 24 V, allowed -24 to 24 V; bus.guard2 sees from two to gnd for good: 24 V, allowed -24 to 24 V |
 | a signal's line is chafed and touches ground | 0 V | recovers | 0 V, the end of the scale |
-| somebody helps with a truck's battery | 24 V | recovers | 36 V, at 36.1 V it fails: input.surge turns into heat for good: 1.81 W, allowed 0 to 1 W |
+| somebody helps with a truck's battery | 24 V | recovers | 36 V, at 36.1 V it fails: input.surge turns into heat for good: 1.38 W, allowed 0 to 1 W; input.surge2 turns into heat for good: 1.38 W, allowed 0 to 1 W |
 
 ### a truck with 24 V
 
 | a truck with 24 V | asked | | goes to |
 |---|---|---|---|
 | an ordinary day | 28 V | works on | 28 V, the end of the scale |
-| the battery is low | 10 V | works on | 4.92 V, at 4.87 V it fails: the controller's supply: 2.38 to 3.3 V, allowed 3 to 3.6 V; its light: 0.59 to 1.42 mA, allowed 0.8 to 2 mA; a word on the bus: 0 to 1.99 V, allowed 1.5 to 3 V; it hears a word: 0 to 2.38 V, allowed 0 to 800 mV; it hears silence: 2.38 to 3.29 V, allowed 2.5 to 3.6 V |
-| the battery is full | 32 V | works on | 36 V, at 36.1 V it fails: input.surge turns into heat for good: 1.25 W, allowed 0 to 1 W |
-| the alternator's regulator is broken | 36 V | **no:** with everything at its lowest: input.reverse takes at anode for good: 0 to 2.55 A, allowed up to 1 A; input.surge turns into heat for good: 87.3 W, allowed 0 to 1 W | 36 V, at 36.1 V it fails: input.surge turns into heat for good: 1.25 W, allowed 0 to 1 W |
+| the battery is low | 10 V | works on | 4.92 V, at 4.87 V it fails: the controller's supply: 2.38 to 3.3 V, allowed 3 to 3.6 V; its light: 0.591 to 1.42 mA, allowed 0.8 to 2 mA; a word on the bus: 0 to 1.99 V, allowed 1.5 to 3 V; it hears a word: 0 to 2.38 V, allowed 0 to 800 mV; it hears silence: 2.38 to 3.29 V, allowed 2.5 to 3.6 V |
+| the battery is full | 32 V | works on | 36.1 V, at 36.2 V it fails: input.surge turns into heat for good: 2.14 W, allowed 0 to 1 W; input.surge2 turns into heat for good: 2.14 W, allowed 0 to 1 W |
+| the alternator's regulator is broken | 36 V | **no:** with everything at its lowest: input.reverse takes at anode for good: 0 to 3.93 A, allowed up to 1 A; input.surge turns into heat for good: 67 W, allowed 0 to 1 W; input.surge2 turns into heat for good: 67 W, allowed 0 to 1 W | 36.1 V, at 36.2 V it fails: input.surge turns into heat for good: 2.14 W, allowed 0 to 1 W; input.surge2 turns into heat for good: 2.14 W, allowed 0 to 1 W |
 | a fuse blows somewhere else | 9 V | recovers | 0 V, the end of the scale |
-| the engine starts, warm | 10 V | works on | 4.92 V, at 4.87 V it fails: the controller's supply: 2.38 to 3.3 V, allowed 3 to 3.6 V; its light: 0.592 to 1.42 mA, allowed 0.8 to 2 mA |
+| the engine starts, warm | 10 V | works on | 4.92 V, at 4.87 V it fails: the controller's supply: 2.38 to 3.29 V, allowed 3 to 3.6 V; its light: 0.592 to 1.42 mA, allowed 0.8 to 2 mA |
 | the engine starts, ice-cold | 6 V | recovers | 0 V, the end of the scale |
-| the battery comes off while it is charged | 58 V | **no:** input.surge turns into heat within 100 ms: 441 W, allowed 0 to 100 W; input.surge turns into heat within 400 ms: 393 W, allowed 0 to 39 W | 38.7 V, at 38.8 V it fails: input.surge turns into heat within 400 ms: 39.8 W, allowed 0 to 39 W |
+| the battery comes off while it is charged | 58 V | **no:** input.surge turns into heat within 100 ms: 233 W, allowed 0 to 100 W; input.surge turns into heat within 400 ms: 208 W, allowed 0 to 39 W; input.surge2 turns into heat within 100 ms: 233 W, allowed 0 to 100 W; input.surge2 turns into heat within 400 ms: 208 W, allowed 0 to 39 W | 40.5 V, at 40.7 V it fails: input.surge turns into heat within 400 ms: 39 W, allowed 0 to 39 W; input.surge2 turns into heat within 400 ms: 39 W, allowed 0 to 39 W |
 | the battery is the wrong way round | -28 V | recovers | -112 V, the end of the scale |
 | a loose contact, for | 200 ms | recovers | 400 ms, the end of the scale |
-| the supply is cut off beside a motor | -600 V | recovers | -970 V, at -974 V it fails: input.reverse sees from cathode to anode: -0.00151 to 1 kV, allowed up to 1 kV |
-| somebody beside it is switched off | 112 V | works on | 165 V, at 166 V it fails: input.surge takes at cathode at any moment: 0 to 31.1 A, allowed -200 to 31 A |
-| a signal's line is chafed and touches the battery's | 32 V | **no:** bus.guard sees from one to gnd for good: 31.9 V, allowed -24 to 24 V; bus.guard sees from two to gnd for good: 31.9 V, allowed -24 to 24 V | 23.9 V, at 24 V it fails: bus.guard sees from one to gnd for good: 24 V, allowed -24 to 24 V; bus.guard sees from two to gnd for good: 24 V, allowed -24 to 24 V |
+| the supply is cut off beside a motor | -600 V | recovers | -970 V, at -974 V it fails: input.reverse sees from cathode to anode: -0.00177 to 1 kV, allowed up to 1 kV |
+| somebody beside it is switched off | 112 V | works on | 293 V, at 294 V it fails: input.surge takes at cathode at any moment: 0 to 31 A, allowed -200 to 31 A; input.surge2 takes at cathode at any moment: 0 to 31 A, allowed -200 to 31 A |
+| a signal's line is chafed and touches the battery's | 32 V | **no:** bus.guard sees from one to gnd for good: 31.8 V, allowed -24 to 24 V; bus.guard sees from two to gnd for good: 31.8 V, allowed -24 to 24 V; bus.guard2 sees from one to gnd for good: 31.8 V, allowed -24 to 24 V; bus.guard2 sees from two to gnd for good: 31.8 V, allowed -24 to 24 V | 23.9 V, at 24 V it fails: bus.guard sees from one to gnd for good: 24 V, allowed -24 to 24 V; bus.guard sees from two to gnd for good: 24 V, allowed -24 to 24 V; bus.guard2 sees from one to gnd for good: 24 V, allowed -24 to 24 V; bus.guard2 sees from two to gnd for good: 24 V, allowed -24 to 24 V |
 | a signal's line is chafed and touches ground | 0 V | recovers | 0 V, the end of the scale |
 
 ## What breaks it
 
-In the scenes works, starts, parked, surge, harness, reversed, gap: 151 faults: 90 noticed, 42 by nobody, 19 nobody can tell of.
+In the scenes works, starts, parked, surge, harness, reversed, gap: 161 faults: 89 noticed, 53 by nobody, 19 nobody can tell of.
 
 | Fault | What it does | Parts it takes with it |
 |---|---|---|
+| input.reverse shorted | the controller's supply: -0.455 to 3.3 V | converter.ic, input.bulk, input.bulk2, input.surge, input.surge2, mcu.ic |
 | converter.ic.vin to sw | the controller's supply: 11.4 to 11.6 V; a word on the bus: 6.96 V; it hears silence: 11.5 V; IO2, IO8 and IO9 are high, so it starts its program: 11.6 V | converter.coil, converter.cout, converter.cout2, mcu.bulk, mcu.ic |
-| input.reverse shorted | the controller's supply: -0.455 to 3.3 V | converter.ic, input.bulk, input.surge, mcu.ic |
 | converter.ic.fb open | the controller's supply: 10.5 to 10.9 V; a word on the bus: 6.38 V; it hears silence: 10.7 V; IO2, IO8 and IO9 are high, so it starts its program: 10.9 V | converter.cout, converter.cout2, mcu.bulk, mcu.ic |
 | converter.ic.gnd to fb, converter.divider.low shorted | the controller's supply: 10.5 to 10.9 V; a word on the bus: 6.38 V; it hears silence: 10.7 V; IO2, IO8 and IO9 are high, so it starts its program: 10.9 V | converter.cout, converter.cout2, mcu.bulk, mcu.ic |
 | converter.divider.high open | the controller's supply: 10.5 to 10.9 V; a word on the bus: 6.38 V; it hears silence: 10.7 V; IO2, IO8 and IO9 are high, so it starts its program: 10.9 V | converter.cout, converter.cout2, mcu.bulk, mcu.ic |
-| input.surge open |  | converter.ic, input.bulk |
-| input.surge shorted, input.bulk shorted, converter.cin shorted, converter.cin2 shorted, converter.cin3 shorted | the controller's supply: -459 to 15.5 mV; a word on the bus: 0 V; it hears silence: 0 V; it knows the battery: 42 to 42.8 mV; IO2, IO8 and IO9 are high, so it starts its program: 0 V; EN waits for the supply: never | input.reverse, mcu.ic |
-| plug.ignition to high |  | bus.guard, bus.ic |
+| input.surge shorted, input.bulk shorted, input.surge2 shorted, input.bulk2 shorted, converter.cin shorted, converter.cin2 shorted, converter.cin3 shorted | the controller's supply: -459 to 15.5 mV; a word on the bus: 0 V; it hears silence: 0 V; it knows the battery: 42 to 42.8 mV; IO2, IO8 and IO9 are high, so it starts its program: 0 V; EN waits for the supply: never | input.reverse, mcu.ic |
 | input.reverse open | the controller's supply: -459 to 15.5 mV; a word on the bus: 0 V; it hears silence: 0 V; it knows the battery: 0 V; IO2, IO8 and IO9 are high, so it starts its program: 0 V; EN waits for the supply: never | mcu.ic |
 | converter.ic.vin open | the controller's supply: -459 to 15.5 mV; a word on the bus: 0 V; it hears silence: 0 V; IO2, IO8 and IO9 are high, so it starts its program: 0 V; EN waits for the supply: never | mcu.ic |
 | converter.ic.sw open | the controller's supply: -457 to 15.5 mV; a word on the bus: 0 V; it hears silence: 0 V; IO2, IO8 and IO9 are high, so it starts its program: 0 V; EN waits for the supply: never | mcu.ic |
-| converter.ic.fb to shutdown | the controller's supply: -459 to 16.2 mV; a word on the bus: 0 V; it hears silence: 0 V; IO2, IO8 and IO9 are high, so it starts its program: 689 to 691 uV; EN waits for the supply: never | mcu.ic |
-| converter.diode shorted | the controller's supply: -163 to 76.9 mV; a word on the bus: 0 V; it hears silence: 0 V; IO2, IO8 and IO9 are high, so it starts its program: 12 mV; EN waits for the supply: never | converter.ic |
+| converter.ic.fb to shutdown | the controller's supply: -459 to 16.2 mV; a word on the bus: 0 V; it hears silence: 0 V; IO2, IO8 and IO9 are high, so it starts its program: 688 to 690 uV; EN waits for the supply: never | mcu.ic |
+| converter.diode shorted | the controller's supply: -162 to 76.4 mV; a word on the bus: 0 V; it hears silence: 0 V; IO2, IO8 and IO9 are high, so it starts its program: 12 mV; EN waits for the supply: never | converter.ic |
 | converter.coil open | the controller's supply: -8.49 to 0.0155 V; a word on the bus: 0 V; it hears silence: 0 V; IO2, IO8 and IO9 are high, so it starts its program: 0 V; EN waits for the supply: never | mcu.ic |
 | converter.cout shorted, converter.cout2 shorted, mcu.small shorted, mcu.bulk shorted, bus.ic.gnd to vcc, bus.small shorted | the controller's supply: 10 to 12 mV; a word on the bus: 0 V; it hears silence: 0 V; IO2, IO8 and IO9 are high, so it starts its program: 12 mV; EN waits for the supply: never | converter.ic |
 | mcu.led_r shorted | its light: 25.9 mA | mcu.led |
-| bus.guard.one open |  | bus.ic |
-| bus.guard.two open |  | bus.ic |
-| bus.guard.gnd open |  | bus.ic |
 | plug.battery open | the controller's supply: -459 to 15.5 mV; a word on the bus: 0 V; it hears silence: 0 V; it knows the battery: 0 V; IO2, IO8 and IO9 are high, so it starts its program: 0 V; EN waits for the supply: never | mcu.ic |
-| plug.battery to gnd | the controller's supply: -459 to 15.5 mV; a word on the bus: 0 V; it hears silence: 0 V; it knows the battery: 35.3 to 36.2 mV; IO2, IO8 and IO9 are high, so it starts its program: 0 V; EN waits for the supply: never | mcu.ic |
+| plug.battery to gnd | the controller's supply: -459 to 15.5 mV; a word on the bus: 0 V; it hears silence: 0 V; it knows the battery: 33.6 to 34.5 mV; IO2, IO8 and IO9 are high, so it starts its program: 0 V; EN waits for the supply: never | mcu.ic |
+| plug.ignition to high |  | bus.ic |
 | ear.divider.high shorted | it knows that the ignition is on: 12 V; it knows that the ignition is off: 1.4 V | ear.filter |
 | twin.divider.high shorted |  | twin.filter |
-| input.bulk open | the controller's supply: -0.263 to 3.3 V |  |
 | converter.divider.high shorted | the controller's supply: 754 to 765 mV; a word on the bus: 0 V; it hears silence: 0 V; IO2, IO8 and IO9 are high, so it starts its program: 764 mV; EN waits for the supply: never |  |
 | converter.divider.low open | the controller's supply: 754 to 765 mV; a word on the bus: 0 V; it hears silence: 0 V; IO2, IO8 and IO9 are high, so it starts its program: 764 mV; EN waits for the supply: never |  |
 | mcu.ic.v33 open | the controller's supply: -9.39 to 0.00281 V; EN waits for the supply: never |  |
@@ -129,8 +124,8 @@ In the scenes works, starts, parked, surge, harness, reversed, gap: 151 faults: 
 | bus.ic.canh open | a word on the bus: 0 V |  |
 | bus.ic.vcc to r | it hears a word: 3.29 V |  |
 | bus.ic.r to loopback | it hears silence: 657 uV |  |
-| bus.ic.canl to canh, bus.guard.one to two, plug.high to low | a word on the bus: 843 uV; it hears a word: 3.29 V |  |
-| bus.guard.one to gnd | a word on the bus: 1.27 mV; it hears a word: 3.29 V |  |
+| bus.ic.canl to canh, bus.guard.one to two, bus.guard2.one to two, plug.high to low | a word on the bus: 843 uV; it hears a word: 3.29 V |  |
+| bus.guard.one to gnd, bus.guard2.one to gnd | a word on the bus: 1.27 mV; it hears a word: 3.29 V |  |
 | bus.quiet shorted | a word on the bus: 0 V; it hears a word: 3.29 V |  |
 | level.divider.high open | it knows the battery: 0 V |  |
 | level.divider.high shorted | it knows the battery: 11.7 V |  |
@@ -145,6 +140,10 @@ In the scenes works, starts, parked, surge, harness, reversed, gap: 151 faults: 
 
 ## What nobody misses, and why
 
+- input.surge open: there are two of it, so that one may be broken (examples/twice.rs). Nobody will know that it is
+- input.bulk open: there are two of it, so that one may be broken (examples/twice.rs). Nobody will know that it is
+- input.surge2 open: there are two of it, so that one may be broken (examples/twice.rs). Nobody will know that it is
+- input.bulk2 open: there are two of it, so that one may be broken (examples/twice.rs). Nobody will know that it is
 - converter.ic.cb open: the converter's model is a mean over many switchings: it has neither the switch nor the ripple
 - converter.ic.shutdown open: the converter pulls the pin up by itself: the resistor could go
 - converter.ic.cb to gnd: the converter's model is a mean over many switchings: it has neither the switch nor the ripple
@@ -174,12 +173,19 @@ In the scenes works, starts, parked, surge, harness, reversed, gap: 151 faults: 
 - mcu.strap9 shorted: only who pulls BOOT low to load a program would notice, and no scene does
 - bus.ic.loopback to canl: with the low line at ground there is still enough between the two
 - bus.guard.two to gnd: with the low line at ground there is still enough between the two
+- bus.guard2.two to gnd: with the low line at ground there is still enough between the two
 - plug.low to shield: with the low line at ground there is still enough between the two
 - bus.ic.canh to slope: the model knows nothing of RS. The real one is off the bus with RS high
+- bus.guard.one open: there are two of it, so that one may be broken (examples/twice.rs). Nobody will know that it is
+- bus.guard.two open: there are two of it, so that one may be broken (examples/twice.rs). Nobody will know that it is
+- bus.guard.gnd open: there are two of it, so that one may be broken (examples/twice.rs). Nobody will know that it is
 - bus.small open: tracks have no inductance here; its datasheet asks for the capacitor
 - bus.end open: the termination is not soldered in, and one more is not too much for the bus
 - bus.ends shorted: the termination is not soldered in, and one more is not too much for the bus
 - bus.quiet open: the transceiver pulls its input up by itself, with 100 k: this one is for noise
+- bus.guard2.one open: there are two of it, so that one may be broken (examples/twice.rs). Nobody will know that it is
+- bus.guard2.two open: there are two of it, so that one may be broken (examples/twice.rs). Nobody will know that it is
+- bus.guard2.gnd open: there are two of it, so that one may be broken (examples/twice.rs). Nobody will know that it is
 - level.filter open: against noise in the harness, of which no scene has any
 - ear.filter open: against noise in the harness, of which no scene has any
 - twin.divider.high open: a witness: its reading has to agree with that of the other divider (examples/witness.rs), and that tells of either
@@ -202,7 +208,7 @@ With a voltmeter at the plug and the pads on the back, while the node works and 
   - **12V at the plug has 1.1 V**
     - plug.battery to gnd
   - **12V at the plug has 5.5 V**
-    - input.surge shorted or input.bulk shorted or converter.cin shorted or converter.cin2 shorted or converter.cin3 shorted
+    - input.surge shorted or input.bulk shorted or input.surge2 shorted or input.bulk2 shorted or converter.cin shorted or converter.cin2 shorted or converter.cin3 shorted
   - **12V at the plug has 12.6 V**
     - **it knows the battery: wrong**
       - input.reverse open
@@ -213,7 +219,7 @@ With a voltmeter at the plug and the pads on the back, while the node works and 
     - converter.diode shorted; converter.cout shorted or converter.cout2 shorted or mcu.small shorted or mcu.bulk shorted or bus.ic.gnd to vcc or bus.small shorted
   - **the controller's supply: right**
     - **it hears a word: wrong**
-      - bus.guard.one to gnd
+      - bus.guard.one to gnd or bus.guard2.one to gnd
     - **it hears a word: right**
       - bus.ic.vcc open
 - **H at the plug has 0.5 V**
@@ -221,7 +227,7 @@ With a voltmeter at the plug and the pads on the back, while the node works and 
 - **H at the plug has 2.3 V**
   - **a word on the bus: wrong**
     - **it hears a word: wrong**
-      - bus.ic.canl to canh or bus.guard.one to two or plug.high to low; mcu.ic.io10 open; mcu.ic.io10 to io20; bus.ic.d open; bus.quiet shorted
+      - bus.ic.canl to canh or bus.guard.one to two or bus.guard2.one to two or plug.high to low; mcu.ic.io10 open; mcu.ic.io10 to io20; bus.ic.d open; bus.quiet shorted
     - **it hears a word: right**
       - bus.ic.canh open; plug.low open; plug.high open; bus.ic.canl open
   - **a word on the bus: right**
@@ -232,7 +238,7 @@ With a voltmeter at the plug and the pads on the back, while the node works and 
         - ear.divider.high shorted; mcu.ic.io0 to gnd or ear.divider.low shorted or ear.filter shorted; mcu.ic.io0 open; ear.divider.high open
     - **it knows that the ignition is on: right**
       - **it knows the battery: wrong**
-        - mcu.ic.io3 to io2; mcu.ic.io3 open; level.divider.high open; level.divider.high shorted; level.divider.low open; level.divider.low shorted or level.filter shorted
+        - mcu.ic.io3 to io2; mcu.ic.io3 open; level.divider.low open; level.divider.high open; level.divider.low shorted or level.filter shorted; level.divider.high shorted
       - **it knows the battery: right**
         - **EN has 0.0 V**
           - mcu.pull_en open; mcu.wait shorted
@@ -254,7 +260,7 @@ With a voltmeter at the plug and the pads on the back, while the node works and 
                   - **it hears a word: wrong**
                     - bus.ic.vcc to r
                   - **it hears a word: right**
-                    - bus.guard.two open; bus.guard.gnd open; input.bulk open; input.reverse shorted; bus.guard.one open; nothing that shows here; mcu.ic.io8 open; mcu.ic.io2 open; mcu.strap2 open; mcu.strap8 open; ear.divider.low open; twin.divider.high shorted; mcu.ic.io7 to io8; mcu.ic.en open; input.surge open
+                    - input.reverse shorted; nothing that shows here; mcu.ic.io8 open; mcu.ic.io2 open; mcu.strap2 open; mcu.strap8 open; ear.divider.low open; twin.divider.high shorted; mcu.ic.io7 to io8; mcu.ic.en open
         - **EN has 3.2 to 3.3 V**
           - mcu.ic.en to io4; mcu.wait open; mcu.ic.v33 to en or mcu.pull_en shorted
 - **H at the plug has 2.6 V**
@@ -268,13 +274,13 @@ With a voltmeter at the plug and the pads on the back, while the node works and 
 - **H at the plug has 11.9 V**
   - plug.ignition to high
 
-5.5 suspects are left on average. One more pad would help the most at mcu.ic.io2: 5.0 would be left.
+4.1 suspects are left on average. One more pad would help the most at level.out: 3.7 would be left.
 
 ## Three on one bus
 
 The node in front is broken, and the other two want to talk. These faults keep them from it:
 
 - front.mcu.ic.gnd to io10, front.bus.ic.d to gnd
-- front.bus.ic.canl to canh, front.bus.guard.one to two, front.plug.high to low
-- front.bus.guard.one to gnd
+- front.bus.ic.canl to canh, front.bus.guard.one to two, front.bus.guard2.one to two, front.plug.high to low
+- front.bus.guard.one to gnd, front.bus.guard2.one to gnd
 - front.plug.battery to gnd

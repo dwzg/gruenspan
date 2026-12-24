@@ -1,5 +1,5 @@
 //! What the node goes through, with every fault there is, and how far its surroundings may go.
-use can_node::scenes::{broken, car, guest, node, scenes, talk_of_two, three};
+use can_node::scenes::{broken, car, gap, guest, harness, node, scenes, surge, talk_of_two, three};
 use can_node::{CanNode, Ignition, circuit, scenes};
 use gruenspan::fault::sabotage;
 use gruenspan_worlds::{car_12v, truck_24v};
@@ -19,11 +19,9 @@ fn no_part_is_there_for_nothing() {
     let (c, p) = node();
     let s = broken(&c, &p).unwrap();
     assert!(s.questions().is_empty() && s.outdated().is_empty() && s.idle().is_empty(), "{s}");
-    // what the scenes were made for
+    // what the scenes were made for. (The other guards are there twice: see below)
     let missed = |name: &str| s.cases.iter().any(|c| c.faults.iter().any(|f| f == name) && c.noticed() == Some(true));
-    for name in
-        ["input.reverse shorted", "input.surge open", "input.bulk open", "bus.guard.gnd open", "mcu.strap8 open"]
-    {
+    for name in ["input.reverse shorted", "mcu.strap8 open"] {
         assert!(missed(name), "nobody misses {name}");
     }
     let guide = s.guide(&c, 0, &[("12V", p.plug.battery.into()), ("CAN H", p.plug.high.into()), ("EN", p.mcu.en)]);
@@ -81,4 +79,21 @@ fn it_lives_in_a_car_and_not_in_a_truck() {
         "{named:?}",
         named = { named.iter().filter_map(|(e, w)| Some(format!("{}: {}", e.name, w.as_ref()?))).collect::<Vec<_>>() }
     );
+}
+
+/// Each alone does no harm. Without the second one it does.
+#[test]
+fn one_of_two_guards_may_be_broken() {
+    let first =
+        ["bus.guard.gnd open", "bus.guard.one open", "bus.guard.two open", "input.bulk open", "input.surge open"];
+    let harmful = |node: &CanNode| {
+        let (c, p) = circuit(node);
+        let ours = |f: &String| first.iter().any(|g| *f == *g || f.replace("2.", ".").replace("2 ", " ") == *g);
+        let faults: Vec<_> = c.faults("").into_iter().filter(|f| ours(&f.name(&c))).collect();
+        let days = vec![surge(&c, &p), harness(&c, &p), gap(&c, &p)];
+        let found = sabotage(&c, &days, &faults).unwrap();
+        (faults.len(), found.cases.iter().filter(|c| c.noticed() != Some(false)).map(|c| c.faults.len()).sum::<usize>())
+    };
+    assert_eq!(harmful(&CanNode::default()), (10, 0));
+    assert_eq!(harmful(&CanNode { twice: Default::default(), ..CanNode::default() }), (5, 5));
 }

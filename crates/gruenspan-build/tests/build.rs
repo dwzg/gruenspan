@@ -197,6 +197,22 @@ fn a_small_change_moves_only_what_it_has_to() {
     assert_eq!(wide.spots, near.spots);
 }
 
+/// One rule for all parts, and one of them is new: the others stay.
+#[test]
+fn a_new_part_under_an_old_rule_leaves_the_others_where_they_are() {
+    let on_the_front = |mut d: Design, all: &[&str]| {
+        d.require("side", all, &["front"], 0.0);
+        d
+    };
+    let first = passed(&on_the_front(circuit(24.0, 14.0), &["U1", "C1"]), None).routed;
+    let mut d = circuit(24.0, 14.0);
+    d.part("R1", "Two");
+    d.net("GND", &["R1.2"]);
+    d.net("S3", &["R1.1"]);
+    let more = passed(&on_the_front(d, &["U1", "C1", "R1"]), Some(&first)).routed;
+    assert!(first.spots.iter().all(|(n, s)| more.spots[n] == *s));
+}
+
 #[test]
 fn a_part_put_on_a_track_moves_that_track_only() {
     let mut d = start(24.0, 14.0);

@@ -96,7 +96,8 @@ impl Default for CanNode {
             crossed: false,
             ignition: Ignition::MeasuredTwice,
             light_heard: true,
-            twice: (Twice::default(), false),
+            // (two diodes, one behind the other, take 0.7 V more: see examples/twice.rs)
+            twice: (Twice { surge: true, bulk: true, reverse: false }, true),
         }
     }
 }
@@ -106,6 +107,8 @@ pub struct Ports {
     pub plug: Placed<Plug>,
     pub mcu: ControllerPorts,
     pub bus: CanBusPorts,
+    /// The stoppers at the supply.
+    pub stoppers: (Placed<Tvs>, Option<Placed<Tvs>>),
     /// The transistor at the ignition.
     pub ignition: Option<LineSensePorts>,
     pub level: SupplySensePorts,
@@ -229,6 +232,10 @@ impl Block for CanNode {
         let guard = "TI SN65HVD233 datasheet (SLLS557H), 13.1: the guard as close to the plug as possible";
         c.require(path(plug.high, bus.guard.one, 15.0), guard);
         c.require(path(plug.low, bus.guard.two, 15.0), guard);
+        if let Some(second) = &bus.guard2 {
+            c.require(path(plug.high, second.one, 22.0), guard);
+            c.require(path(plug.low, second.two, 22.0), guard);
+        }
         c.require(
             length((bus.high, bus.low), 45.0),
             "a stub on the bus, of the 30 cm it may have at most (SLLS557H, page 24)",
@@ -236,7 +243,8 @@ impl Block for CanNode {
         c.require(gap((bus.high, bus.low), converter.quiet, 0.5), "surges from the harness");
 
         let light_heard = self.light_heard;
-        Ports { plug, mcu, bus, ignition, level, ear, twin, asked, light_heard, logic: converter.vout, pads }
+        let stoppers = (input.surge, input.surge2);
+        Ports { plug, mcu, bus, stoppers, ignition, level, ear, twin, asked, light_heard, logic: converter.vout, pads }
     }
 }
 
@@ -298,8 +306,15 @@ pub fn board(names: &mut Names) -> Result<(Circuit, Design), Vec<String>> {
     for pad in &p.pads {
         c.place(pad).on(Side::Back).unfitted();
     }
-    // straight behind the plug, both lines past it to the transceiver
+    // straight behind the plug, both lines past both of them to the transceiver
+    if let Some(second) = &p.bus.guard2 {
+        c.place(second).at(15.2, 17.5, 180.0);
+    }
     c.place(&p.bus.guard).at(11.3, 17.5, 180.0);
+    c.place(&p.stoppers.0).at(13.95, 30.1, 90.0);
+    if let Some(second) = &p.stoppers.1 {
+        c.place(second).at(20.65, 24.3, 90.0);
+    }
     c.assemble_on(Side::Front, "only one side is soldered by machine");
 
     let mut d = c.design("can-node", names)?;

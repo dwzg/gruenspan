@@ -224,6 +224,7 @@ pub fn broken(c: &Circuit, p: &Ports) -> Result<Sabotage, String> {
     let ear =
         "it only listens, to tell the node what is broken elsewhere (examples/ears.rs), and it tells of itself too";
     let twin = "a witness: its reading has to agree with that of the other divider (examples/witness.rs), and that tells of either";
+    let two = "there are two of it, so that one may be broken (examples/twice.rs). Nobody will know that it is";
     let end = "the termination is not soldered in, and one more is not too much for the bus";
     // LMR16006 datasheet, 8.3.4
     let could_go = "the converter pulls the pin up by itself: the resistor could go";
@@ -253,6 +254,17 @@ pub fn broken(c: &Circuit, p: &Ports) -> Result<Sabotage, String> {
         ("mcu.ic.io9 open", "then the pull-up inside is alone, and that is enough"),
         ("bus.ic.loopback to canl", low),
         ("bus.guard.two to gnd", low),
+        ("bus.guard2.two to gnd", low),
+        ("bus.guard.one open", two),
+        ("bus.guard.two open", two),
+        ("bus.guard.gnd open", two),
+        ("bus.guard2.one open", two),
+        ("bus.guard2.two open", two),
+        ("bus.guard2.gnd open", two),
+        ("input.surge open", two),
+        ("input.surge2 open", two),
+        ("input.bulk open", two),
+        ("input.bulk2 open", two),
         ("plug.low to shield", low),
         ("bus.end open", end),
         ("bus.ends shorted", end),

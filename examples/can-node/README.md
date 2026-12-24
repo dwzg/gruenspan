@@ -18,6 +18,8 @@ or only a 2 if it knows no fault that looks like this. The last number stands fo
 Later it listens. If for a second it gets no word out, hears nobody, and its CAN controller counts no errors, it gives way to its own echo: one of its own wires to the bus is cut. (If it had got a word out before, somebody may hold the bus instead.) If the others say for a second that the ignition is on, and here it looks off, it does not believe itself. No frame means that it saw nothing, and it does not see everything: 59 of 151 faults go unnoticed, and some 12 of these do
 harm.
 
+Of the diodes at the bus, the surge stopper and the large capacitor there are two each, as the node cannot tell whether they are still there. Either may be broken, and nobody will know that it is.
+
 | | |
 |---|---|
 | `src/lib.rs` | the node and its board |

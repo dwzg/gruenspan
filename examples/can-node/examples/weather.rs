@@ -21,8 +21,14 @@
 //! where a whole board fails that the tool says nothing. Two events are new, as the car in `gruenspan-worlds` never needs the stopper, and has no gap between 0.1 ms and 25: the surge that can-node's own
 //! scene has, and a short gap. And the pin at the supply is read with its coarse range as well, as the fine one ends at 20 V.
 //!
-//! `cargo run --release -p can-node --example weather`
-use can_node::scenes::{guest_that_takes, node};
+//! **What came of it**, on 2026-12-24, in 17 steps (with nine it was the same, but nobody saw where the steps were too large to tell): a warm start of the engine shows neither the diode nor the capacitor, and an
+//! ice-cold one only from 3.65 V on. What does show them is a supply that falls within a millisecond, as when a fuse blows somewhere else, or surges. That happens once in a car's life. So the idea is dead by the second
+//! rule. The stopper shows in a surge from 40 V on, and from 67 V on it is too late: a window, as we thought, but a car whose alternator limits its own surges never gets there. The diodes at the bus never show.
+//! What to do instead: `twice.rs`. This here plays the node as it was before that.
+//!
+//! `cargo run --release -p can-node --example weather` (eight minutes. With `-- "a fuse"` only the events that are called so, with `-- all` also the faults that are no guards)
+use can_node::scenes::guest_that_takes;
+use can_node::{CanNode, circuit};
 use gruenspan::guest::Asks::ToRecover;
 use gruenspan::guest::Event;
 use gruenspan::lesson::{Ear, Look};
@@ -37,7 +43,7 @@ const BAD: &str = "bus.guard.gnd open, bus.guard.one open, bus.guard.two open, i
 
 fn main() -> Result<(), String> {
     let start = std::time::Instant::now();
-    let (c, p) = node();
+    let (c, p) = circuit(&CanNode { twice: Default::default(), ..CanNode::default() });
     let all = c.faults("");
     let of = |name: &str| all.iter().copied().find(|f| f.name(&c) == name).ok_or(format!("nobody knows {name}"));
     // the first six are the guards. The others showed nothing new in the first run

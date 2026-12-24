@@ -11,6 +11,9 @@
 //! Our guess: the second pair at the bus takes away three, the others one each. The second diode costs 0.7 V, and with that the node tells the battery's voltage too wrong: dead by the first rule. The other three live,
 //! and 12.1 bad ones become 7.1, for three parts.
 //!
+//! **What came of it**, on 2026-12-24: what we had guessed. With two diodes the node reads its battery as 0.7 V emptier than its program thinks. The program could be told, so that is no strong reason, but the volts are gone all the same.
+//! The other three are built in.
+//!
 //! `cargo run --release -p can-node --example twice`
 use can_node::scenes::{guest, scenes};
 use can_node::{CanNode, circuit};

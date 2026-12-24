@@ -117,6 +117,7 @@ pub struct CarInputPorts {
     pub gives: Volts,
     pub reverse: Placed<M7>,
     pub surge: Placed<Tvs>,
+    pub surge2: Option<Placed<Tvs>>,
     pub bulk: Placed<Capacitor>,
 }
 
@@ -138,15 +139,24 @@ impl Block for CarInput {
         } else {
             c.join((rail, reverse.cathode));
         }
-        if self.twice.surge {
+        let surge2 = self.twice.surge.then(|| {
             let second = c.part("surge2", self.stopper);
             c.join((rail, second.cathode));
             c.join((gnd, second.anode));
-        }
+            c.require(
+                path(second.cathode, reverse.cathode, 25.0),
+                "it has to do the same as the first one if that is gone",
+            );
+            second
+        });
         if self.twice.bulk {
             let second = c.part("bulk2", self.bulk.clone());
             c.join((rail, second.a));
             c.join((gnd, second.b));
+            c.require(
+                path(second.a, reverse.cathode, 40.0),
+                "on the way from the lead to the converter, like the first",
+            );
         }
         c.join((gnd, surge.anode, bulk.b));
         c.volts(lead, self.battery);
@@ -159,7 +169,7 @@ impl Block for CarInput {
         c.require(behind(surge.cathode, reverse.cathode, 2.0), first);
         c.require(width((lead, rail), 0.4), "the fuse in the lead has to blow first");
         c.require(path(bulk.a, reverse.cathode, 22.0), "the bulk capacitor on the way from the lead to the converter");
-        CarInputPorts { lead, rail, gnd, gives, reverse, surge, bulk }
+        CarInputPorts { lead, rail, gnd, gives, reverse, surge, surge2, bulk }
     }
 }
 
@@ -402,6 +412,7 @@ pub struct CanBusPorts {
     pub low: Node,
     pub ic: Placed<Sn65hvd233>,
     pub guard: Placed<Nup2105>,
+    pub guard2: Option<Placed<Nup2105>>,
     /// Closed: this node ends the bus.
     pub ends: Placed<SolderJumper>,
 }
@@ -424,12 +435,13 @@ impl Block for CanBus {
         c.join((high, ic.canh, guard.one, end.a));
         c.join((low, ic.canl, guard.two, ends.b));
         c.join((end.b, ends.a));
-        if self.twice {
+        let guard2 = self.twice.then(|| {
             let second = c.part("guard2", Nup2105);
             c.join((high, second.one));
             c.join((low, second.two));
             c.join((gnd, second.gnd));
-        }
+            second
+        });
         c.volts(high, self.faults);
         c.volts(low, self.faults);
 
@@ -446,6 +458,6 @@ impl Block for CanBus {
         c.require(behind(guard.one, ic.canh, 0.3), first);
         c.require(behind(guard.two, ic.canl, 0.3), first);
         c.require(near(slope.a, ic.slope, 6.0), "10 k set the slope: noise on them is noise on the bus");
-        CanBusPorts { supply, gnd, tx: ic.d.into(), rx: ic.r.into(), high, low, ic, guard, ends }
+        CanBusPorts { supply, gnd, tx: ic.d.into(), rx: ic.r.into(), high, low, ic, guard, guard2, ends }
     }
 }
