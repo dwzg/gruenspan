@@ -344,7 +344,7 @@ impl<'a> Sim<'a> {
 
     /// A part with two pins is as open at one as at the other. If the bench holds one of them, the break is at the other: it would
     /// go on feeding the part behind the break.
-    pub(crate) fn beyond_the_bench(&self, fault: Fault) -> Fault {
+    pub fn beyond_the_bench(&self, fault: Fault) -> Fault {
         let Fault::Open(pin) = fault else { return fault };
         match self.circuit.parts().find(|p| p.pins.contains(&pin)).map(|p| &p.pins[..]) {
             Some([a, b]) if self.names(pin) => Fault::Open(if pin == *a { *b } else { *a }),

@@ -110,7 +110,7 @@ impl Case {
 /// What came of [`sabotage`].
 pub struct Sabotage {
     pub cases: Vec<Case>,
-    healthy: Vec<Verdict>,
+    pub(crate) healthy: Vec<Verdict>,
     /// Each with its expectations and what they allow.
     scenes: Vec<(String, Vec<(String, String)>)>,
     nets: Vec<(Node, String)>,

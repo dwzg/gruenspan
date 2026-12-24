@@ -7,6 +7,7 @@
 //! - [`Circuit::check`]: whether the numbers work out, before there is any layout;
 //! - [`sim::Sim`]: whether it does what it should, in ngspice, and [`sim::stands`]: whether each part outlives it;
 //! - [`fault::sabotage`]: which of its parts nobody would miss, what each fault does, and how to find it;
+//! - [`pairs`]: which two faults do harm together, though each alone does none;
 //! - [`edge::World`]: how far its surroundings may go before it fails;
 //! - [`guest::Surroundings`]: whether it would live there, with surroundings that somebody else has written;
 //! - [`lesson`]: what the chip on it could learn from what happens there anyway of parts that nobody misses until a bad day;
@@ -68,6 +69,7 @@ pub mod guest;
 pub mod know;
 pub mod lesson;
 mod names;
+pub mod pairs;
 mod part;
 mod quantity;
 mod report;
