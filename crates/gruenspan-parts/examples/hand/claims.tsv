@@ -1,0 +1,249 @@
+id	toy	section	quote	claim
+1	both	Intro (above the first heading)	All figures below are calculated by hand	All figures on the page were calculated by hand.
+2	both	Intro (above the first heading)	nothing has been simulated	Nothing in either circuit has been simulated.
+3	both	Intro (above the first heading)	nothing has been simulated or built	Neither circuit has been built.
+4	both	Intro (above the first heading)	I read the RT9080, AO3401A, ESP32-C3 and ESP32-C3-WROOM-02 datasheets	The author read the datasheets of the RT9080, AO3401A, ESP32-C3 and ESP32-C3-WROOM-02.
+5	2	Intro (above the first heading)	The AO3400A figures come from a search excerpt of its datasheet	The AO3400A figures come from a search excerpt of its datasheet, not from the full datasheet.
+6	both	Intro (above the first heading)	The 1N4148W, SMCJ, BZT52C5V6, 2N7002 and electrolytic-leakage figures are from memory	The figures for the 1N4148W, SMCJ, BZT52C5V6, 2N7002 and for electrolytic leakage are from memory.
+7	1	Intro (above the first heading)	its battery path has no fuse	Toy 1's battery path contains no fuse.
+8	both	Intro (above the first heading) // Toy 1: 6 Left out	no fuse or PTC is in the allowed kinds // not in the allowed kinds	Neither a fuse nor a PTC is among the allowed kinds of part.
+9	1	Intro (above the first heading) // Toy 1: 6 Left out	Must be solved before Toy 1 is sold // but needed (see top)	Toy 1 needs a fuse or PTC in its battery path before it can be sold.
+10	1	Intro (above the first heading)	A shorted C1 … would short three AA cells	In Toy 1, if C1 fails short, the three AA cells are shorted.
+11	1	Intro (above the first heading)	A shorted … C2 … would short three AA cells	In Toy 1, if C2 fails short, the three AA cells are shorted.
+12	1	Intro (above the first heading)	A shorted … Q1 … would short three AA cells	In Toy 1, if Q1 fails short, the three AA cells are shorted.
+13	1	Intro (above the first heading)	A shorted … U1 … would short three AA cells	In Toy 1, if U1 fails short, the three AA cells are shorted.
+14	1	Intro (above the first heading)	a short on the board ahead of U1, would short three AA cells	In Toy 1, a short on the board ahead of U1 shorts the three AA cells.
+15	1	Intro (above the first heading)	several amps	When the three AA cells of Toy 1 are shorted by such a fault, several amps flow.
+16	1	Intro (above the first heading)	several amps, hot	When the three AA cells of Toy 1 are shorted by such a fault, it gets hot.
+17	1	Intro (above the first heading)	Put a resettable PTC (about 0.75 A hold, low ohms) or a fuse in the lead from BATT_PLUS	A resettable PTC with about 0.75 A hold current and low resistance, or a fuse, in the lead from BATT_PLUS solves the problem of shorted cells in Toy 1.
+18	2	Intro (above the first heading) // Toy 2: 5 Why each part (Single faults)	Toy 2 does not have this problem with any single failed part // no single shorted or open part in Toy 2 shorts the battery	In Toy 2, no single part that fails short or open shorts the battery.
+19	both	Intro (above the first heading)	BATT_MINUS is the circuit's ground (0 V)	In both toys BATT_MINUS is the circuit's ground (0 V).
+20	both	Intro (above the first heading)	There is no separate GND net	Neither toy has a separate GND net.
+21	1	Toy 1: 2 IO pins and ADC voltage	IO3 (ADC1_CH3)	IO3 of the ESP32-C3 is the ADC input ADC1_CH3.
+22	1	Toy 1: 2 IO pins and ADC voltage	12 dB attenuation (0 to 2.5 V)	With 12 dB attenuation the ADC of the ESP32-C3 measures from 0 to 2.5 V.
+23	1	Toy 1: 2 IO pins and ADC voltage	high = on	A high level on IO10 turns the LED on.
+24	1	Toy 1: 2 IO pins and ADC voltage	about 6 mA ((3.3 − 1.95) / 220)	The LED of Toy 1 draws about 6 mA from IO10 when on, at 3.3 V supply, 1.95 V LED voltage and 220 ohm.
+25	1	Toy 1: 2 IO pins and ADC voltage	(3.3 − 1.95) / 220	The forward voltage of the red LED is about 1.95 V at the current used in Toy 1 (about 6 mA).
+26	1	Toy 1: 2 IO pins and ADC voltage	IO9 also goes to a test pad inside, for programming	The test pad on IO9 inside the toy serves for programming the module.
+27	1	Toy 1: 2 IO pins and ADC voltage	V(ADC) = V3V3 × 1 M / (1.44 M + R_skin)	The voltage at the ADC pin of Toy 1 equals V3V3 × 1 M / (1.44 M + resistance between the domes).
+28	1	Toy 1: 2 IO pins and ADC voltage	ADC at V3V3 = 3.0 V (battery nearly empty)	When the battery of Toy 1 is nearly empty, V3V3 is 3.0 V.
+29	1	Toy 1: 2 IO pins and ADC voltage	short (coin, spoon)	A coin or spoon across the domes of Toy 1 acts as a short.
+30	1	Toy 1: 2 IO pins and ADC voltage (table and Firmware)	short (coin, spoon) | 2.29 V // 2.29 V	With the domes shorted and V3V3 = 3.3 V, the ADC pin is at 2.29 V.
+31	1	Toy 1: 2 IO pins and ADC voltage	worst tolerances 2.35 V	With the domes shorted, V3V3 = 3.3 V and worst-case tolerances, the ADC pin is at 2.35 V.
+32	1	Toy 1: 2 IO pins and ADC voltage	short (coin, spoon) … 2.08 V	With the domes shorted and V3V3 = 3.0 V, the ADC pin is at 2.08 V.
+33	1	Toy 1: 2 IO pins and ADC voltage	10 k | 2.28 V	With 10 k between the domes and V3V3 = 3.3 V, the ADC pin is at 2.28 V.
+34	1	Toy 1: 2 IO pins and ADC voltage	10 k | 2.28 V | 2.07 V	With 10 k between the domes and V3V3 = 3.0 V, the ADC pin is at 2.07 V.
+35	1	Toy 1: 2 IO pins and ADC voltage	100 k | 2.14 V	With 100 k between the domes and V3V3 = 3.3 V, the ADC pin is at 2.14 V.
+36	1	Toy 1: 2 IO pins and ADC voltage	100 k | 2.14 V | 1.95 V	With 100 k between the domes and V3V3 = 3.0 V, the ADC pin is at 1.95 V.
+37	1	Toy 1: 2 IO pins and ADC voltage	1 M | 1.35 V	With 1 M between the domes and V3V3 = 3.3 V, the ADC pin is at 1.35 V.
+38	1	Toy 1: 2 IO pins and ADC voltage	1 M | 1.35 V | 1.23 V	With 1 M between the domes and V3V3 = 3.0 V, the ADC pin is at 1.23 V.
+39	1	Toy 1: 2 IO pins and ADC voltage	nothing | 0 V	With nothing between the domes and V3V3 = 3.3 V, the ADC pin is at 0 V.
+40	1	Toy 1: 2 IO pins and ADC voltage	below about 0.08 V with diode and pin leakage	With nothing between the domes and V3V3 = 3.3 V, diode and pin leakage raise the ADC pin to less than about 0.08 V.
+41	1	Toy 1: 2 IO pins and ADC voltage	nothing | 0 V (below about 0.08 V with diode and pin leakage) | 0 V	With nothing between the domes and V3V3 = 3.0 V, the ADC pin is at 0 V.
+42	1	Toy 1: 2 IO pins and ADC voltage (Firmware)	0.8 V (about 2.7 M)	An ADC voltage of 0.8 V corresponds to about 2.7 M between the domes (V3V3 = 3.3 V by the formula; the page names no supply voltage here).
+43	1	Toy 1: 2 IO pins and ADC voltage (Firmware)	20 ms (one mains period)	20 ms is one mains period.
+44	1	Toy 1: 2 IO pins and ADC voltage (Firmware)	Reaction time is about 60 ms at 1 M	With 1 M between the domes, Toy 1 reacts in about 60 ms.
+45	1	Toy 1: 2 IO pins and ADC voltage (Firmware)	release takes about 0.2 s	Toy 1 takes about 0.2 s to detect the release of the contact.
+46	1	Toy 1: 2 IO pins and ADC voltage (Firmware)	toy lying on metal	Toy 1 lying on metal can hold the contact between the domes closed.
+47	1	Toy 1: 2 IO pins and ADC voltage (Firmware)	toy lying on metal, wet	Wetness can hold the contact between the domes of Toy 1 closed.
+48	1	Toy 1: 2 IO pins and ADC voltage (Firmware)	The touch cannot wake the chip through the pin	A touch cannot wake the sleeping ESP32-C3 through the sense pin, even at its highest level of 2.29 V with V3V3 = 3.3 V.
+49	1	Toy 1: 2 IO pins and ADC voltage (Firmware)	2.29 V is below the guaranteed logic high	The 2.29 V at the pin with shorted domes and V3V3 = 3.3 V is below the guaranteed logic high level of the ESP32-C3.
+50	1	Toy 1: 2 IO pins and ADC voltage (Firmware)	guaranteed logic high of 0.75 × 3.3 = 2.48 V	The guaranteed logic high level of the ESP32-C3 is 0.75 × supply, which is 2.48 V at 3.3 V.
+51	1	Toy 1: 2 IO pins and ADC voltage (Current through the child)	at most 3.3 V / 1.44 M = 2.3 uA	At most 2.3 uA flows through the child in Toy 1 (3.3 V / 1.44 M, no fault).
+52	1	Toy 1: 2 IO pins and ADC voltage (Current through the child)	2.7 uA if R6 … fails short	If R6 fails short, at most 2.7 uA flows through the child in Toy 1 (V3V3 = 3.3 V).
+53	1	Toy 1: 2 IO pins and ADC voltage (Current through the child)	2.7 uA if R6 or R7 fails short	If R7 fails short, at most 2.7 uA flows through the child in Toy 1 (V3V3 = 3.3 V).
+54	1	Toy 1: 4 Battery range	3.4 V to 5.5 V at the holder, under load	Toy 1 works down to a battery voltage of 3.4 V, measured at the holder under load.
+55	1	Toy 1: 4 Battery range	3.4 V to 5.5 V at the holder, under load	Toy 1 works up to a battery voltage of 5.5 V, measured at the holder under load.
+56	1	Toy 1: 4 Battery range	Top, 5.5 V: the RT9080's operating limit	The upper end of Toy 1's battery range is set by the operating limit of the RT9080.
+57	1	Toy 1: 4 Battery range	5.5 V: the RT9080's operating limit	The highest operating input voltage of the RT9080 is 5.5 V.
+58	1	Toy 1: 4 Battery range	absolute maximum 6.5 V	The absolute maximum input voltage of the RT9080 is 6.5 V.
+59	1	Toy 1: 4 Battery range	Three fresh alkalines give about 4.9 V	Three fresh alkaline AA cells in series give about 4.9 V.
+60	both	Toy 1: 4 Battery range // Toy 2: 3 LED current // Toy 2: 4 Battery range	three fresh lithium AA about 5.4 V // 5.4 V (fresh lithium) // three fresh lithium cells (5.4 V)	Three fresh lithium AA cells in series give about 5.4 V.
+61	1	Toy 1: 4 Battery range	Bottom, 3.4 V: the module needs 3.0 V	The lower end of Toy 1's battery range is set by the module's minimum supply plus the voltage drops of the regulator and Q1.
+62	1	Toy 1: 4 Battery range	the module needs 3.0 V	The ESP32-C3-WROOM-02 module needs at least 3.0 V.
+63	1	Toy 1: 4 Battery range // Toy 1: 5 Why each part	At 0.35 A … during a radio peak // at 0.35 A	During a radio peak Toy 1 draws about 0.35 A.
+64	1	Toy 1: 4 Battery range	At 0.35 A the regulator drops up to about 0.31 V	At 0.35 A the RT9080 drops up to about 0.31 V.
+65	1	Toy 1: 4 Battery range	0.53 V max at 0.6 A	The maximum dropout voltage of the RT9080 at 0.6 A is 0.53 V.
+66	1	Toy 1: 4 Battery range	0.53 V max at 0.6 A, scaled	The RT9080's maximum dropout voltage at 0.35 A can be found by scaling the 0.6 A value with the current.
+67	1	Toy 1: 4 Battery range // Toy 1: 5 Why each part	Q1 about 0.03 V // loses only about 20 to 30 mV at 0.35 A	Q1 in Toy 1 drops only about 20 to 30 mV at 0.35 A.
+68	1	Toy 1: 4 Battery range	That makes 3.34 V	During a radio peak at 0.35 A, Toy 1 needs 3.34 V at the battery (3.0 V for the module plus the drops of regulator and Q1).
+69	1	Toy 1: 4 Battery range	3.34 V during a radio peak	The 3.34 V minimum of Toy 1 applies during a radio peak, not all the time.
+70	1	Toy 1: 4 Battery range	tired cells (0.5 to 1 ohm in total)	Three tired AA cells in series have 0.5 to 1 ohm of internal resistance in total.
+71	1	Toy 1: 4 Battery range	this means about 3.6 V at rest	With tired cells (0.5 to 1 ohm in total), the lower limit of Toy 1 corresponds to about 3.6 V at rest.
+72	1	Toy 1: 4 Battery range	1.2 V per cell	With tired cells (0.5 to 1 ohm in total), the lower limit of Toy 1 corresponds to about 1.2 V per cell at rest.
+73	1	Toy 1: 4 Battery range	NiMH works	Toy 1 works with three NiMH cells.
+74	1	Toy 1: 4 Battery range	does not use the last part of the charge	With NiMH cells Toy 1 cannot use the last part of their charge.
+75	1	Toy 1: 4 Battery range	Below that, the brown-out detector must be on	Below the lower battery limit, Toy 1 needs the brown-out detector to be on.
+76	1	Toy 1: 4 Battery range	the firmware must go to deep sleep after a brown-out	Below the lower battery limit, Toy 1 needs the firmware to go to deep sleep after a brown-out.
+77	1	Toy 1: 4 Battery range	instead of restarting for ever	Below the lower battery limit, Toy 1 would restart for ever after a brown-out if the firmware did not go to deep sleep.
+78	1	Toy 1: 5 Why each part	blocks when the batteries are in backwards	Q1 in Toy 1 blocks when the batteries are inserted backwards.
+79	1	Toy 1: 5 Why each part	pulls Q1's gate to ground	R1 in Toy 1 pulls Q1's gate to ground.
+80	1	Toy 1: 5 Why each part	limits the current if the gate fails	R1 in Toy 1 limits the current if Q1's gate fails.
+81	1	Toy 1: 5 Why each part	bridges short contact bounce	C1 (100 uF) in Toy 1 bridges short contact bounce of the battery.
+82	1	Toy 1: 5 Why each part	damps the plug-in overshoot	C1 (100 uF electrolytic) in Toy 1 damps the voltage overshoot when the battery is connected.
+83	1	Toy 1: 5 Why each part	plug-in overshoot that C2 alone would give	With C2 (1 uF ceramic) alone, without C1, there would be a voltage overshoot when the battery is connected to Toy 1.
+84	1	Toy 1: 5 Why each part	the regulator's input capacitor	C2 (1 uF) in Toy 1 serves as the regulator's input capacitor.
+85	1	Toy 1: 5 Why each part	makes 3.3 V	U1 (RT9080-33) makes 3.3 V.
+86	1	Toy 1: 5 Why each part	Its 2 uA own consumption	The RT9080's own consumption is 2 uA.
+87	1	Toy 1: 5 Why each part	suits a toy without a switch	The RT9080's own consumption of 2 uA is low enough for a toy without an on/off switch.
+88	1	Toy 1: 5 Why each part	reserve on 3.3 V for the fast edge of the radio peak	C3 (22 uF) in Toy 1 is the reserve on 3.3 V for the fast edge of the radio peak.
+89	1	Toy 1: 5 Why each part	the regulator's output capacitor	C3 (22 uF) in Toy 1 serves as the regulator's output capacitor.
+90	1	Toy 1: 5 Why each part	C4, C5: the module's required supply capacitors	C4 (10 uF) and C5 (100 nF) are the supply capacitors that the ESP32-C3-WROOM-02 module requires.
+91	1	Toy 1: 5 Why each part	clean delayed start of the module	R2 (10 k) and C6 (1 uF) give the module a clean, delayed start.
+92	1	Toy 1: 5 Why each part	defined boot mode	R3, R4 and R5 (pull-ups on IO2, IO8 and IO9) give the module a defined boot mode.
+93	1	Toy 1: 5 Why each part	feeds dome A	R6 (220 k) in Toy 1 feeds dome A.
+94	1	Toy 1: 5 Why each part	feeds dome A and limits the current	R6 (220 k) in Toy 1 limits the current at dome A.
+95	1	Toy 1: 5 Why each part	no accessible metal sits directly on a supply	In Toy 1 no accessible metal is connected directly to a supply.
+96	1	Toy 1: 5 Why each part	C7, C8: take electrostatic discharge at the domes	C7 (100 nF) takes electrostatic discharge at dome A.
+97	1	Toy 1: 5 Why each part	C7, C8: take electrostatic discharge at the domes	C8 (100 nF) takes electrostatic discharge at dome B.
+98	1	Toy 1: 5 Why each part	15 kV from 150 pF becomes about 22 V	A discharge of 15 kV from 150 pF into a 100 nF dome capacitor of Toy 1 becomes about 22 V.
+99	1	Toy 1: 5 Why each part	C8 also filters mains hum	C8 in Toy 1 also filters mains hum.
+100	1	Toy 1: 5 Why each part	limits current from dome B into the electronics	R7 (220 k) in Toy 1 limits the current from dome B into the electronics.
+101	1	Toy 1: 5 Why each part	pulls the input to 0 V when nobody touches	R8 (1 M) in Toy 1 pulls the sense input to 0 V when nobody touches the domes.
+102	1	Toy 1: 5 Why each part	lower half of the divider	R8 (1 M) is the lower half of the voltage divider in Toy 1.
+103	1	Toy 1: 5 Why each part	clamp what is left of a discharge to the 3.3 V rail	D1 in Toy 1 clamps what is left of a discharge to the 3.3 V rail.
+104	1	Toy 1: 5 Why each part	clamp what is left of a discharge to the 3.3 V rail and ground	D2 in Toy 1 clamps what is left of a discharge to ground.
+105	1	Toy 1: 5 Why each part	protects the ADC pin beyond the clamp	R9 (10 k) in Toy 1 protects the ADC pin beyond what the clamp diodes do.
+106	1	Toy 1: 5 Why each part	charge reservoir for the ADC	C9 (10 nF) in Toy 1 is a charge reservoir for the ADC.
+107	1	Toy 1: 5 Why each part	small noise filter	C9 (10 nF) in Toy 1 is a small noise filter.
+108	1	Toy 1: 5 Why each part	sets the LED current; still	R10 (220 ohm) in Toy 1 sets the LED current.
+109	1	Toy 1: 5 Why each part	if the LED shorts (15 mA)	If the LED of Toy 1 fails short, 15 mA flows from IO10 (3.3 V, 220 ohm).
+110	1	Toy 1: 5 Why each part	still under the pin's limit if the LED shorts	If the LED of Toy 1 fails short, the 15 mA is still below the limit of the ESP32-C3's pin.
+111	1	Toy 1: 5 Why each part	LED1: the lamp	LED1 is the lamp of Toy 1.
+112	1	Toy 1: 5 Why each part	U2: measures, decides, radio	U2 does the measuring in Toy 1.
+113	1	Toy 1: 5 Why each part	U2: measures, decides, radio	U2 does the deciding in Toy 1.
+114	1	Toy 1: 5 Why each part	U2: measures, decides, radio	U2 is the radio of Toy 1.
+115	1	Toy 1: 6 Left out	A series resistor cannot replace it	A series resistor cannot replace the fuse or PTC in the battery path of Toy 1.
+116	1	Toy 1: 6 Left out	because the radio peak needs the voltage	During the radio peak Toy 1 cannot spare the voltage that a series resistor in the battery path would drop.
+117	1	Toy 1: 6 Left out	the 5 V type leaks up to about 1 mA at 5 V	The 5 V type of SMCJ TVS leaks up to about 1 mA at 5 V.
+118	1	Toy 1: 6 Left out	would empty the cells in months	The leakage of a 5 V SMCJ TVS across the battery (up to about 1 mA) would empty the cells of Toy 1 in months.
+119	1	Toy 1: 6 Left out	Its clamping voltage (about 9 V)	The clamping voltage of the 5 V SMCJ TVS is about 9 V.
+120	1	Toy 1: 6 Left out	is also above what U1 survives	The clamping voltage of the 5 V SMCJ TVS (about 9 V) is above what U1 (RT9080) survives.
+121	1	Toy 1: 6 Left out	up to about 1 uA leakage	A 5.6 V zener has up to about 1 uA of leakage.
+122	1	Toy 1: 6 Left out	leakage falsifies a megohm measurement	The leakage of a 5.6 V zener at the sense input (up to about 1 uA) would falsify a megohm measurement in Toy 1.
+123	1	Toy 1: 6 Left out	it clamps too high for a 3.6 V pin	A 5.6 V zener at the sense input clamps at too high a voltage to protect the 3.6 V pin of the ESP32-C3.
+124	1	Toy 1: 6 Left out	a 3.6 V pin	The ESP32-C3 pin tolerates at most 3.6 V.
+125	1	Toy 1: 6 Left out	across the battery it would conduct with lithium cells	A 5.6 V zener across the battery would conduct with lithium cells.
+126	1	Toy 1: 6 Left out	costs 0.3 to 0.4 V of the battery range	An SS34 diode against reverse polarity would cost 0.3 to 0.4 V of the battery range of Toy 1.
+127	1	Toy 1: 6 Left out	works to 6 V	The AP2112K works up to 6 V input.
+128	1	Toy 1: 6 Left out	draws 55 uA all the time	The AP2112K draws 55 uA all the time.
+129	1	Toy 1: 6 Left out	6 mA is fine for the pin	The ESP32-C3 pin can supply the 6 mA for the LED, so Toy 1 needs no LED transistor.
+130	1	Toy 1: 6 Left out	Dome directly on ground or 3.3 V: simpler	Connecting a dome of Toy 1 directly to ground or 3.3 V would be simpler.
+131	1	Toy 1: 6 Left out	gives discharges and faults a direct path	A dome of Toy 1 connected directly to ground or 3.3 V would give discharges a direct path.
+132	1	Toy 1: 6 Left out	gives discharges and faults a direct path	A dome of Toy 1 connected directly to ground or 3.3 V would give faults a direct path.
+133	1	Toy 1: 6 Left out	a divider would draw current permanently	A voltage divider for measuring the battery voltage of Toy 1 would draw current permanently.
+134	1	Toy 1: 6 Left out	no switch is in the list	No on/off switch is in the list of allowed parts.
+135	1	Toy 1: 6 Left out	With light sleep and short sampling I estimate 0.2 to 0.4 mA on average	With light sleep and short sampling, Toy 1 draws 0.2 to 0.4 mA on average.
+136	1	Toy 1: 6 Left out	very roughly a year on alkalines	With light sleep and short sampling (0.2 to 0.4 mA on average), Toy 1 runs very roughly a year on three alkaline AA cells.
+137	1	Toy 1: 6 Left out	This depends on firmware	The average current and battery life of Toy 1 depend on the firmware.
+138	2	Toy 2: 3 LED current	V(TOUCH_GATE) = V_bat × 2.2 M / (2.4 M + R_finger)	The gate voltage of Q2 in Toy 2 equals battery voltage × 2.2 M / (2.4 M + resistance of the finger).
+139	2	Toy 2: 3 LED current	Q2 is fully on in all touched cases	Q2 in Toy 2 is fully on in all touched cases (10 k to 1 M between the contacts, 2.7 V and 4.5 V battery).
+140	2	Toy 2: 3 LED current // Toy 2: 5 Why each part	R2 sets the current // sets the LED current and limits it	R2 (330 ohm) sets the LED current in Toy 2.
+141	2	Toy 2: 3 LED current	the skin hardly matters	The skin resistance hardly affects the LED current in Toy 2 when the contacts are touched.
+142	2	Toy 2: 3 LED current	10 k | 4.11 V	With 10 k between the contacts of Toy 2 and a 4.5 V battery, the gate of Q2 is at 4.11 V.
+143	2	Toy 2: 3 LED current	10 k | 4.11 V | 7.7 mA	With 10 k between the contacts of Toy 2 and a 4.5 V battery, the LED gets 7.7 mA.
+144	2	Toy 2: 3 LED current	10 k | 4.11 V | 7.7 mA | 2.46 V	With 10 k between the contacts of Toy 2 and a 2.7 V battery, the gate of Q2 is at 2.46 V.
+145	2	Toy 2: 3 LED current	10 k | 4.11 V | 7.7 mA | 2.46 V | 2.5 mA	With 10 k between the contacts of Toy 2 and a 2.7 V battery, the LED gets 2.5 mA.
+146	2	Toy 2: 3 LED current	100 k | 3.96 V	With 100 k between the contacts of Toy 2 and a 4.5 V battery, the gate of Q2 is at 3.96 V.
+147	2	Toy 2: 3 LED current	100 k | 3.96 V | 7.7 mA	With 100 k between the contacts of Toy 2 and a 4.5 V battery, the LED gets 7.7 mA.
+148	2	Toy 2: 3 LED current	100 k | 3.96 V | 7.7 mA | 2.38 V	With 100 k between the contacts of Toy 2 and a 2.7 V battery, the gate of Q2 is at 2.38 V.
+149	2	Toy 2: 3 LED current	100 k | 3.96 V | 7.7 mA | 2.38 V | 2.5 mA	With 100 k between the contacts of Toy 2 and a 2.7 V battery, the LED gets 2.5 mA.
+150	2	Toy 2: 3 LED current	1 M | 2.91 V	With 1 M between the contacts of Toy 2 and a 4.5 V battery, the gate of Q2 is at 2.91 V.
+151	2	Toy 2: 3 LED current	1 M | 2.91 V | 7.7 mA	With 1 M between the contacts of Toy 2 and a 4.5 V battery, the LED gets 7.7 mA.
+152	2	Toy 2: 3 LED current // Toy 2: 4 Battery range	1 M | 2.91 V | 7.7 mA | 1.75 V // the gate still gets 1.75 V through 1 M	With 1 M between the contacts of Toy 2 and a 2.7 V battery, the gate of Q2 is at 1.75 V.
+153	2	Toy 2: 3 LED current	1 M | 2.91 V | 7.7 mA | 1.75 V | 2.5 mA	With 1 M between the contacts of Toy 2 and a 2.7 V battery, the LED gets 2.5 mA.
+154	2	Toy 2: 3 LED current	nothing | 0 V | 0	With nothing between the contacts of Toy 2 and a 4.5 V battery, the gate of Q2 is at 0 V.
+155	2	Toy 2: 3 LED current	nothing | 0 V | 0 |	With nothing between the contacts of Toy 2 and a 4.5 V battery, the LED current is 0.
+156	2	Toy 2: 3 LED current	nothing | 0 V | 0 | 0 V	With nothing between the contacts of Toy 2 and a 2.7 V battery, the gate of Q2 is at 0 V.
+157	2	Toy 2: 3 LED current	nothing | 0 V | 0 | 0 V | 0	With nothing between the contacts of Toy 2 and a 2.7 V battery, the LED current is 0.
+158	2	Toy 2: 3 LED current	At 5.4 V (fresh lithium) the LED gets about 10.4 mA	With a 5.4 V battery (fresh lithium), the LED of Toy 2 gets about 10.4 mA when touched.
+159	2	Toy 2: 3 LED current	Battery current with nothing between the contacts: only leakage	With nothing between the contacts, only leakage current flows from the battery of Toy 2.
+160	2	Toy 2: 3 LED current	typically well below 0.1 uA at room temperature	With nothing between the contacts, the battery current of Toy 2 is typically well below 0.1 uA at room temperature.
+161	2	Toy 2: 3 LED current	The guaranteed limit is about 1 uA at 25 °C	With nothing between the contacts, the guaranteed upper limit of the battery current of Toy 2 is about 1 uA at 25 °C.
+162	2	Toy 2: 3 LED current	Q2's limit, specified at 30 V	The leakage limit of Q2 (AO3400A) of 1 uA at 25 °C is specified at 30 V.
+163	2	Toy 2: 3 LED current	about 5 uA at 55 °C	With nothing between the contacts, the guaranteed upper limit of the battery current of Toy 2 is about 5 uA at 55 °C.
+164	2	Toy 2: 3 LED current	That is below the cells' own self-discharge	The battery current of Toy 2 with nothing between the contacts is below the self-discharge of the cells.
+165	2	Toy 2: 3 LED current	at most about 2.3 uA (5.5 V / 2.4 M)	At most about 2.3 uA flows through the finger in Toy 2, at 5.5 V battery voltage (5.5 V / 2.4 M).
+166	2	Toy 2: 3 LED current	The light comes on within about 0.05 to 0.1 s	The light of Toy 2 comes on within about 0.05 to 0.1 s of touching.
+167	2	Toy 2: 3 LED current	goes off about 0.3 s after release	The light of Toy 2 goes off about 0.3 s after release.
+168	2	Toy 2: 4 Battery range	2.7 V to 5.5 V	Toy 2 works down to a battery voltage of 2.7 V.
+169	2	Toy 2: 4 Battery range	2.7 V to 5.5 V	Toy 2 works up to a battery voltage of 5.5 V.
+170	2	Toy 2: 4 Battery range	0.9 V per cell, alkaline empty	An alkaline cell is empty at 0.9 V (2.7 V for three).
+171	2	Toy 2: 4 Battery range	1.65 V with worst-case leakage	With a 2.7 V battery, 1 M between the contacts and worst-case leakage, the gate of Q2 in Toy 2 still gets 1.65 V.
+172	2	Toy 2: 4 Battery range	That is above Q2's highest threshold	With a 2.7 V battery and 1 M between the contacts, the gate voltage of Q2 (1.75 V, or 1.65 V with worst-case leakage) is above Q2's highest threshold.
+173	2	Toy 2: 4 Battery range // Toy 2: 5 Why each part	Q2's highest threshold of 1.45 V // its threshold is at most 1.45 V	The gate threshold of Q2 (AO3400A) is at most 1.45 V.
+174	2	Toy 2: 4 Battery range	the LED still has about 0.8 V across its resistor	With a 2.7 V battery, about 0.8 V remains across the LED's series resistor R2 in Toy 2.
+175	2	Toy 2: 4 Battery range	Below this it just gets dimmer	Below 2.7 V battery voltage, Toy 2 only gets dimmer.
+176	2	Toy 2: 4 Battery range	5.5 V: covers three fresh lithium cells	The upper limit of 5.5 V of Toy 2 covers three fresh lithium cells.
+177	2	Toy 2: 4 Battery range	R2 then dissipates about 36 mW	At 5.5 V battery voltage, R2 in Toy 2 dissipates about 36 mW.
+178	2	Toy 2: 4 Battery range	92 mW if the LED shorts	At 5.5 V battery voltage with the LED failed short, R2 in Toy 2 dissipates 92 mW.
+179	2	Toy 2: 4 Battery range	both under 125 mW	The dissipation of R2 in Toy 2 at 5.5 V stays under 125 mW, both normally (36 mW) and with the LED shorted (92 mW).
+180	2	Toy 2: 4 Battery range	under 125 mW	The permitted dissipation of R2 (0805) is 125 mW.
+181	2	Toy 2: 4 Battery range	The MOSFETs themselves would stand 12 V at the gate	Q1 (AO3401A) withstands 12 V at the gate.
+182	2	Toy 2: 4 Battery range	The MOSFETs themselves would stand 12 V at the gate	Q2 (AO3400A) withstands 12 V at the gate.
+183	2	Toy 2: 5 Why each part	blocks reversed batteries	Q1 in Toy 2 blocks reversed batteries.
+184	2	Toy 2: 5 Why each part	Without it the LED would get up to about 5 V backwards	Without Q1, reversed batteries would put up to about 5 V backwards on the LED of Toy 2.
+185	2	Toy 2: 5 Why each part	which is its usual limit	The usual reverse voltage limit of an LED is about 5 V.
+186	2	Toy 2: 5 Why each part	holds Q1's gate at ground	R1 in Toy 2 holds Q1's gate at ground.
+187	2	Toy 2: 5 Why each part	limits the current if Q1's gate fails	R1 in Toy 2 limits the current if Q1's gate fails.
+188	2	Toy 2: 5 Why each part	limits it if LED1 … shorts	R2 in Toy 2 limits the current if LED1 fails short.
+189	2	Toy 2: 5 Why each part	limits it if LED1 or Q2 shorts	R2 in Toy 2 limits the current if Q2 fails short.
+190	2	Toy 2: 5 Why each part	max 17 mA	If LED1 or Q2 in Toy 2 fails short, the current through R2 is at most 17 mA.
+191	2	Toy 2: 5 Why each part	LED1: the light	LED1 is the light of Toy 2.
+192	2	Toy 2: 5 Why each part	switches the LED	Q2 switches the LED in Toy 2.
+193	2	Toy 2: 5 Why each part	it is fully specified at a 2.5 V gate	Q2 (AO3400A) is fully specified at a gate voltage of 2.5 V.
+194	2	Toy 2: 5 Why each part	feeds contact A	R3 (100 k) in Toy 2 feeds contact A.
+195	2	Toy 2: 5 Why each part	limits its current to 55 uA even into a dead short	R3 (100 k) in Toy 2 limits the current from contact A to 55 uA even into a dead short.
+196	2	Toy 2: 5 Why each part	protects the gate	R4 (100 k) in Toy 2 protects the gate of Q2.
+197	2	Toy 2: 5 Why each part	second barrier if R3 fails	R4 (100 k) in Toy 2 is a second barrier if R3 fails.
+198	2	Toy 2: 5 Why each part	C1, C2: take electrostatic discharge from the fingers	C1 (100 nF) in Toy 2 takes electrostatic discharge from the fingers at contact A.
+199	2	Toy 2: 5 Why each part	C1, C2: take electrostatic discharge from the fingers	C2 (100 nF) in Toy 2 takes electrostatic discharge from the fingers at contact B.
+200	2	Toy 2: 5 Why each part	C2 also removes hum	C2 (100 nF) in Toy 2 removes hum.
+201	2	Toy 2: 5 Why each part	so the LED does not flicker	Because C2 removes the hum, the LED of Toy 2 does not flicker.
+202	2	Toy 2: 5 Why each part	pulls the gate to 0 V when nobody touches	R5 (2.2 M) in Toy 2 pulls the gate of Q2 to 0 V when nobody touches the contacts.
+203	2	Toy 2: 5 Why each part	diode leakage at room temperature (about 55 mV)	Diode leakage at room temperature raises the gate of Q2 in Toy 2 by about 55 mV across R5 (2.2 M).
+204	2	Toy 2: 5 Why each part	2.2 M is low enough that diode leakage at room temperature (about 55 mV) cannot turn Q2 on	With R5 = 2.2 M, diode leakage at room temperature cannot turn on Q2 in Toy 2.
+205	2	Toy 2: 5 Why each part	high enough for 1 M skin	R5 = 2.2 M is high enough for Toy 2 to work with a skin resistance of 1 M.
+206	2	Toy 2: 5 Why each part	keep the gate within the supply after a discharge	D1 and D2 in Toy 2 keep the gate of Q2 within the supply range after a discharge.
+207	2	Toy 2: 5 Why each part (Single faults)	Every path from it begins with Q1	Every current path from the battery in Toy 2 begins with Q1.
+208	2	Toy 2: 5 Why each part (Single faults)	then runs through 330 ohm or 100 k	Every current path from the battery in Toy 2 runs through 330 ohm or 100 k after Q1.
+209	2	Toy 2: 6 Left out	nothing needs it	Nothing in Toy 2 needs a capacitor across the battery.
+210	2	Toy 2: 6 Left out	a cracked ceramic would be an unfused short across the cells	A cracked ceramic capacitor across the battery of Toy 2 would be an unfused short across the cells.
+211	2	Toy 2: 6 Left out	1 M gives it only 1 to 4 uA of base current	With 1 M between the contacts, an MMBTA06 in place of Q2 in Toy 2 would get only 1 to 4 uA of base current.
+212	2	Toy 2: 6 Left out	brightness would depend on skin	With an MMBTA06 in place of Q2, the brightness of Toy 2 would depend on the skin resistance.
+213	2	Toy 2: 6 Left out	brightness would depend on skin and gain	With an MMBTA06 in place of Q2, the brightness of Toy 2 would depend on the transistor's gain.
+214	2	Toy 2: 6 Left out	A second stage would add leakage	A second bipolar transistor stage in Toy 2 would add leakage.
+215	2	Toy 2: 6 Left out	its threshold can be 2.5 V	The gate threshold of a 2N7002 can be as high as 2.5 V.
+216	2	Toy 2: 6 Left out	it would fail with old batteries	With a 2N7002 in place of Q2, Toy 2 would fail with old batteries.
+217	2	Toy 2: 6 Left out	it would fail with old batteries or dry skin	With a 2N7002 in place of Q2, Toy 2 would fail with dry skin.
+218	2	Toy 2: 6 Left out	Zener at the gate, TVS at the battery: leakage	A zener at the gate of Q2 in Toy 2 would have troublesome leakage, as in Toy 1.
+219	2	Toy 2: 6 Left out	TVS at the battery: leakage, as in Toy 1	A TVS across the battery of Toy 2 would have troublesome leakage, as in Toy 1.
+220	2	Toy 2: 6 Left out	takes 0.6 V from the LED	A series diode against reverse polarity in Toy 2 would take 0.6 V from the LED.
+221	2	Toy 2: 6 Left out	Fuse: not needed for part failures	Toy 2 needs no fuse to be safe against part failures.
+222	2	Toy 2: 6 Left out	A board short directly between the battery contacts remains	A board short directly between the battery contacts remains possible in Toy 2 as an unprotected fault.
+223	2	Toy 2: 6 Left out	keep those tracks well apart, or add a PTC here too	Keeping the battery tracks well apart, or adding a PTC, deals with the remaining risk of a board short between the battery contacts in Toy 2.
+224	2	Toy 2: 6 Left out	if metal … bridges the contacts, the LED stays on	If metal bridges the contacts of Toy 2, the LED stays on.
+225	2	Toy 2: 6 Left out	wet cloth bridges the contacts, the LED stays on	If a wet cloth bridges the contacts of Toy 2, the LED stays on.
+226	2	Toy 2: 6 Left out	empties the cells in roughly two weeks	If the contacts of Toy 2 stay bridged, the LED empties the cells in roughly two weeks.
+227	2	Toy 2: 6 Left out	Harmless	It is harmless if the contacts of Toy 2 stay bridged and the LED empties the cells.
+228	2	Toy 2: 6 Left out	it can only be prevented by recessing the contacts	Permanent bridging of the contacts of Toy 2, with the LED staying on, can only be prevented by recessing the contacts.
+229	2	Toy 2: 6 Left out	as built it triggers somewhere around 7 M	Toy 2 as designed triggers at up to somewhere around 7 M between the contacts.
+230	2	Toy 2: 6 Left out	up to about 16 M with an extreme Q2 and fresh lithium cells	With an extreme Q2 and fresh lithium cells, Toy 2 triggers at up to about 16 M between the contacts.
+231	2	Toy 2: 6 Left out	More would make damp plastic light it	With a higher sensitivity than designed, damp plastic between the contacts would light Toy 2.
+232	both	Both toys: What the circuit cannot do	leaves about 1.5 V	With one of the three cells reversed, about 1.5 V of battery voltage is left.
+233	1	Both toys: What the circuit cannot do	neither toy works	With one of the three cells reversed (about 1.5 V), Toy 1 does not work.
+234	2	Both toys: What the circuit cannot do	neither toy works	With one of the three cells reversed (about 1.5 V), Toy 2 does not work.
+235	both	Both toys: What the circuit cannot do	nearly no current flows	With one of the three cells reversed (about 1.5 V), nearly no current flows in either toy.
+236	both	Both toys: What the circuit cannot do	battery compartment that opens only with a tool	Both toys need a battery compartment that opens only with a tool.
+237	both	Both toys: What the circuit cannot do	no small parts	Both toys must have no small parts.
+238	both	Both toys: What the circuit cannot do	domes and contacts in stainless steel	The domes of Toy 1 and the contacts of Toy 2 need to be of stainless steel.
+239	both	Both toys: What the circuit cannot do	stainless steel (nickel release)	Nickel release is the reason why the domes and contacts need to be of stainless steel.
+240	both	Both toys: What the circuit cannot do	LED behind a closed window	In both toys the LED needs to sit behind a closed window.
+241	both	Both toys: What the circuit cannot do	at least several mm of clean plastic between the contacts	Both toys need at least several mm of clean plastic between the contacts.
+242	both	Both toys: What the circuit cannot do	electric toy safety (EN 62115	Both toys need electric toy safety approval to EN 62115.
+243	both	Both toys: What the circuit cannot do	electric toy safety (EN 62115 / ASTM F963)	Both toys need electric toy safety approval to ASTM F963 (named as the alternative to EN 62115).
+244	both	Both toys: What the circuit cannot do	EMC and ESD tests	Both toys need EMC tests.
+245	both	Both toys: What the circuit cannot do	EMC and ESD tests	Both toys need ESD tests.
+246	1	Both toys: What the circuit cannot do	radio approval for Toy 1	Toy 1 needs radio approval.
+247	both	Both toys: What the circuit cannot do	The ESD protection is a calculation	The ESD protection of both toys has only been calculated.
+248	both	Both toys: What the circuit cannot do	it needs a test on the real toy	The ESD protection needs a test on the real toy.

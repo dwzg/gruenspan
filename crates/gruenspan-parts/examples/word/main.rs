@@ -24,4 +24,25 @@
 //! - what is wrong is only in the last digit: at least one has to be something that somebody would build differently for.
 //!
 //! Our guess, before the list: some 90 claims, 55 % to be played, 8 % of those wrong, and as often our model is to blame as the page.
-fn main() {}
+//!
+//! The list came, and has [248 rows](../hand/claims.tsv). Before anything of it was played we went through it by the rule above: 137 can be played, 55 %. (`PLAYED`. No: what the figures rest on, what a datasheet says, leakage, the
+//! program, mechanics, approval, overshoot, for which we know no inductance, and the capacitor behind the regulator, as our regulator follows a load at once.)
+//!
+//! These we think are wrong, also written down before: 12 (the transistor shorted does not short the cells; that we know already). 51, 52, 53 and 165 (so little flows through whoever holds on: but the capacitors at the contacts are charged, and
+//! empty themselves through the hand first), and 195 for the same reason. 175 (below 2.7 V it "only gets dimmer": with dry skin and a high threshold it goes out at once). 206 (the diodes keep the gate within the supply: up to their own drop). And 235 (nearly no
+//! current with one cell the wrong way round), where our controller is to blame, which is but a resistor. That makes nine of 137, 7 %.
+
+/// What of the list can be played.
+#[rustfmt::skip]
+const PLAYED: [u16; 137] = [
+    10, 11, 12, 13, 14, 15, 16, 18, 24, 25, 27, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 41, 42, 44,
+    45, 49, 51, 52, 53, 54, 55, 56, 61, 67, 68, 69, 71, 72, 73, 78, 79, 80, 81, 91, 92, 93, 94, 96,
+    97, 98, 99, 100, 101, 103, 104, 107, 108, 109, 115, 116, 122, 123, 125, 126, 132, 133, 138, 139, 140, 141, 142, 143,
+    144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 165, 166, 167, 168, 169, 172, 174, 175, 176,
+    177, 178, 179, 183, 184, 186, 187, 188, 189, 190, 192, 194, 195, 196, 197, 198, 199, 200, 201, 202, 205, 206, 207, 209,
+    210, 211, 212, 213, 216, 217, 220, 221, 222, 224, 225, 226, 229, 230, 233, 234, 235,
+];
+
+fn main() {
+    println!("{} of 248", PLAYED.len());
+}
