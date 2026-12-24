@@ -29,13 +29,65 @@ pub trait Unit: 'static {
     const SYMBOL: &'static str;
 }
 
+/// A maker's test of how something gets old.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Life {
+    pub hours: f64,
+    /// How hot it was, in degrees Celsius.
+    pub at: f64,
+    /// What it is worth somewhere cooler, if anybody says that.
+    pub cooler: Option<Cooler>,
+    /// Which test it was, and where it stands.
+    pub source: &'static str,
+}
+
+/// It lasts twice as long for every so many degrees less, but no longer than so many years.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Cooler {
+    pub twice: f64,
+    pub most: f64,
+    pub source: &'static str,
+}
+
+const HOURS: f64 = 24.0 * 365.25;
+
+impl Life {
+    /// So long is it at so many degrees. `None` if nobody says.
+    pub fn years(&self, degrees: f64) -> Option<f64> {
+        let years = self.hours / HOURS;
+        self.cooler.map(|c| (years * ((self.at - degrees) / c.twice).exp2()).min(c.most))
+    }
+}
+
+/// How old something is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Age {
+    /// So many times as old as at the end of its maker's test, whatever that was.
+    Lives(f64),
+    /// So many years, at so many degrees Celsius. What nobody can tell in years is as at the end of its test once that many hours are over, and stays there.
+    Years(f64, f64),
+}
+
+impl Age {
+    /// How many lives that are for something with this life.
+    pub fn lives(self, life: &Life) -> f64 {
+        match self {
+            Age::Lives(lives) => lives,
+            Age::Years(years, degrees) => match life.years(degrees) {
+                Some(one) => years / one,
+                None => (years * HOURS / life.hours).min(1.0),
+            },
+        }
+    }
+}
+
 /// From `lo` to `hi`, in the unit `U`.
 pub struct Quantity<U> {
     pub lo: f64,
     pub hi: f64,
     pub basis: Basis,
-    /// How far it may go by the end of a life in its maker's test, as a share of itself, and what test that is.
-    pub drifts: Option<(f64, &'static str)>,
+    /// How far it may go by the end of its maker's life test, as a share of itself, and what test that is.
+    pub drifts: Option<(f64, Life)>,
     unit: PhantomData<U>,
 }
 
@@ -83,14 +135,14 @@ impl<U> Quantity<U> {
         Quantity { basis: Basis::Unchecked(what), ..self }
     }
 
-    /// It gets old: by the end of its maker's life test it may be more or less by this share. Say which test, and who says so.
-    pub const fn drifts(self, share: f64, test: &'static str) -> Self {
-        Quantity { drifts: Some((share, test)), ..self }
+    /// It gets old: by the end of its maker's life test it may be more or less by this share.
+    pub const fn drifts(self, share: f64, life: Life) -> Self {
+        Quantity { drifts: Some((share, life)), ..self }
     }
 
-    /// Where it may be after so many of these lives. The makers give one point, the end of the first: the way there and beyond is taken as straight. What nobody has said anything about stays as it is, and what is above nothing stays so.
-    pub fn after(self, lives: f64) -> Self {
-        let far = self.drifts.map_or(0.0, |d| d.0 * lives);
+    /// Where it may be at that age. The makers give one point, the end of the first: the way there and beyond is taken as straight. What nobody has said anything about stays as it is, and what is above nothing stays so.
+    pub fn after(self, age: Age) -> Self {
+        let far = self.drifts.map_or(0.0, |(share, life)| share * age.lives(&life));
         let lo = self.lo - self.lo.abs() * far;
         let lo = if self.lo > 0.0 { lo.max(self.lo / 20.0) } else { lo };
         Quantity { lo, hi: self.hi + self.hi.abs() * far, ..self }

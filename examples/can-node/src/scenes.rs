@@ -97,15 +97,16 @@ pub fn works<'a>(c: &'a Circuit, p: &'a Ports) -> Scene<'a> {
     let seen = |pin: Pin, from, till| move |t: &Traces| t.of(pin).between(from, till).range();
     let bus = |from, till| move |t: &Traces| t.across(p.plug.high, p.plug.low).between(from, till).range();
     let light = p.mcu.light.expect("this node has a light");
-    scene("works", sim, 18.0, p)
+    // (it once ended at 18 ms, and with a slow filter the battery was not known by then: a fault of the scene, not of the board)
+    scene("works", sim, 40.0, p)
         .expect("a word on the bus", volts(1.5).to(3.0), bus(14.5e-3, 15.5e-3)) // SLLS557H, page 7
         .expect("silence on the bus", volts(-0.05).to(0.05), bus(16.5e-3, 17.5e-3))
         .expect("it hears a word", volts(0.0).to(0.8), seen(ic.io20, 14.5e-3, 15.5e-3))
         .expect("it hears silence", volts(2.5).to(3.6), seen(ic.io20, 16.5e-3, 17.5e-3))
-        .expect("it knows that the ignition is on", p.asked.on, seen(p.asked.pin, 12e-3, 18e-3))
-        // 12.6 V less the diode, through 1 M and 68 k. Its filter takes 6 ms and is not quite done
-        .expect("it knows the battery", volts(0.65).to(0.80), seen(ic.io3, 16.5e-3, 18e-3))
-        .expect("its light", amps(0.8e-3).to(2e-3), move |t| t.current(light).between(12e-3, 18e-3).range())
+        .expect("it knows that the ignition is on", p.asked.on, seen(p.asked.pin, 12e-3, 40e-3))
+        // 12.6 V less the diode, through 1 M and 68 k. Its filter takes 6 ms
+        .expect("it knows the battery", volts(0.65).to(0.80), seen(ic.io3, 38.5e-3, 40e-3))
+        .expect("its light", amps(0.8e-3).to(2e-3), move |t| t.current(light).between(12e-3, 40e-3).range())
 }
 
 /// The ignition has just come on. No program runs yet, and nobody drives any pin.
@@ -113,7 +114,7 @@ pub fn starts<'a>(c: &'a Circuit, p: &'a Ports) -> Scene<'a> {
     let ic = &p.mcu.ic;
     let sim = on_the_car(c, p).drive_behind(p.plug.ignition, Wave::Steady(12.0), ohms(100.0));
     let straps = move |t: &Traces| {
-        let all = [ic.io2, ic.io8, ic.io9].map(|pin| t.of(pin).between(12e-3, 18e-3).range());
+        let all = [ic.io2, ic.io8, ic.io9].map(|pin| t.of(pin).between(12e-3, 40e-3).range());
         (
             all.iter().map(|r| r.0).fold(f64::INFINITY, f64::min),
             all.iter().map(|r| r.1).fold(f64::NEG_INFINITY, f64::max),
@@ -124,7 +125,7 @@ pub fn starts<'a>(c: &'a Circuit, p: &'a Ports) -> Scene<'a> {
         let late = first(ic.en, 0.75 * 3.3) - first(ic.v33, 3.0);
         (late, late)
     };
-    scene("starts", sim, 18.0, p)
+    scene("starts", sim, 40.0, p)
         // 0.5 V: nobody takes that for a word (SLLS557H, page 8)
         .expect("it keeps off the bus", volts(-0.5).to(0.5), move |t| t.across(p.plug.high, p.plug.low).range())
         // at 0.75 of the supply a pin is high (ESP32-C3-WROOM-02, v1.7, page 21, table 6-3)

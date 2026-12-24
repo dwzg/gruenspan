@@ -151,9 +151,8 @@ impl Resistor {
 
     pub fn new(value: f64) -> Self {
         // (and 50 milliohm, which are nothing here)
-        let test =
-            sheet!(R0805, "page 7: 1 % after 1000 h at 70 degrees with the most voltage, on for 1.5 h of each 2");
-        Resistor { ohms: ohms(value).tol(0.01).drifts(0.01, test) }
+        let source = sheet!(R0805, "page 7: 1 % after 1000 h with the most voltage, on for 1.5 h of each 2");
+        Resistor { ohms: ohms(value).tol(0.01).drifts(0.01, Life { hours: 1000.0, at: 70.0, cooler: None, source }) }
     }
 
     const STOCK: Stock = &[
@@ -198,6 +197,29 @@ impl Spice<TwoPins> for Resistor {
     }
 }
 
+/// With less voltage than in the test it lasts longer still. That is left out, as the makers of these say neither.
+const CERAMIC: Life = Life {
+    hours: 1000.0,
+    at: 125.0,
+    cooler: Some(Cooler {
+        twice: 8.0,
+        most: f64::INFINITY,
+        source: "Murata, FAQ \"Are there any methods for estimating the lifetime of a capacitor?\": an example, and it depends on the ceramic",
+    }),
+    source: sheet!(X7R, "page 25: 15 %, and 20 % where much is in little room, with 1.5 or 2 times its voltage"),
+};
+
+const ELECTROLYTIC: Life = Life {
+    hours: 2000.0,
+    at: 105.0,
+    cooler: Some(Cooler {
+        twice: 10.0,
+        most: 15.0,
+        source: "Chemi-Con, FAQ \"Lifetime of Aluminum Electrolytic Capacitors\", equation 8 and 3-3",
+    }),
+    source: sheet!(RVT, "page 1: with its voltage, 30 % of what it holds, and three times the losses"),
+};
+
 /// Tan of the angle of an electrolytic capacitor's losses at 120 Hz, at most.
 const LOSES: f64 = 0.14;
 
@@ -219,7 +241,7 @@ impl Capacitor {
     /// 0805 where nothing else is said.
     pub fn ceramic(farads_: f64, stands: f64) -> Self {
         Capacitor {
-            farads: farads(farads_).tol(0.2).drifts(0.2, sheet!(X7R, "page 25: 15 %, and 20 % where much is in little room, after 1000 h at 125 degrees and 1.5 or 2 times its voltage")),
+            farads: farads(farads_).tol(0.2).drifts(0.2, CERAMIC),
             stands: volts(-stands).to(stands),
             footprint: C0805,
             value: format!("{} {stands}V", short(farads_)),
@@ -240,18 +262,14 @@ impl Capacitor {
     /// 6.3 x 5.4 mm, for 35 V or more.
     pub fn electrolytic(farads_: f64, stands: f64) -> Self {
         let footprint = "Capacitor_SMD:CP_Elec_6.3x5.4";
-        let test = sheet!(
-            RVT,
-            "page 1: after 2000 h at 105 degrees and its voltage, 30 % of what it holds, and three times the losses"
-        );
         // at 120 Hz. With what is quicker it loses less, and nobody says how much
         let ohms = ohms(1e-3).to(LOSES / (TAU * 120.0 * farads_)).source(sheet!(RVT, "page 1: tan 0.14 from 35 V up"));
         Capacitor {
             stands: volts(0.0).to(stands),
             footprint,
             quick: false,
-            farads: farads(farads_).tol(0.2).drifts(0.3, test),
-            loses: Some(ohms.drifts(2.0, test)),
+            farads: farads(farads_).tol(0.2).drifts(0.3, ELECTROLYTIC),
+            loses: Some(ohms.drifts(2.0, ELECTROLYTIC)),
             ..Self::ceramic(farads_, stands)
         }
     }
@@ -306,7 +324,12 @@ impl Coil22u {
     /// How it ages is said of another coil of the same series.
     pub const INDUCTANCE: Henries = henries(17.6e-6).to(26.4e-6).source(sheet!(SWPA, "page 12")).drifts(
         0.1,
-        "Sunlord SWPA3015S221MT, SWPA0705260037 Rev. 07, 7.12: 10 % after 1000 h at 85 degrees with the current it is made for",
+        Life {
+            hours: 1000.0,
+            at: 85.0,
+            cooler: None,
+            source: "Sunlord SWPA3015S221MT, SWPA0705260037 Rev. 07, 7.12: 10 % with the current it is made for",
+        },
     );
     pub const RESISTANCE: Ohms = ohms(0.129).to(0.168).source(sheet!(SWPA, "page 12"));
     /// Where it has lost some 30 % of its inductance.

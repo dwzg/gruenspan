@@ -8,7 +8,7 @@
 use crate::circuit::{Circuit, Node, PartId, PartInfo, Placed};
 use crate::fault::Fault;
 use crate::part::{Limit, Part, Pin};
-use crate::quantity::{Farads, Henries, Ohms, Quantity, Seconds, Unit, amps, volts, watts};
+use crate::quantity::{Age, Farads, Henries, Ohms, Quantity, Seconds, Unit, amps, volts, watts};
 use crate::report::{Claim, Report};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -87,7 +87,7 @@ pub struct Deck<'a> {
     circuit: &'a Circuit,
     id: usize,
     corner: Corner,
-    lives: f64,
+    age: Age,
     /// Each value of the part: what test says how it ages.
     tests: Vec<Option<&'static str>>,
     /// The pins of the part that have a name of their own: where the current is asked for, or where it is broken.
@@ -110,8 +110,8 @@ impl Deck<'_> {
     pub fn pick<U>(&mut self, q: Quantity<U>) -> f64 {
         self.picked += 1;
         let path = self.circuit.parts().nth(self.id).map_or("", |p| p.path.as_str());
-        self.tests.push(q.drifts.map(|d| d.1));
-        self.corner.pick(q.after(self.lives), path, self.picked)
+        self.tests.push(q.drifts.map(|d| d.1.source));
+        self.corner.pick(q.after(self.age), path, self.picked)
     }
 
     /// A net inside the part.
@@ -214,8 +214,8 @@ pub struct Sim<'a> {
     without: Vec<String>,
     corners: Vec<f64>,
     broken: Vec<Fault>,
-    /// How many lives which parts or blocks have behind them. The last one counts.
-    ages: Vec<(String, f64)>,
+    /// How old which parts or blocks are. The last one counts.
+    ages: Vec<(String, Age)>,
 }
 
 impl<'a> Sim<'a> {
@@ -242,9 +242,9 @@ impl<'a> Sim<'a> {
         Sim { corner, ..self }
     }
 
-    /// This part, or all in this block, or all if it is `""`: they have so many lives behind them, each as long as in its maker's test: see [`Quantity::drifts`]. Said more than once, the last one counts. Where nobody has said how a value ages it stays new: [`Sim::ageing`].
-    pub fn aged(mut self, who: &str, lives: f64) -> Self {
-        self.ages.push((who.into(), lives));
+    /// This part, or all in this block, or all if it is `""`: they are that old: see [`Quantity::drifts`]. Said more than once, the last one counts. Where nobody has said how a value ages it stays new: [`Sim::ageing`].
+    pub fn aged(mut self, who: &str, age: Age) -> Self {
+        self.ages.push((who.into(), age));
         self
     }
 
@@ -406,9 +406,8 @@ impl<'a> Sim<'a> {
 
     fn part(&self, id: usize, part: &PartInfo, own: Vec<Pin>) -> Deck<'a> {
         let (circuit, corner) = (self.circuit, self.corner);
-        let lives = self.ages.iter().rev().find(|a| under(&part.path, &a.0)).map_or(0.0, |a| a.1);
-        let mut deck =
-            Deck { circuit, id, corner, lives, tests: vec![], own, count: 0, picked: 0, text: String::new() };
+        let age = self.ages.iter().rev().find(|a| under(&part.path, &a.0)).map_or(Age::Lives(0.0), |a| a.1);
+        let mut deck = Deck { circuit, id, corner, age, tests: vec![], own, count: 0, picked: 0, text: String::new() };
         (part.spice)(&mut deck);
         deck
     }

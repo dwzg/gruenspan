@@ -83,8 +83,8 @@ pub use circuit::{Block, Circuit, Node, Nodes, PartInfo, Placed};
 pub use names::Names;
 pub use part::{Limit, Need, Part, Pin, PinInfo, PinKind, Pins, Rating, Role};
 pub use quantity::{
-    Amp, Amps, Basis, Farad, Farads, Henries, Henry, Number, Ohm, Ohms, Quantity, Ratio, Second, Seconds, Unit, Volt,
-    Volts, Watt, Watts, amps, farads, henries, ohms, ratio, seconds, volts, watts,
+    Age, Amp, Amps, Basis, Cooler, Farad, Farads, Henries, Henry, Life, Number, Ohm, Ohms, Quantity, Ratio, Second,
+    Seconds, Unit, Volt, Volts, Watt, Watts, amps, farads, henries, ohms, ratio, seconds, volts, watts,
 };
 pub use report::{Claim, Report, State};
 
@@ -94,7 +94,7 @@ pub mod prelude {
     pub use crate::rule::{behind, clear, edge, gap, length, near, other, past, path, side, width};
     pub use crate::sim::{Corner, Deck, Spice};
     pub use crate::{
-        Amps, Block, Circuit, Farads, Henries, Limit, Need, Node, Ohms, Part, Pin, Placed, Quantity, Rating, Ratio,
-        Role, Seconds, Volts, Watts, amps, farads, henries, ohms, pins, ratio, seconds, volts, watts,
+        Age, Amps, Block, Circuit, Cooler, Farads, Henries, Life, Limit, Need, Node, Ohms, Part, Pin, Placed, Quantity,
+        Rating, Ratio, Role, Seconds, Volts, Watts, amps, farads, henries, ohms, pins, ratio, seconds, volts, watts,
     };
 }

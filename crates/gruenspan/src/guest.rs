@@ -6,7 +6,7 @@
 use crate::circuit::{Circuit, Node};
 use crate::edge::{Reach, World};
 use crate::fault::Fault;
-use crate::quantity::{Quantity, Seconds, Unit, Volts, seconds};
+use crate::quantity::{Age, Quantity, Seconds, Unit, Volts, seconds};
 use crate::scene::{PATIENCE, Scene};
 use crate::sim::{Corner, Sim, Traces, Wave, each};
 use std::collections::BTreeMap;
@@ -23,7 +23,7 @@ pub struct Guest<'a> {
     needs: f64,
     busy: Busy<'a>,
     settings: Vec<Fault>,
-    ages: Vec<(String, f64)>,
+    ages: Vec<(String, Age)>,
     expected: Vec<Box<dyn Expects<'a> + 'a>>,
 }
 
@@ -101,9 +101,9 @@ impl<'a> Guest<'a> {
         self
     }
 
-    /// Its parts have so many lives behind them: see [`Sim::aged`].
-    pub fn aged(mut self, who: &str, lives: f64) -> Self {
-        self.ages.push((who.into(), lives));
+    /// This part, or all in this block, or all if it is `""`, is that old: see [`Sim::aged`].
+    pub fn aged(mut self, who: &str, age: Age) -> Self {
+        self.ages.push((who.into(), age));
         self
     }
 
@@ -224,7 +224,7 @@ impl<'a> Guest<'a> {
         };
 
         let sim = self.settings.iter().fold(Sim::new(self.circuit).at(corner), |sim, s| sim.broken(*s));
-        let mut sim = self.ages.iter().fold(sim, |sim, (who, lives)| sim.aged(who, *lives));
+        let mut sim = self.ages.iter().fold(sim, |sim, (who, age)| sim.aged(who, *age));
         let all = [self.supply].into_iter().chain(self.switched.iter().copied());
         for (i, line) in all.enumerate() {
             sim = sim.drive_through(line, gets.clone(), through(if i == 0 { BATTERY } else { 10.0 }));
