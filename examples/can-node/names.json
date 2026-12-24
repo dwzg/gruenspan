@@ -57,7 +57,10 @@
     "mcu.wait": "C10",
     "plug": "J1",
     "t3v3": "TP5",
-    "tgnd": "TP6"
+    "tgnd": "TP6",
+    "twin.divider.high": "R19",
+    "twin.divider.low": "R20",
+    "twin.filter": "C15"
   },
   "nets": {}
 }

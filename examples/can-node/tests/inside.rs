@@ -127,7 +127,8 @@ fn trip<'a>(c: &'a Circuit, p: &Ports, till: f64, broken: &str) -> Run<'a> {
         let found = know(&mut Pins::new(mcu, p), &mut delay);
         let battery = Adc(mcu.analog(p.level.out, Esp32C3::ADC_FINE, Esp32C3::ADC_FINE_OFF));
         let can = mcu.can(p.bus.tx, p.bus.rx, RATE.into());
-        let node = Node::new(mcu.input(p.asked.pin), battery, mcu.output(p.mcu.led, false), can);
+        let key = Adc(mcu.analog(p.asked.pin, Esp32C3::ADC, Esp32C3::ADC_OFF));
+        let node = Node::new(key, battery, mcu.output(p.mcu.led, false), can);
         let mut node = node.knows(found);
         loop {
             node.turn();
@@ -173,16 +174,16 @@ fn it_finds_what_is_broken() {
         let found = finds(broken, on());
         assert!(has(found, broken), "{broken}: {found:?}");
     }
-    // while the ignition is on, the transistor holds the pin down, and nobody sees whether there is something to pull it up
-    let broken = "ignition.pull_up open";
-    assert_eq!(finds(broken, on()), Found::Nothing);
-    assert!(has(finds(broken, Wave::Steady(0.0)), broken));
+    // a divider that has lost its line looks like an ignition that is off, as long as it is off
+    let broken = "ear.divider.high open";
+    assert_eq!(finds(broken, Wave::Steady(0.0)), Found::Nothing);
+    assert!(has(finds(broken, on()), broken));
 }
 
-/// What its ears are for: without them these look like an ignition that is off, or like nothing at all.
+/// What its witnesses are for: without the other divider the first of these looks like an ignition that is off, and nobody would know of the second.
 #[test]
 fn it_hears_what_it_could_not_see() {
-    for broken in ["ignition.switch.drain open", "ignition.divider.high open", "ear.divider.high open"] {
+    for broken in ["ear.divider.high open", "twin.divider.high open"] {
         let found = finds(broken, on());
         assert!(has(found, broken), "{broken}: {found:?}");
     }

@@ -1,5 +1,6 @@
 //! What the node goes through, with every fault there is, and how far its surroundings may go.
 use can_node::scenes::{broken, car, guest, node, scenes, talk_of_two, three};
+use can_node::{CanNode, Ignition, circuit, scenes};
 use gruenspan::fault::sabotage;
 use gruenspan_worlds::{car_12v, truck_24v};
 
@@ -58,13 +59,16 @@ fn one_node_can_silence_the_others() {
     assert!(silent.len() <= 6, "{names:?}");
 }
 
-/// The same car as for probe-wink, without a changed line, and the same weakness: a FET that needs 2.5 V at its gate gets 2.4 from an empty battery,
-/// and the ignition looks off. In a truck it dies, and it says of what.
+/// The same car as for probe-wink, without a changed line. As long as a transistor told of the ignition, an empty battery made it look off: it may need 2.5 V at
+/// its gate, and got 2.4. In a truck the node dies, and it says of what.
 #[test]
-fn it_lives_in_a_car_but_for_an_empty_battery_and_not_in_a_truck() {
+fn it_lives_in_a_car_and_not_in_a_truck() {
     let (c, p) = node();
     let guest = guest(&c, &p);
     let wrong: Vec<_> = car_12v().stands(&guest).unwrap().into_iter().flatten().collect();
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    let (c, p) = circuit(&CanNode { ignition: Ignition::SwitchedAndHeard, ..CanNode::default() });
+    let wrong: Vec<_> = car_12v().stands(&scenes::guest(&c, &p)).unwrap().into_iter().flatten().collect();
     assert!(wrong.len() == 1 && wrong[0].contains("it knows that the ignition is on"), "{wrong:#?}");
     let truck = truck_24v();
     let named: Vec<_> = truck.events.iter().zip(truck.stands(&guest).unwrap()).collect();

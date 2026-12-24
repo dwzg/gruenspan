@@ -6,7 +6,6 @@ use can_node_firmware::{Millivolts, Node, RATE, STATUS, TURN};
 use embedded_can::nb::Can;
 use embedded_can::{Frame as _, StandardId};
 use embedded_hal::delay::DelayNs;
-use embedded_hal::digital::{ErrorType, InputPin};
 use gruenspan::sim::{Sim, Wave};
 use gruenspan::{Circuit, Ohms, ohms};
 use gruenspan_bench::{Analog, Bench, Chip, Frame, Heard, Mcu, Run};
@@ -22,15 +21,19 @@ impl Millivolts for Adc<'_> {
 
 /// As `chip/src/main.rs`, with the pins of the simulated board.
 fn firmware(mcu: &Mcu, p: &Ports) {
-    run(mcu, p, mcu.input(p.asked.pin), mcu.can(p.bus.tx, p.bus.rx, RATE.into()));
+    run(mcu, p, key(mcu, p), mcu.can(p.bus.tx, p.bus.rx, RATE.into()));
 }
 
-fn run(mcu: &Mcu, p: &Ports, ignition: impl InputPin, can: impl Can) {
+fn key<'a>(mcu: &Mcu<'a>, p: &Ports) -> Adc<'a> {
+    Adc(mcu.analog(p.asked.pin, Esp32C3::ADC, Esp32C3::ADC_OFF))
+}
+
+fn run(mcu: &Mcu, p: &Ports, ignition: impl Millivolts, can: impl Can) {
     let battery = Adc(mcu.analog(p.level.out, Esp32C3::ADC_FINE, Esp32C3::ADC_FINE_OFF));
     run_with(mcu, p, ignition, battery, can);
 }
 
-fn run_with(mcu: &Mcu, p: &Ports, ignition: impl InputPin, battery: impl Millivolts, can: impl Can) {
+fn run_with(mcu: &Mcu, p: &Ports, ignition: impl Millivolts, battery: impl Millivolts, can: impl Can) {
     let mut node = Node::new(ignition, battery, mcu.output(p.mcu.led, false), can);
     let mut delay = mcu.delay();
     loop {
@@ -216,19 +219,12 @@ fn without_a_supply_it_leaves_the_bus_alone() {
 
 // ---- mistakes that the compiler and the numbers let pass
 
+/// As if the line were low while the ignition is on.
 struct Not<P>(P);
 
-impl<P: ErrorType> ErrorType for Not<P> {
-    type Error = P::Error;
-}
-
-impl<P: InputPin> InputPin for Not<P> {
-    fn is_high(&mut self) -> Result<bool, P::Error> {
-        self.0.is_low()
-    }
-
-    fn is_low(&mut self) -> Result<bool, P::Error> {
-        self.0.is_high()
+impl<P: Millivolts> Millivolts for Not<P> {
+    fn millivolts(&mut self) -> u16 {
+        1200u16.saturating_sub(self.0.millivolts())
     }
 }
 
@@ -244,7 +240,7 @@ impl Millivolts for OtherDivider<'_> {
 #[test]
 fn an_input_the_wrong_way_round_is_found() {
     let (c, p) = circuit(&CanNode::default());
-    let run = trip(&c, &p, |m| run(m, &p, Not(m.input(p.asked.pin)), m.can(p.bus.tx, p.bus.rx, RATE.into())));
+    let run = trip(&c, &p, |m| run(m, &p, Not(key(m, &p)), m.can(p.bus.tx, p.bus.rx, RATE.into())));
     assert!(right(&run, &p).unwrap_err().contains("the ignition is on"));
 }
 
@@ -253,7 +249,7 @@ fn a_wrong_divider_is_found() {
     let (c, p) = circuit(&CanNode::default());
     let run = trip(&c, &p, |m| {
         let battery = OtherDivider(m.analog(p.level.out, Esp32C3::ADC_FINE, Esp32C3::ADC_FINE_OFF));
-        run_with(m, &p, m.input(p.asked.pin), battery, m.can(p.bus.tx, p.bus.rx, RATE.into()));
+        run_with(m, &p, key(m, &p), battery, m.can(p.bus.tx, p.bus.rx, RATE.into()));
     });
     assert!(right(&run, &p).unwrap_err().contains("the battery has"));
 }
@@ -262,7 +258,7 @@ fn a_wrong_divider_is_found() {
 fn a_bus_the_wrong_way_is_found() {
     let (c, p) = circuit(&CanNode::default());
     let rate = f64::from(RATE);
-    let with = |tx, rx, rate| first(&c, &p, |m| run(m, &p, m.input(p.asked.pin), m.can(tx, rx, rate)));
+    let with = |tx, rx, rate| first(&c, &p, |m| run(m, &p, key(m, &p), m.can(tx, rx, rate)));
     assert_eq!(with(p.bus.tx, p.bus.rx, rate), Ok(()));
     assert_eq!(with(p.bus.rx, p.bus.tx, rate), Err("silence".into()), "the controller's two pins swapped");
     let wrong = with(p.bus.tx, p.bus.rx, rate / 2.0);

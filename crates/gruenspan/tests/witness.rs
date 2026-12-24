@@ -116,10 +116,13 @@ fn two_that_have_to_agree_are_witnesses_of_each_other() {
     let court = Court::new(|c| build(c, true), scenes, insider);
     let whole = court.whole().unwrap();
     // both of them say that it is dead: that is one more thing that two of a kind cannot tell
-    assert_eq!(whole.harmful.iter().collect::<Vec<_>>(), ["idle shorted"]);
+    assert_eq!(whole.harmful["idle shorted"], 1.0);
+    // and while it is dead, nobody can tell that a divider has lost it
+    assert_eq!(whole.harmful["asked_high open"], 0.5);
+    assert_eq!(whole.harmful.len(), 2, "{whole:?}");
     let twin = court.hear(&whole, "twin_high").unwrap();
     assert_eq!(twin.verdict, Verdict::Witness, "{twin}");
-    assert!(twin.shows.iter().any(|f| f == "asked_high open"), "{twin}");
+    assert!(twin.shows.contains(&("asked_high open".into(), 0.5)), "{twin}");
     assert!(matches!(court.hear(&whole, "asked_high").unwrap().verdict, Verdict::Works(_)));
     assert!(court.hear(&whole, "nothing_like_it").is_err());
 }
@@ -129,9 +132,9 @@ fn two_that_have_to_agree_are_witnesses_of_each_other() {
 fn a_part_that_only_brings_faults_is_a_burden() {
     let court = Court::new(|c| build(c, false), scenes, insider);
     let whole = court.whole().unwrap();
-    assert!(whole.harmful.contains("asked_high open"), "{whole:?}");
+    assert!(whole.harmful["asked_high open"] == 1.0, "{whole:?}");
     let idle = court.hear(&whole, "idle").unwrap();
     // shorted it makes the line look dead, and no divider can tell
     assert_eq!(idle.verdict, Verdict::Burden, "{idle}");
-    assert_eq!(idle.brings, ["idle shorted"]);
+    assert_eq!(idle.brings, [("idle shorted".into(), 1.0)]);
 }

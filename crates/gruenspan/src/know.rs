@@ -420,9 +420,9 @@ impl<'a> Insider<'a> {
         hand.is_some_and(|h| self.hands[h].measures.is_none()) || self.steps[step].long >= self.chip.samples
     }
 
-    /// Faults with which the program runs and sees nothing amiss, in none of its situations. Reckoned from one round of learning, with all it can do: what
-    /// it learns to do later is less.
-    pub fn blind(&self, faults: &[Fault], corners: &[Corner], whole: u32) -> Result<BTreeSet<String>, String> {
+    /// Faults with which the program runs and may see nothing amiss, each with the share of its situations in which that is so: 1 if it never notices. Reckoned from one round
+    /// of learning, with all it can do: what it learns to do later is less.
+    pub fn blind(&self, faults: &[Fault], corners: &[Corner], whole: u32) -> Result<BTreeMap<String, f64>, String> {
         let all = self.different(faults);
         let broken: Vec<_> = all.iter().map(|f| f.0).collect();
         let (looks, silent) = self.look(&self.steps, &broken, corners, whole)?;
@@ -436,10 +436,14 @@ impl<'a> Insider<'a> {
         let whole: Vec<&Look> = looks.iter().filter(|l| l.fault == 0).collect();
         let apart = |a: Range, b: Range| a.1 < b.0 || b.1 < a.0;
         // it knows not in which situation it is: what looks like a whole board in any looks whole
-        let shows = |l: &&Look| whole.iter().all(|w| read.iter().any(|r| apart(wide(l, *r), wide(w, *r))));
-        let seen: BTreeSet<usize> = looks.iter().filter(|l| l.fault > 0).filter(shows).map(|l| l.fault).collect();
-        let runs = looks.iter().filter(|l| l.fault > 0 && !seen.contains(&l.fault));
-        Ok(runs.flat_map(|l| all[l.fault].1.clone()).collect())
+        let shows = |l: &Look| whole.iter().all(|w| read.iter().any(|r| apart(wide(l, *r), wide(w, *r))));
+        let mut out = BTreeMap::new();
+        for look in looks.iter().filter(|l| l.fault > 0 && !shows(l)) {
+            for name in &all[look.fault].1 {
+                *out.entry(name.clone()).or_insert(0.0) += 1.0 / self.situations.len() as f64;
+            }
+        }
+        Ok(out)
     }
 
     /// The circuit made easier to know: at which nets the chip's spare pins would show the most, if `spare` of them could listen there. Each of them measures

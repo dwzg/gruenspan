@@ -8,13 +8,14 @@
 //! witness. If there are fewer, it is a burden: it brings more of them than it shows. In the language of functional safety these are dangerous undetected faults, and as there, a
 //! witness that is itself broken counts as well.
 //!
-//! All faults count the same here, as nobody has said how often each one happens.
+//! A fault counts by the share of situations in which it goes unnoticed: a line that is cut and looks like one that is off is noticed only while it should be on. Otherwise all faults count the same,
+//! as nobody has said how often each one happens.
 use crate::circuit::Circuit;
 use crate::fault::sabotage;
 use crate::know::Insider;
 use crate::scene::Scene;
 use crate::sim::Corner;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 type ScenesOf<'w, P> = Box<dyn for<'a> Fn(&'a Circuit, &'a P) -> Vec<Scene<'a>> + 'w>;
@@ -29,16 +30,26 @@ pub struct Court<'w, P> {
     whole: u32,
 }
 
-/// What a device does not notice, by the names of the faults.
+/// Less than this share of a fault, one way or the other, is nothing.
+const SLIGHT: f64 = 0.25;
+
+/// What a device does not notice, by the names of the faults, and in which share of its situations.
 #[derive(Clone, Debug, Default)]
 pub struct Blind {
     pub parts: usize,
     pub faults: usize,
     /// Something goes wrong by it, and the device does not know.
-    pub harmful: BTreeSet<String>,
+    pub harmful: BTreeMap<String, f64>,
     /// Nothing that anybody asks for goes wrong.
-    pub harmless: BTreeSet<String>,
+    pub harmless: BTreeMap<String, f64>,
     failed: BTreeSet<String>,
+}
+
+impl Blind {
+    /// How many harmful faults go unnoticed, on average.
+    pub fn bad(&self) -> f64 {
+        self.harmful.values().sum()
+    }
 }
 
 /// What a part, or a block with all of its parts, is there for.
@@ -58,10 +69,10 @@ pub struct Worth {
     pub path: String,
     pub parts: usize,
     pub verdict: Verdict,
-    /// Harmful faults that go unnoticed only without it.
-    pub shows: Vec<String>,
-    /// Harmful faults that go unnoticed only with it.
-    pub brings: Vec<String>,
+    /// Harmful faults that go unnoticed more often without it, and by how much.
+    pub shows: Vec<(String, f64)>,
+    /// Harmful faults that go unnoticed more often with it.
+    pub brings: Vec<(String, f64)>,
 }
 
 fn within(path: &str, under: &str) -> bool {
@@ -115,7 +126,7 @@ impl<'w, P> Court<'w, P> {
         let cases = sabotage(&c, &scenes, &faults)?.cases;
         let harm: BTreeSet<String> =
             cases.into_iter().filter(|c| c.noticed() == Some(true)).flat_map(|c| c.faults).collect();
-        let (harmful, harmless) = blind.into_iter().partition(|f| harm.contains(f));
+        let (harmful, harmless) = blind.into_iter().partition(|(f, _)| harm.contains(f));
         let parts = c.parts().filter(|p| !p.gone && p.modelled).count();
         Ok(Ok(Blind { parts, faults: faults.len(), harmful, harmless, failed }))
     }
@@ -131,12 +142,20 @@ impl<'w, P> Court<'w, P> {
         let verdict = match self.look(&gone, &whole.failed)? {
             Err(wrong) => Verdict::Works(wrong),
             Ok(without) => {
-                shows.extend(without.harmful.difference(&whole.harmful).cloned());
-                brings.extend(whole.harmful.difference(&without.harmful).cloned());
-                match shows.len().cmp(&brings.len()) {
-                    std::cmp::Ordering::Greater => Verdict::Witness,
-                    std::cmp::Ordering::Less => Verdict::Burden,
-                    std::cmp::Ordering::Equal => Verdict::Neither,
+                let of = |b: &Blind, f: &str| b.harmful.get(f).copied().unwrap_or(0.0);
+                let names: BTreeSet<&String> = whole.harmful.keys().chain(without.harmful.keys()).collect();
+                for name in names {
+                    let more = of(&without, name) - of(whole, name);
+                    match more {
+                        _ if more > 1e-9 => shows.push((name.clone(), more)),
+                        _ if more < -1e-9 => brings.push((name.clone(), -more)),
+                        _ => {}
+                    }
+                }
+                match without.bad() - whole.bad() {
+                    more if more >= SLIGHT => Verdict::Witness,
+                    more if more <= -SLIGHT => Verdict::Burden,
+                    _ => Verdict::Neither,
                 }
             }
         };
@@ -158,7 +177,8 @@ impl fmt::Display for Worth {
         }
         for (what, all) in [("shows", shows), ("brings", brings)] {
             if !all.is_empty() {
-                write!(f, "; {what} {}: {}", all.len(), all.join(", "))?;
+                let each: Vec<String> = all.iter().map(|(name, share)| format!("{name} ({share:.2})")).collect();
+                write!(f, "; {what} {:.2}: {}", all.iter().map(|a| a.1).sum::<f64>(), each.join(", "))?;
             }
         }
         Ok(())

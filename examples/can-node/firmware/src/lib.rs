@@ -11,7 +11,7 @@ pub mod know;
 
 use embedded_can::nb::Can;
 use embedded_can::{Frame, StandardId};
-use embedded_hal::digital::{InputPin, OutputPin};
+use embedded_hal::digital::OutputPin;
 use inside::Found;
 
 /// [`Node::turn`] is to be called this often, in ms.
@@ -39,7 +39,7 @@ pub struct Node<I, V, L, C> {
     led: L,
     can: C,
     on: bool,
-    /// For how many turns the ignition's pin has said something else.
+    /// For how many turns the ignition's line has said something else.
     other: u8,
     /// The battery's voltage in 1/16 mV, smoothed.
     level: Option<u32>,
@@ -50,7 +50,7 @@ pub struct Node<I, V, L, C> {
     turns: u32,
 }
 
-impl<I: InputPin, V: Millivolts, L: OutputPin, C: Can> Node<I, V, L, C> {
+impl<I: Millivolts, V: Millivolts, L: OutputPin, C: Can> Node<I, V, L, C> {
     pub fn new(ignition: I, battery: V, led: L, can: C) -> Self {
         Node {
             ignition,
@@ -75,8 +75,7 @@ impl<I: InputPin, V: Millivolts, L: OutputPin, C: Can> Node<I, V, L, C> {
 
     /// One turn. It waits for nothing.
     pub fn turn(&mut self) {
-        // the board's transistor pulls the pin down while the ignition is on
-        let now = self.ignition.is_low().unwrap_or(self.on);
+        let now = self.ignition.millivolts() >= board::COUNTS_FROM;
         self.other = if now == self.on { 0 } else { self.other + 1 };
         if self.other == STEADY {
             (self.on, self.other) = (now, 0);

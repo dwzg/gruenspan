@@ -89,12 +89,7 @@ impl CanNode {
 
 impl Default for CanNode {
     fn default() -> Self {
-        CanNode {
-            battery: volts(9.0).to(16.0),
-            crossed: false,
-            ignition: Ignition::SwitchedAndHeard,
-            light_heard: true,
-        }
+        CanNode { battery: volts(9.0).to(16.0), crossed: false, ignition: Ignition::MeasuredTwice, light_heard: true }
     }
 }
 
@@ -267,6 +262,11 @@ pub fn for_firmware(c: &Circuit, p: &Ports) -> Result<String, String> {
         "/// The voltage behind the input's diode, in thousandths of the reading.\npub const TIMES: u32 = {times};\n"
     );
     out += &format!("/// About what the diode takes, in mV.\npub const DIODE: u32 = {lost};\n");
+    let ear = p.ear.as_ref().ok_or("the firmware measures the ignition, and here nothing does")?;
+    let from = (COUNTS_FROM.mid() / ear.times.mid() * 1000.0).round();
+    out += &format!(
+        "/// The ignition is on from this reading on, in mV: the line has {COUNTS_FROM} then.\npub const COUNTS_FROM: u16 = {from};\n"
+    );
     Ok(out)
 }
 

@@ -29,6 +29,14 @@ fn it_is_not_for_a_lorry() {
     assert!(!about("bus.ic"), "the transceiver itself stands it: {failed:?}");
 }
 
+/// Where the ignition counts as on has to lie above what is left of it when it is off, and below the emptiest battery.
+#[test]
+fn an_ignition_that_never_counts_is_found() {
+    let low = CanNode { battery: volts(3.0).to(16.0), ..CanNode::default() };
+    let failed = failed(&circuit(&low).0.check());
+    assert!(failed.iter().any(|f| f.contains("the ignition is on from")), "{failed:?}");
+}
+
 #[test]
 fn a_transceiver_on_five_volts_is_found() {
     let mut c = Circuit::new();

@@ -4,7 +4,7 @@
 #[macro_export]
 macro_rules! pin {
     ($p:ident.ignition) => {
-        $p.GPIO1
+        $p.GPIO0
     };
     ($p:ident.battery) => {
         $p.GPIO3
@@ -24,3 +24,5 @@ macro_rules! pin {
 pub const TIMES: u32 = 15709;
 /// About what the diode takes, in mV.
 pub const DIODE: u32 = 550;
+/// The ignition is on from this reading on, in mV: the line has 3.5 V then.
+pub const COUNTS_FROM: u16 = 318;

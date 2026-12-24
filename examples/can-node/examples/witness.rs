@@ -6,7 +6,7 @@
 //! What counts is a fault by which something goes wrong that somebody asks for (`scenes.rs`), and that the node does not notice, though its program runs. "Bad ones", below. There are two questions:
 //!
 //! 1. `-- ways`: five ways to know the ignition, all with the LED heard. We take the one with the fewest bad ones, and of equals the one with the fewest parts.
-//! 2. `-- parts`: with the divider asked and the transistor beside it, what is each part there for? It works, or it is a witness, or a burden, or neither.
+//! 2. `-- parts`: with the divider asked and the transistor beside it (in the second round: with the two dividers), what is each part there for? It works, or it is a witness, or a burden, or neither.
 //!
 //! Written down before the first run. The idea is dead if one of these is so:
 //! - all parts that do no job get the same verdict;
@@ -15,6 +15,19 @@
 //! - anything that is asked of the node does not hold any more, in its scenes or in the car.
 //!
 //! Our guesses are below. For the ways: 29 bad ones, 18, 18, 22 and 18, so the second divider wins, with three parts less than today. With an empty battery the first two go wrong and the others do not.
+//!
+//! **What came of the first round**, on 2026-12-24: 28 bad ones, 19, 18, 18 and 17, and the second divider won. But the transistor was called neither a witness nor a burden: it showed one bad fault and brought one.
+//! Judged on boards the node had not seen there were 17 with it and 18 without. By the third rule that is dead. The mistake was to call a fault noticed or not: a divider that has lost its line looks like an ignition that is off, and
+//! that is noticed only while the ignition is on. The run for the parts was ended after seven of them, all neither.
+//!
+//! **The second round.** Now a bad fault counts by the share of situations in which it goes unnoticed, for gruenspan and for the judge (`knows -- often`, with four times as many boards for each fault, none of which was there before).
+//! Less than a quarter of a fault is nothing. Written down before its first run, dead if one of these is so:
+//! - all parts of the board we take that do no job get the same verdict;
+//! - the way we take has more bad ones than the board of today, judged, or calls one of 300 whole boards broken;
+//! - for the transistor or for the second divider, what gruenspan says (witness, burden, neither) is not what the judge says;
+//! - anything that is asked of the node does not hold any more.
+//!
+//! Our guess: the transistor is a burden, by half a fault, and the second divider a witness, by half a fault.
 //!
 //! `cargo run --release -p can-node --example witness -- ways`
 use can_node::inside::insider;
@@ -25,10 +38,9 @@ use gruenspan::witness::{Court, Verdict};
 use gruenspan_worlds::car_12v;
 
 /// Parts that do no job, by us. All others do.
-const NEITHER: &str = "converter.cin, converter.cin2, converter.cin3, converter.enable, converter.cout, converter.cout2, mcu.strap9, bus.quiet, \
-    bus.end, bus.ends, ignition.filter, ignition.clamp, ignition.divider.low, ignition.pull_up";
-/// (The chip has a pull-up of its own that it may switch on, so it does not need the one on the board to ask the transistor.)
-const WITNESS: &str = "ignition.divider.high, ignition.switch, ignition";
+const NEITHER: &str = "converter.cin, converter.cin2, converter.cin3, converter.boot, converter.enable, converter.cout, converter.cout2, mcu.strap9, \
+    bus.quiet, bus.end, bus.ends, twin.divider.low";
+const WITNESS: &str = "twin.divider.high, twin";
 
 fn node(ignition: Ignition) -> CanNode {
     CanNode { ignition, ..CanNode::default() }
@@ -43,12 +55,13 @@ fn main() -> Result<(), String> {
             let court = Court::new(|c| node(way).build(c), scenes, insider);
             let blind = court.whole()?;
             println!(
-                "\n{way:?}: {} parts, {} faults, {} bad ones, {} more that do no harm\n  {}",
+                "\n{way:?}: {} parts, {} faults, {:.2} bad ones, {} at least now and then, and {} that do no harm\n  {}",
                 blind.parts,
                 blind.faults,
+                blind.bad(),
                 blind.harmful.len(),
                 blind.harmless.len(),
-                blind.harmful.iter().map(String::as_str).collect::<Vec<_>>().join(", ")
+                blind.harmful.iter().map(|(f, share)| format!("{f} ({share:.2})")).collect::<Vec<_>>().join(", ")
             );
             let (c, p) = circuit(&node(way));
             for wrong in car_12v().stands(&guest(&c, &p))?.into_iter().flatten() {
@@ -58,14 +71,14 @@ fn main() -> Result<(), String> {
         }
     }
     if args.iter().any(|a| a == "parts") {
-        let one = node(Ignition::MeasuredAndSwitched);
+        let one = node(Ignition::MeasuredTwice);
         let court = Court::new(|c| one.build(c), scenes, insider);
         let whole = court.whole()?;
         let (c, _) = circuit(&one);
         let outside = |path: &str| path == "plug" || !path.contains('.');
         let paths = c.parts().map(|p| p.path.clone()).filter(|p| !outside(p));
         let (mut right, mut all) = (0, 0);
-        for path in ["ignition".to_string()].into_iter().chain(paths) {
+        for path in ["twin".to_string()].into_iter().chain(paths) {
             let worth = court.hear(&whole, &path)?;
             let said = |list: &str| list.split(", ").any(|x| x.trim() == path);
             let guess = match () {

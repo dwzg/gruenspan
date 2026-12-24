@@ -3,27 +3,30 @@
 #![no_std]
 #![no_main]
 
+use core::cell::RefCell;
+
 use can_node_firmware::inside::{Act, Hands, know};
 use can_node_firmware::know::HANDS;
 use can_node_firmware::{Millivolts, Node, TURN, pin};
 use esp_backtrace as _;
 use esp_hal::analog::adc::{Adc, AdcCalCurve, AdcConfig, AdcPin, Attenuation};
 use esp_hal::delay::Delay;
-use esp_hal::gpio::{Flex, Input, InputConfig, Level, Output, OutputConfig, Pull};
+use esp_hal::gpio::{Flex, InputConfig, Level, Output, OutputConfig, Pull};
 use esp_hal::peripherals::{ADC1, GPIO0, GPIO1, GPIO2, GPIO3, GPIO4, Peripherals};
 use esp_hal::twai::{BaudRate, TwaiConfiguration, TwaiMode};
 use esp_hal::{Blocking, main};
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
-struct Battery<'d, P> {
-    adc: Adc<'d, ADC1<'d>, Blocking>,
+/// Two pins measure in turn, with the one ADC that there is.
+struct Measured<'a, 'd, P> {
+    adc: &'a RefCell<Adc<'d, ADC1<'d>, Blocking>>,
     pin: AdcPin<P, ADC1<'d>, AdcCalCurve<ADC1<'d>>>,
 }
 
-impl<P: esp_hal::analog::adc::AdcChannel> Millivolts for Battery<'_, P> {
+impl<P: esp_hal::analog::adc::AdcChannel> Millivolts for Measured<'_, '_, P> {
     fn millivolts(&mut self) -> u16 {
-        nb::block!(self.adc.read_oneshot(&mut self.pin)).unwrap_or(0)
+        nb::block!(self.adc.borrow_mut().read_oneshot(&mut self.pin)).unwrap_or(0)
     }
 }
 
@@ -130,17 +133,20 @@ fn main() -> ! {
     let mut delay = Delay::new();
     let found = know(&mut Pins::new(&mut p), &mut delay);
 
-    // the board has its own pull-up on this pin
-    let ignition = Input::new(pin!(p.ignition), InputConfig::default());
     let led = Output::new(pin!(p.led), Level::Low, OutputConfig::default());
 
     // up to 1.3 V, where this ADC is at its best: the divider makes 1 V of 16 V
     let mut config = AdcConfig::new();
-    let Ok(pin) = config.enable_pin_with_cal(pin!(p.battery), Attenuation::_6dB) else {
+    let Ok(battery) = config.enable_pin_with_cal(pin!(p.battery), Attenuation::_6dB) else {
+        panic!("no channel for this pin")
+    };
+    // up to 2.5 V: 16 V at the ignition are 1.5 V here
+    let Ok(ignition) = config.enable_pin_with_cal(pin!(p.ignition), Attenuation::_11dB) else {
         panic!("no channel for this pin")
     };
     let Ok(adc) = Adc::new(p.ADC1, config) else { panic!("somebody else has the ADC") };
-    let battery = Battery { adc, pin };
+    let adc = RefCell::new(adc);
+    let (ignition, battery) = (Measured { adc: &adc, pin: ignition }, Measured { adc: &adc, pin: battery });
 
     const { assert!(can_node_firmware::RATE == 500_000) };
     let can = TwaiConfiguration::new(p.TWAI0, pin!(p.can_rx), pin!(p.can_tx), BaudRate::B500K, TwaiMode::Normal);
