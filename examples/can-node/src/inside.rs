@@ -15,8 +15,7 @@ const SHORT: f64 = 20e-6;
 const LONG: f64 = 1e-3;
 const WORD: f64 = 1e-6;
 
-/// The boards from which it learns what a broken one looks like. With only the first four a resistor that had come loose was taken for its neighbour, twice in 60: some
-/// of its readings were 25 mV beyond all that had been learned, and just as its neighbour's may be.
+/// The boards from which it learns what a broken one looks like.
 pub const LEARNS_FROM: [Corner; 8] = [
     Corner::Lows,
     Corner::Highs,

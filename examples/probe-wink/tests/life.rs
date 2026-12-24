@@ -9,9 +9,13 @@ use probe_wink::{ProbeWink, circuit};
 fn it_lives_in_a_car_but_for_an_empty_battery() {
     let (c, p) = circuit(&ProbeWink::default());
     let car = car_12v();
-    let wrong = car.stands(&guest(&c, &p)).unwrap();
-    let wrong: Vec<String> =
-        car.events.iter().zip(wrong).filter_map(|(e, w)| Some(format!("{}: {}", e.name, w?))).collect();
-    assert!(wrong.len() == 1 && wrong[0].starts_with("the battery is low: "), "{wrong:#?}");
-    assert!(wrong[0].contains("it knows that UP is live"), "{wrong:#?}");
+    // the left one and the right one: that is a jumper
+    let [right] = c.settings() else { panic!("there is one: {:?}", c.settings()) };
+    for guest in [guest(&c, &p), guest(&c, &p).set(*right)] {
+        let wrong = car.stands(&guest).unwrap();
+        let wrong: Vec<String> =
+            car.events.iter().zip(wrong).filter_map(|(e, w)| Some(format!("{}: {}", e.name, w?))).collect();
+        assert!(wrong.len() == 1 && wrong[0].starts_with("the battery is low: "), "{wrong:#?}");
+        assert!(wrong[0].contains("it knows that UP is live"), "{wrong:#?}");
+    }
 }

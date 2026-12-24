@@ -5,6 +5,7 @@
 //! happens there. Neither has to know the other: any guest can be sent anywhere.
 use crate::circuit::{Circuit, Node};
 use crate::edge::{Reach, World};
+use crate::fault::Fault;
 use crate::quantity::{Quantity, Seconds, Unit, Volts, seconds};
 use crate::scene::{PATIENCE, Scene};
 use crate::sim::{Corner, Sim, Traces, Wave, each};
@@ -21,6 +22,7 @@ pub struct Guest<'a> {
     settles: f64,
     needs: f64,
     busy: Busy<'a>,
+    settings: Vec<Fault>,
     expected: Vec<Box<dyn Expects<'a> + 'a>>,
 }
 
@@ -72,6 +74,7 @@ impl<'a> Guest<'a> {
             signals: vec![],
             settles: settles.mid(),
             needs: needs.mid(),
+            settings: vec![],
             busy: Box::new(|sim, _| sim),
             expected: vec![],
         }
@@ -87,6 +90,12 @@ impl<'a> Guest<'a> {
     /// A line with a signal to somewhere else. A chafed harness may join it to the supply or to ground.
     pub fn signal(mut self, line: impl Into<Node>) -> Self {
         self.signals.push(line.into());
+        self
+    }
+
+    /// With one of its board's [settings](crate::Circuit::settings) made.
+    pub fn set(mut self, setting: Fault) -> Self {
+        self.settings.push(setting);
         self
     }
 
@@ -206,7 +215,7 @@ impl<'a> Guest<'a> {
             false => Wave::Points(on(&behind, calm)),
         };
 
-        let mut sim = Sim::new(self.circuit).at(corner);
+        let mut sim = self.settings.iter().fold(Sim::new(self.circuit).at(corner), |sim, s| sim.broken(*s));
         let all = [self.supply].into_iter().chain(self.switched.iter().copied());
         for (i, line) in all.enumerate() {
             sim = sim.drive_through(line, gets.clone(), through(if i == 0 { BATTERY } else { 10.0 }));

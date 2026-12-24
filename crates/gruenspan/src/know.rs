@@ -117,6 +117,11 @@ pub struct Way {
 const OWN: f64 = 100.0;
 const LAST: f64 = 115.0;
 
+/// So many percent. Measured on can-node, learned from eight mixtures and judged on some 900 broken boards that it had not seen: with 0 it named a wrong part four times and knew nothing that fits 80 times, with 4 once and three times,
+/// and with 6 never. It names 3.9 suspects then, and not 3.6. With 12 it is 5.
+/// (Whoever learns from three mixtures only needs more: `tests/know.rs`.)
+const UNSURE: i32 = 6;
+
 /// Whether the program runs, between two moments.
 type Runs<'a> = dyn Fn(&Traces, f64, f64) -> bool + 'a;
 
@@ -522,8 +527,10 @@ impl<'a> Insider<'a> {
         };
         let more = self.more(&looks, &own, steps.len(), &all);
         let short = |l: &Look| Look { ranges: own(l), ..*l };
-        let looks = looks.iter().map(short).collect();
-        let beyond = self.look_beyond(&steps, corners)?.iter().map(|(name, l)| (name.clone(), short(l))).collect();
+        let looks = looks.iter().map(|l| if l.fault == 0 { short(l) } else { self.unsure(short(l), &readings) });
+        let looks = looks.collect();
+        let beyond = self.look_beyond(&steps, corners)?;
+        let beyond = beyond.iter().map(|(name, l)| (name.clone(), self.unsure(short(l), &readings))).collect();
         Ok(Knowledge {
             faults: all.into_iter().map(|f| f.1).collect(),
             situations: self.situations.iter().map(|s| s.name.clone()).collect(),
@@ -575,6 +582,16 @@ impl<'a> Insider<'a> {
         }
         out.sort_by_key(|o| std::cmp::Reverse(o.1.len()));
         out
+    }
+
+    /// Of a whole board it has seen so many mixtures more. What a broken one reads may lie further out, and then it would fit nothing, or a neighbour that is not to blame.
+    fn unsure(&self, mut look: Look, readings: &[(usize, usize)]) -> Look {
+        for (r, (_, hand)) in look.ranges.iter_mut().zip(readings) {
+            if self.hands[*hand].measures.is_some() {
+                *r = (r.0 - r.0.abs() * UNSURE / 100, r.1 + r.1.abs() * UNSURE / 100);
+            }
+        }
+        look
     }
 
     /// A few corners are not all there are.

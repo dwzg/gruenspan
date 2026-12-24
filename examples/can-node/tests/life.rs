@@ -109,6 +109,8 @@ fn it_may_be_the_end_of_the_bus() {
         let verdict = scene.play().unwrap();
         assert!(verdict.held(), "{}: {}", scene.name, scene.tell(&verdict));
     }
+    let wrong: Vec<_> = car_12v().stands(&guest(&c, &p).set(end)).unwrap().into_iter().flatten().collect();
+    assert!(wrong.is_empty(), "{wrong:#?}");
     let one: Vec<_> = c.faults("").into_iter().filter(|f| f.name(&c) == "bus.ic.loopback to canl").collect();
     let harmful = |scene| sabotage(&c, &[scene], &one).unwrap().cases[0].noticed();
     assert_eq!((harmful(harness(&c, &p)), harmful(harness(&c, &p).set(end))), (Some(false), Some(true)));

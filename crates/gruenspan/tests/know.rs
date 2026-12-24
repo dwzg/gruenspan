@@ -24,7 +24,7 @@ impl Part for Resistor {
 impl Spice<TwoPins> for Resistor {
     fn spice(&self, p: &TwoPins, deck: &mut Deck) {
         let (a, b) = (deck.net(p.a), deck.net(p.b));
-        deck.resistor(&a, &b, ohms(self.0).tol(0.05));
+        deck.resistor(&a, &b, ohms(0.97 * self.0).to(1.03 * self.0).tol(0.05));
     }
 }
 
@@ -68,7 +68,14 @@ fn board() -> (Circuit, ChipPins, Node) {
 }
 
 fn insider<'a>(c: &'a Circuit, p: &ChipPins, plug: Node, measures: bool) -> Insider<'a> {
-    let chip = Chip { supply: p.supply, pulls: ohms(45e3), drives: ohms(30.0), high: 0.75, low: 0.25, samples: 1e-6 };
+    let chip = Chip {
+        supply: p.supply,
+        pulls: ohms(31.5e3).to(58.5e3),
+        drives: ohms(30.0),
+        high: 0.75,
+        low: 0.25,
+        samples: 1e-6,
+    };
     let (supply, gnd) = (p.supply, p.gnd);
     let it = Insider::new(c, chip, 1e-4, move |t, from, till| t.across(supply, gnd).between(from, till).min() > 3.0);
     let it = if measures { it.analog("volts", p.volts, volts(0.0).to(3.3), volts(-0.03).to(0.03), 1e-5) } else { it };
@@ -103,6 +110,25 @@ fn it_tells_apart_what_its_pins_can_tell() {
     }
     // without its supply it says nothing at all
     assert_eq!(finds("chip.supply open"), None);
+}
+
+/// It has learned a broken board from five mixtures. In others the resistor inside is at one end of its range and the one on the board at the other, and what it reads lies further out than all that it has seen.
+#[test]
+fn a_broken_board_may_lie_beyond_what_it_has_seen() {
+    let (c, p, plug) = board();
+    let it = insider(&c, &p, plug, true);
+    let five: Vec<_> = [Corner::Lows, Corner::Highs].into_iter().chain((1..4).map(Corner::Mixed)).collect();
+    let known = it.learn(&c.faults(""), &five, 10).unwrap();
+    for broken in ["high open", "low open"] {
+        let fault = c.faults("").into_iter().find(|f| f.name(&c) == broken);
+        let sim = || Sim::new(&c).drive(plug, Wave::step(0.0, 3.3, 0.0, 1e-6));
+        let boards: Vec<_> = (0..150).map(|n| (fault, sim(), Corner::Mixed(1000 + n))).collect();
+        for read in it.ask(&known, &boards, false).unwrap() {
+            let found = known.found(&read.unwrap(), |_| true);
+            let is = known.number(broken).unwrap();
+            assert!(matches!(&found, Found::OneOf(all) if all.contains(&is)), "{broken}: {found:?}\n{known}");
+        }
+    }
 }
 
 #[test]

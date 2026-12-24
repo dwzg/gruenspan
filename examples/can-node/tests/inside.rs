@@ -2,7 +2,7 @@
 use can_node::inside::insider;
 use can_node::{CanNode, Ports, circuit};
 use can_node_firmware::inside::{Act, Found, Hands, know};
-use can_node_firmware::know::{BLOCKS, FAULTS, HANDS, MARK, MUTE, OFF_HERE};
+use can_node_firmware::know::{ALONE, BLOCKS, FAULTS, HANDS, MARK, MUTE, OFF_HERE};
 use can_node_firmware::{BROKEN, Line, Millivolts, Node, RATE, STATUS, STRANGE, TURN};
 use embedded_can::nb::Can as _;
 use embedded_can::{Frame as _, Id};
@@ -300,11 +300,13 @@ fn behind_a_cut_wire_a_word_goes_on() {
 fn behind_a_cut_wire_it_gives_way_to_itself() {
     let (c, p) = circuit(&CanNode::default());
     // whether the frame has gone out after 0.3 ms, and the errors
-    let says = |broken: &str, others: bool| {
+    let says = |broken: &str, others: bool, end: bool| {
         let out = RefCell::new((false, 0));
         let bench = bench(&c, &p, 0.0436);
         let bench = if others { bench.node(p.plug.high, p.plug.low, RATE.into(), &[]) } else { bench };
-        let run = bench.run(world(&c, &p, on(), broken), |mcu| {
+        let world = world(&c, &p, on(), broken);
+        let world = |sim| if end { world(sim).broken(c.settings()[0]) } else { world(sim) };
+        let run = bench.run(world, |mcu| {
             let (mut can, mut delay) = (Can(mcu.can(p.bus.tx, p.bus.rx, RATE.into())), mcu.delay());
             delay.delay_ms(1);
             let frame = status(1, true).unwrap();
@@ -316,11 +318,16 @@ fn behind_a_cut_wire_it_gives_way_to_itself() {
         run.unwrap();
         out.into_inner()
     };
-    assert_eq!(says("", true), (true, 0));
-    let (gone, errors) = says("", false);
+    for end in [false, true] {
+        assert_eq!(says("", true, end), (true, 0));
+    }
+    let (gone, errors) = says("", false, false);
     assert!(!gone && errors > 0, "{errors} errors");
     for broken in ["plug.high open", "plug.low open"] {
-        assert_eq!(says(broken, true), (false, 0), "{broken}");
+        assert_eq!(says(broken, true, false), (false, 0), "{broken}");
+        // with a resistor of its own it hears itself, and that nobody confirms it
+        let (gone, errors) = says(broken, true, true);
+        assert!(!gone && errors > 0, "{broken}, at the end of the bus: {errors} errors");
     }
 }
 
@@ -360,7 +367,9 @@ fn who_does_not_get_a_word_out_knows_why() {
             assert!(has(found, broken), "{broken}: {found:?}");
         }
         assert!(!beyond(found), "it is its own wire");
-        assert_eq!(hears(on, &Told { errors: 128, ..cut() }, 10 * STRANGE), Found::Nothing, "they are asleep");
+        // nobody confirms it, and it gets nothing out for that. Without the ignition they may be asleep
+        let alone = if on { Found::one_of(ALONE) } else { Found::Nothing };
+        assert_eq!(hears(on, &Told { errors: 128, ..cut() }, 10 * STRANGE), alone);
         let others = Frame::new(embedded_can::StandardId::new(0x10).unwrap(), &[]);
         assert_eq!(hears(on, &Told { says: others, ..cut() }, 10 * STRANGE), Found::Nothing, "it is not its turn");
         // it has been heard, and then no more. Its pins have not seen that, so it may be anybody who holds the bus
@@ -467,6 +476,20 @@ fn who_hears_nobody_blames_nobody() {
     for on in [false, true] {
         assert_eq!(hears(on, &Told::default(), 10 * STRANGE), Found::Nothing);
     }
+}
+
+/// It is the end of the bus, and a wire of it is cut. It has a resistor of its own, so its word ends in time, and it hears itself as if nothing were wrong. But nobody confirms it.
+#[test]
+fn at_the_end_of_the_bus_it_has_to_ask() {
+    let alone = Told { errors: 128, ..Told::default() };
+    assert_eq!(hears(true, &alone, STRANGE / 2), Found::Nothing, "the others may start later");
+    let found = hears(true, &alone, 2 * STRANGE);
+    assert_eq!(found, Found::one_of(ALONE));
+    assert!(has(found, "plug.high open") && has(found, "plug.low open"), "{found:?}");
+    assert!(beyond(found), "or it is cut further on, or nobody else is there");
+    // somebody is heard: then it is not alone, whatever its errors are from
+    assert_eq!(hears(true, &Told { says: status(2, true), ..alone.clone() }, 10 * STRANGE), Found::Nothing);
+    assert_eq!(hears(false, &alone, 10 * STRANGE), Found::Nothing, "they are asleep");
 }
 
 /// The wire of the ignition has come off. By itself it cannot know, and the others say that it is on.

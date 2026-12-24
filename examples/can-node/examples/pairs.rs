@@ -15,6 +15,15 @@
 //! Our guess: 30 deadly pairs. Nine of them are two of the same guard, and adding up foretells five. The node itself tells of a third of them. Ten pairs blind it, most of them at the ignition's two dividers. The worst fault to sleep on is the ground pin of one guard at the bus, with three deadly partners. After any one fault that sleeps
 //! the node has on average one bad fault more than the 7 that it has now.
 //!
+//! **What came of it**, on 2026-12-24: 48 faults do no harm alone, and 14 of their 1128 pairs do. Nine are two of the same guard, and adding up foretells seven of the 14. The node tells of four. Of the other ten one is news: the bus's low line at the transceiver's ground pin and a closed jumper, by which the resistor burns when the harness is chafed.
+//! Three pairs blind the node: plug.high or plug.low open with the jumper closed, and plug.high open with bus.ic.canh at the slope pin. So four are news, and we had asked for five: **the idea is dead by its first rule**. The last of the four even rests on a model that knows nothing of its slope pin. Playing pairs on this board says little that single faults do not.
+//!
+//! We had guessed the nine and the worst fault to sleep on right, and that the node tells of a third. We were wrong with 30 deadly pairs, with ten that blind it, at the ignition's dividers, and with one bad fault more after any that sleeps: it is 0.6.
+//!
+//! The first run said that nine pairs blind it. In six of them the first fault cures the second: a coil that is shorted does not mind being open as well. Now what does no harm any more is not counted.
+//!
+//! **But three of the four have the jumper in them, and that is no fault.** Somebody closes it where the node is the end of the bus, and all that we had played was a node that is not. What came of that is in `neighbours.rs`, the third round.
+//!
 //! `cargo run --release -p can-node --example pairs` (`-- blind`: the second kind)
 use can_node::inside::{Bus, TOLD, insider, wakes};
 use can_node::scenes::{node, scenes};
