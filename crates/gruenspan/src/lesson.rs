@@ -77,18 +77,22 @@ impl Surroundings {
         let whole = [(None, rest.mid()), (None, rest.lo), (None, rest.hi)];
         let boards: Vec<(Option<Fault>, f64)> =
             whole.into_iter().chain(faults.iter().map(|f| (Some(*f), rest.mid()))).collect();
-        // (where nothing happens the supply has what it has)
-        let level = |e: usize, n: usize, rest: f64| {
+        // (where nothing happens the supply has what it has.) In half steps: the whole board is played there as well, to see that nothing is missed between two steps
+        let level = |e: usize, half: usize, rest: f64| {
             let calm = if events[e].calm == self.rest.mid() { rest } else { events[e].calm };
-            calm + (events[e].asked - calm) * n as f64 / f64::from(steps)
+            calm + (events[e].asked - calm) * half as f64 / f64::from(2 * steps)
         };
         // (what is as bad as it is harmless has one strength)
         let many = |e: usize| if events[e].calm == events[e].asked { 1 } else { steps as usize + 1 };
         let all: Vec<_> = (0..events.len())
-            .flat_map(|e| (0..=many(e)).map(move |n| (e, n)))
-            .flat_map(|(e, n)| (0..boards.len()).map(move |b| (e, n, b)))
+            .flat_map(|e| (0..=2 * many(e)).map(move |half| (e, half)))
+            .flat_map(|(e, half)| (0..boards.len()).map(move |b| (e, half, b)))
             // (the whole board also a step beyond what is asked: it may have been even worse)
-            .filter(|&(e, n, b)| n < many(e) || b == 1 || b == 2)
+            .filter(|&(e, half, b)| match b {
+                0 => half < 2 * many(e),
+                1 | 2 => half % 2 == 0,
+                _ => half % 2 == 0 && half < 2 * many(e),
+            })
             .collect();
         let scene = |&(e, n, b): &(usize, usize, usize)| {
             guest.goes_through(
@@ -123,21 +127,24 @@ impl Surroundings {
 
         let c = guest.circuit();
         let mut out = vec![];
-        for (b, (fault, _)) in boards.iter().enumerate() {
-            let Some(fault) = fault else { continue };
-            for (e, event) in events.iter().enumerate() {
-                // between one strength and the next, and one supply and another, the whole board looks like something between the four
-                let four = |n: usize| {
-                    let of = [(n, 1), (n, 2), (n + 1, 1), (n + 1, 2)];
-                    of.into_iter().filter_map(|(n, w)| Some(&seen.get(&(e, n, w))?.0)).collect::<Vec<_>>()
-                };
-                let bands: Vec<_> = (0..many(e)).map(four).filter(|f| !f.is_empty()).collect();
-                let stood = |n: &usize| seen.get(&(e, *n, 0)).is_some_and(|w| w.1);
+        for (e, event) in events.iter().enumerate() {
+            // between one strength and the next, and one supply and another, the whole board looks like something between the four
+            let of = |half: usize, b: usize| Some(&seen.get(&(e, half, b))?.0);
+            let four = |n: usize| Some([of(2 * n, 1)?, of(2 * n, 2)?, of(2 * n + 2, 1)?, of(2 * n + 2, 2)?]);
+            let whole: Vec<_> = (0..many(e)).filter_map(four).collect();
+            let looks_whole = |reads: &Reads| whole.iter().any(|w| alike(reads, w, ears));
+            // where a whole board does not, the steps are too large to tell
+            let fine = |half: usize| of(half, 0).is_some_and(looks_whole);
+            let tells = |n: usize| (2 * n).saturating_sub(1)..=(2 * n + 1).min(2 * many(e) - 1);
+            let tells: Vec<bool> = (0..many(e)).map(|n| tells(n).all(fine)).collect();
+            for (b, (fault, _)) in boards.iter().enumerate() {
+                let Some(fault) = fault else { continue };
+                let stood = |n: &usize| seen.get(&(e, 2 * *n, 0)).is_some_and(|w| w.1);
                 let at = (0..many(e)).filter(stood).map(|n| {
-                    let name = (event.show)(level(e, n, rest.mid()));
+                    let name = (event.show)(level(e, 2 * n, rest.mid()));
                     // nobody can tell: it does not show, and does harm
-                    let Some((reads, well)) = seen.get(&(e, n, b)) else { return (name, false, true) };
-                    (name, !bands.iter().any(|band| alike(reads, band, ears)), !well)
+                    let Some((reads, well)) = seen.get(&(e, 2 * n, b)) else { return (name, false, true) };
+                    (name, tells[n] && !looks_whole(reads), !well)
                 });
                 out.push(Lesson { fault: fault.name(c), event: event.name.clone(), at: at.collect() });
             }
@@ -149,16 +156,19 @@ impl Surroundings {
 /// For each pin what it reads, one look after the other.
 type Reads = Vec<Vec<f64>>;
 
-/// Within what the pins may be off it is never out of the band between them for two looks in a row.
-fn alike(reads: &Reads, band: &[&Reads], ears: &[Ear]) -> bool {
-    ears.iter().enumerate().all(|(k, ear)| {
-        let mut out = 0;
-        reads[k].iter().enumerate().all(|(i, r)| {
-            let all = band.iter().filter_map(|b| b[k].get(i));
-            let (lo, hi) = all.fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), x| (lo.min(*x), hi.max(*x)));
-            let within = lo - 2.0 * ear.off <= *r && *r <= hi + 2.0 * ear.off;
-            out = if within { 0 } else { out + 1 };
-            out < 2
+/// Is there one strength and one supply, between two and two, at which all pins at once read the same, within twice what they may be off? Once may be an accident, two looks in a row are none.
+fn alike(reads: &Reads, whole: &[&Reads; 4], ears: &[Ear]) -> bool {
+    const FINE: usize = 16;
+    let share = |i: usize| i as f64 / FINE as f64;
+    (0..=FINE).flat_map(|u| (0..=FINE).map(move |v| (share(u), share(v)))).any(|(u, v)| {
+        let parts = [(1.0 - u) * (1.0 - v), (1.0 - u) * v, u * (1.0 - v), u * v];
+        ears.iter().enumerate().all(|(k, ear)| {
+            let mut out = 0;
+            reads[k].iter().enumerate().all(|(i, r)| {
+                let is: f64 = whole.iter().zip(parts).filter_map(|(w, p)| Some(p * w[k].get(i)?)).sum();
+                out = if (r - is).abs() <= 2.0 * ear.off { 0 } else { out + 1 };
+                out < 2
+            })
         })
     })
 }

@@ -16,8 +16,15 @@
 //! switched off: what gets through stays on the large capacitor for a while, and the node can see how long. The window is narrow, from some 60 V to 100. The diodes at the bus never show. That would
 //! be three of six, and 9.1 bad ones instead of 12.1. And of the others that do harm unnoticed none shows.
 //!
+//! **The first run** said that our guess is wrong: a start of the engine shows neither, but for the diode in the worst cold, and the stopper never shows. But it also did not do what the rule says. It held each pin by itself against all
+//! that it may read on a whole board, and forgot that the ignition's line and the supply behind the diode belong together. Now all pins at once have to look like one strength and one battery, and
+//! where a whole board fails that the tool says nothing. Two events are new, as the car in `gruenspan-worlds` never needs the stopper, and has no gap between 0.1 ms and 25: the surge that can-node's own
+//! scene has, and a short gap. And the pin at the supply is read with its coarse range as well, as the fine one ends at 20 V.
+//!
 //! `cargo run --release -p can-node --example weather`
 use can_node::scenes::{guest_that_takes, node};
+use gruenspan::guest::Asks::ToRecover;
+use gruenspan::guest::Event;
 use gruenspan::lesson::Ear;
 use gruenspan::{seconds, volts};
 use gruenspan_parts::Esp32C3;
@@ -33,27 +40,38 @@ fn main() -> Result<(), String> {
     let (c, p) = node();
     let all = c.faults("");
     let of = |name: &str| all.iter().copied().find(|f| f.name(&c) == name).ok_or(format!("nobody knows {name}"));
-    let faults = BAD.split(", ").map(|n| of(n.trim())).collect::<Result<Vec<_>, _>>()?;
+    // the first six are the guards. The others showed nothing new in the first run
+    let few = if std::env::args().any(|a| a == "all") { usize::MAX } else { 6 };
+    let faults = BAD.split(", ").take(few).map(|n| of(n.trim())).collect::<Result<Vec<_>, _>>()?;
     let ic = &p.mcu.ic;
     let ears = [
         Ear { node: ic.io0.into(), takes: Esp32C3::ADC, off: Esp32C3::ADC_OFF.hi },
         Ear { node: ic.io1.into(), takes: Esp32C3::ADC, off: Esp32C3::ADC_OFF.hi },
         Ear { node: ic.io3.into(), takes: Esp32C3::ADC_FINE, off: Esp32C3::ADC_FINE_OFF.hi },
+        Ear { node: ic.io3.into(), takes: Esp32C3::ADC, off: Esp32C3::ADC_OFF.hi },
     ];
+    let rest = car_12v().rest;
+    let surge = Event::passing("a surge", volts(100.0), |v, rest| vec![(1e-5, v), (2e-3, v), (2.01e-3, rest)]);
+    let gap = Event::passing("a gap, for", seconds(1e-3), |long, _| vec![(1e-5, 0.0), (1e-5 + long, 0.0)]);
+    let car = car_12v()
+        .with(surge.asks(ToRecover).behind(4.0).from(rest, volts(200.0)))
+        .with(gap.from(seconds(0.0), seconds(2e-3)));
     let guest = guest_that_takes(&c, &p, 0.038);
-    let lessons = car_12v().teaches(&guest, &faults, &ears, volts(12.0).to(14.8), 8, seconds(1e-3))?;
-    for fault in BAD.split(", ").map(str::trim) {
+    let lessons = car.teaches(&guest, &faults, &ears, volts(12.0).to(14.8), 8, seconds(1e-3))?;
+    for fault in BAD.split(", ").take(few).map(str::trim) {
         println!("{fault}");
         let of = lessons.iter().filter(|l| l.fault == fault);
-        for lesson in of.filter(|l| l.harms().is_some() || l.at.iter().any(|a| a.1)) {
-            let marks: Vec<String> = lesson
-                .at
-                .iter()
-                .map(|(level, shows, harm)| {
-                    format!("{level}{}{}", if *shows { " shows" } else { "" }, if *harm { " HARM" } else { "" })
-                })
-                .collect();
-            println!("  {}: {}", lesson.event, marks.join(", "));
+        for lesson in of {
+            let marks = |a: &(String, bool, bool)| match (a.1, a.2) {
+                (false, false) => '.',
+                (true, false) => 's',
+                (false, true) => 'H',
+                (true, true) => 'B',
+            };
+            let line: String = lesson.at.iter().map(marks).collect();
+            if line.contains(['s', 'H', 'B']) {
+                println!("  {line:<10} {lesson}");
+            }
         }
     }
     println!("{:.0} s", start.elapsed().as_secs_f64());

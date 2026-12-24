@@ -39,6 +39,11 @@ part!(Load, "R", |deck, a, b| deck.resistor(&a, &b, ohms(1e3)));
 
 /// It works from 3 V on. A gap of 10 ms takes a tenth of what the capacitor has.
 fn lessons(event: Event, takes: Volts) -> Vec<Lesson> {
+    heard(event, takes, false)
+}
+
+/// With a second pin at the supply itself, or without.
+fn heard(event: Event, takes: Volts, both: bool) -> Vec<Lesson> {
     let mut c = Circuit::new();
     let (diode, store, load) = (c.part("diode", Diode), c.part("store", Store), c.part("load", Load));
     c.join((diode.b, store.a, load.a));
@@ -49,10 +54,10 @@ fn lessons(event: Event, takes: Volts) -> Vec<Lesson> {
     let guest = Guest::new(&c, diode.a, seconds(5e-3), seconds(5e-3)).always("out", volts(3.0).to(20.0), seen);
     let place = Surroundings { name: "a bench".into(), rest: volts(10.0), events: vec![event], left_out: vec!["all"] };
     let of = |name: &str| c.faults("").into_iter().find(|f| f.name(&c) == name).expect("a fault");
+    let ears = [Ear { node: out, takes, off: 0.05 }, Ear { node: diode.a.into(), takes, off: 0.05 }];
+    let ears = &ears[..if both { 2 } else { 1 }];
     let faults = [of("store open"), of("diode shorted")];
-    place
-        .teaches(&guest, &faults, &[Ear { node: out, takes, off: 0.05 }], volts(9.3).to(10.7), 5, seconds(1e-3))
-        .unwrap()
+    place.teaches(&guest, &faults, ears, volts(9.3).to(10.7), 5, seconds(1e-3)).unwrap()
 }
 
 /// The supply sinks to so many volts for 10 ms.
@@ -85,4 +90,16 @@ fn what_looks_like_less_of_the_same_does_not_count() {
     let shows: Vec<_> = at("diode shorted").iter().filter(|a| a.1 || a.2).collect();
     assert!(shows.is_empty(), "{shows:?}");
     assert!(at("store open").iter().all(|a| !a.1 && !a.2), "nothing moves, so nobody needs it");
+}
+
+/// Neither pin alone reads anything that it does not read on a whole board, but never both at once.
+#[test]
+fn two_pins_at_once_know_more_than_each_of_them() {
+    let full = || Event::for_good("a full battery", volts(15.0)).from(volts(10.0), volts(15.0));
+    let shows = |both: bool| {
+        let lessons = heard(full(), volts(0.0).to(20.0), both);
+        let of = |fault: &str| lessons.iter().find(|l| l.fault == fault).expect("asked for").at.iter().all(|a| a.1);
+        (of("diode shorted"), of("store open"))
+    };
+    assert_eq!((shows(false), shows(true)), ((false, false), (true, false)));
 }
