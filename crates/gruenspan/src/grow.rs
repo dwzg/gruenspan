@@ -12,7 +12,7 @@
 //! model knows goes at once. So the outcome is a list of questions and no design: see [`Grower::keep`].
 use crate::circuit::Circuit;
 use crate::edge::on_the_way;
-use crate::guest::{Act, Guest, Surroundings};
+use crate::guest::{Act, Event, Guest, Rest, Surroundings};
 use crate::scene::{PATIENCE, Scene};
 use crate::sim::{Corner, each};
 use std::collections::{BTreeMap, BTreeSet};
@@ -57,6 +57,11 @@ pub enum Trial {
     /// One of the circuit's own scenes.
     Own(usize),
     Attack(Attack),
+}
+
+/// Can the enemy do that? It has no hands: what joins two things that one can reach it leaves alone.
+fn can(event: &Event, signals: bool) -> bool {
+    (signals || !event.signals()) && !event.touches()
 }
 
 /// Something the enemy does.
@@ -217,7 +222,10 @@ impl<'w, P> Grower<'w, P> {
                 }
                 Trial::Attack(a) => {
                     let acts: Vec<Act> = a.acts.iter().map(|act| self.act(*act)).collect();
-                    guests[at].goes_through(a.rest, &acts, a.corner)
+                    {
+                        let rest = Rest { volts: a.rest, ..self.world.at_rest() };
+                        guests[at].goes_through(rest, &acts, a.corner)
+                    }
                 }
             });
         }
@@ -240,7 +248,7 @@ impl<'w, P> Grower<'w, P> {
         let event = &self.world.events[event];
         // (beyond what is asked for it goes on straight)
         let level = on_the_way(event.calm, event.asked, share.min(1.0));
-        Act { event, level: level + (share - 1.0).max(0.0) * (event.asked - event.calm), after }
+        Act { event, level: level + (share - 1.0).max(0.0) * (event.asked - event.calm), after, between: None }
     }
 
     /// What the numbers say against this circuit that they do not say against the first.
@@ -396,7 +404,7 @@ impl<'w, P> Grower<'w, P> {
     /// What the world asks for, one by one: the ordinary day first.
     fn plain(&self, signals: bool) -> Vec<Trial> {
         let rest = self.world.rest.mid();
-        let events = (0..self.world.events.len()).filter(|n| signals || !self.world.events[*n].signals());
+        let events = (0..self.world.events.len()).filter(|n| can(&self.world.events[*n], signals));
         let corners = [Corner::Middle, Corner::Lows, Corner::Highs];
         let of = |n| corners.map(|corner| Trial::Attack(Attack { rest, acts: vec![(n, 1.0, 0.0)], corner }));
         events.flat_map(of).collect()
@@ -422,7 +430,7 @@ impl<'w, P> Grower<'w, P> {
     /// Anything that may happen here.
     fn any(&self, round: f64, dice: &mut Dice, signals: bool) -> Attack {
         let events = &self.world.events;
-        let usable: Vec<usize> = (0..events.len()).filter(|n| signals || !events[*n].signals()).collect();
+        let usable: Vec<usize> = (0..events.len()).filter(|n| can(&events[*n], signals)).collect();
         let passing: Vec<usize> = usable.iter().copied().filter(|n| !events[*n].stays()).collect();
         let two = dice.roll() < 0.5 && !passing.is_empty();
         let from = if two { &passing } else { &usable };
@@ -441,7 +449,7 @@ impl<'w, P> Grower<'w, P> {
     fn rest(&self, dice: &mut Dice) -> f64 {
         use crate::guest::Asks;
         let calm = self.world.rest.mid();
-        let all = self.world.events.iter().filter(|e| e.stays() && !e.signals() && e.asks == Asks::ToWork);
+        let all = self.world.events.iter().filter(|e| e.stays() && can(e, false) && e.asks == Asks::ToWork);
         let (lo, hi) = all.fold((calm, calm), |(lo, hi), e| (lo.min(e.asked), hi.max(e.asked)));
         if dice.roll() < 0.5 { calm } else { lo + dice.roll() * (hi - lo) }
     }

@@ -8,7 +8,7 @@
 //! all values in the middle, as if it remembered its first day. How much its supply has when nothing happens it does not know.
 use crate::circuit::Node;
 use crate::fault::Fault;
-use crate::guest::{Act, Guest, Surroundings};
+use crate::guest::{Act, Guest, Rest, Surroundings};
 use crate::quantity::{Seconds, Volts};
 use crate::scene::PATIENCE;
 use crate::sim::{Corner, each};
@@ -81,7 +81,7 @@ impl Surroundings {
         steps: u32,
         every: Seconds,
     ) -> Result<Vec<Lesson>, String> {
-        let events: Vec<_> = self.applies(guest).collect();
+        let events: Vec<_> = self.applies(guest).into_iter().filter(|h| h.between.is_none()).map(|h| h.event).collect();
         // whole at both ends of what the supply may have and in the middle, and broken there
         let whole = [(None, rest.mid()), (None, rest.lo), (None, rest.hi)];
         let boards: Vec<(Option<Fault>, f64)> =
@@ -105,8 +105,8 @@ impl Surroundings {
             .collect();
         let scene = |&(e, n, b): &(usize, usize, usize)| {
             guest.goes_through(
-                boards[b].1,
-                &[Act { event: events[e], level: level(e, n, boards[b].1), after: 0.0 }],
+                Rest { volts: boards[b].1, ..self.at_rest() },
+                &[Act { event: events[e], level: level(e, n, boards[b].1), after: 0.0, between: None }],
                 Corner::Middle,
             )
         };

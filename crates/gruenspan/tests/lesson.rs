@@ -52,7 +52,13 @@ fn heard(event: Event, takes: Volts, both: bool) -> Vec<Lesson> {
     let out: Node = load.a.into();
     let seen = move |t: &Traces, from: f64, till: f64| t.of(out).between(from, till).range();
     let guest = Guest::new(&c, diode.a, seconds(5e-3), seconds(5e-3)).always("out", volts(3.0).to(20.0), seen);
-    let place = Surroundings { name: "a bench".into(), rest: volts(10.0), events: vec![event], left_out: vec!["all"] };
+    let place = Surroundings {
+        name: "a bench".into(),
+        rest: volts(10.0),
+        behind: ohms(0.1),
+        events: vec![event],
+        left_out: vec!["all"],
+    };
     let of = |name: &str| c.faults("").into_iter().find(|f| f.name(&c) == name).expect("a fault");
     let ears = [Ear { node: out, takes, off: 0.05 }, Ear { node: diode.a.into(), takes, off: 0.05 }];
     let ears = &ears[..if both { 2 } else { 1 }];

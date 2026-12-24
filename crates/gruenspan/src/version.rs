@@ -72,12 +72,13 @@ impl Record {
     pub fn of(guest: &Guest, version: &str, place: &Surroundings) -> Result<Record, String> {
         let stay = place.receive(guest)?;
         let mut goes = BTreeMap::new();
-        for (met, event) in stay.met.iter().zip(place.applies(guest)) {
+        for (met, happens) in stay.met.iter().zip(place.applies(guest)) {
+            let event = happens.event;
             let (to, end) = met.reach.as_ref().map_or((f64::NAN, false), |r| (r.holds, r.fails.is_none()));
             let to = if to.is_nan() { event.calm } else { to };
             goes.insert(met.event.clone(), Goes { stood: met.wrong.is_none(), calm: event.calm, to: round(to), end });
         }
-        let day = guest.day(place.rest.mid());
+        let day = guest.day(place.at_rest());
         let c = guest.circuit();
         let broken = sabotage(c, std::slice::from_ref(&day), &c.faults(""))?;
         let healthy = day.play()?;

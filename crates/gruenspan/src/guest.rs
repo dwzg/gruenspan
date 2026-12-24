@@ -6,7 +6,7 @@
 use crate::circuit::{Circuit, Node};
 use crate::edge::{Reach, World};
 use crate::fault::Fault;
-use crate::quantity::{Age, Quantity, Seconds, Unit, Volts, seconds};
+use crate::quantity::{Age, Ohms, Quantity, Seconds, Unit, Volts, seconds};
 use crate::scene::{PATIENCE, Scene};
 use crate::sim::{Corner, Sim, Traces, Wave, each};
 use std::collections::BTreeMap;
@@ -19,6 +19,8 @@ pub struct Guest<'a> {
     /// They have the supply's voltage when somebody has switched them on: they get what it gets.
     switched: Vec<Node>,
     signals: Vec<Node>,
+    /// With what whoever holds it would call them.
+    reached: Vec<(String, Node)>,
     settles: f64,
     needs: f64,
     busy: Busy<'a>,
@@ -73,6 +75,7 @@ impl<'a> Guest<'a> {
             supply: supply.into(),
             switched: vec![],
             signals: vec![],
+            reached: vec![],
             settles: settles.mid(),
             needs: needs.mid(),
             settings: vec![],
@@ -92,6 +95,12 @@ impl<'a> Guest<'a> {
     /// A line with a signal to somewhere else. A chafed harness may join it to the supply or to ground.
     pub fn signal(mut self, line: impl Into<Node>) -> Self {
         self.signals.push(line.into());
+        self
+    }
+
+    /// Something that a hand can reach while it works, and what one would call it. A finger or a coin may join any two of these.
+    pub fn reached(mut self, what: &str, node: impl Into<Node>) -> Self {
+        self.reached.push((what.into(), node.into()));
         self
     }
 
@@ -136,9 +145,13 @@ impl<'a> Guest<'a> {
     }
 
     /// An ordinary day: nothing happens to it.
-    pub(crate) fn day(&self, rest: f64) -> Scene<'_> {
-        let nothing = Event::for_good("an ordinary day", crate::quantity::volts(rest));
-        self.meets(rest, &nothing, rest, Corner::Middle)
+    pub(crate) fn day(&self, rest: Rest) -> Scene<'_> {
+        let nothing = Event::for_good("an ordinary day", crate::quantity::volts(rest.volts));
+        self.goes_through(
+            rest,
+            &[Act { event: &nothing, level: rest.volts, after: 0.0, between: None }],
+            Corner::Middle,
+        )
     }
 
     pub(crate) fn circuit(&self) -> &'a Circuit {
@@ -159,22 +172,24 @@ impl<'a> Guest<'a> {
         self.needs
     }
 
-    /// The scene in which an event happens to it, as bad as `level`.
-    fn meets<'b>(&'b self, rest: f64, event: &Event, level: f64, corner: Corner) -> Scene<'b>
+    /// The scene in which something happens to it, as bad as `level`.
+    fn meets<'b>(&'b self, rest: Rest, what: &Happens, level: f64, corner: Corner) -> Scene<'b>
     where
         'a: 'b,
     {
-        self.goes_through(rest, &[Act { event, level, after: 0.0 }], corner)
+        let act = Act { event: what.event, level, after: 0.0, between: what.between };
+        self.goes_through(rest, &[act], corner)
     }
 
     /// The scene in which one thing after the other happens to it. Something that goes on for good has to be alone.
-    pub(crate) fn goes_through<'b>(&'b self, rest: f64, acts: &[Act], corner: Corner) -> Scene<'b>
+    pub(crate) fn goes_through<'b>(&'b self, rest: Rest, acts: &[Act], corner: Corner) -> Scene<'b>
     where
         'a: 'b,
     {
         // it comes to rest, then it happens, and unless it goes on for ever there is time to get up again
         let (start, round) = (self.settles, self.needs);
-        let (mut supply, mut behind, mut touch) = (vec![], vec![], vec![]);
+        let Rest { volts: rest, ohms: lead } = rest;
+        let (mut supply, mut behind, mut touch, mut joins) = (vec![], vec![], vec![], vec![]);
         let mut over = start;
         for act in acts {
             let wave = match &act.event.shape {
@@ -182,10 +197,14 @@ impl<'a> Guest<'a> {
                 Shape::Passing(points) => points(act.level, rest),
             };
             let (begin, long) = (over + act.after, wave.last().map_or(0.0, |p| p.0));
-            if act.event.signals {
-                touch.push((begin, vec![(0.0, act.event.behind), (long, act.event.behind)]));
+            if let Some(pair) = act.between {
+                joins.push((pair, act.level, (begin, vec![(0.0, 1.0), (long, 1.0)])));
+            } else if act.event.signals {
+                let ohms = act.event.behind.unwrap_or(BATTERY);
+                touch.push((begin, vec![(0.0, ohms), (long, ohms)]));
             } else {
-                behind.push((begin, vec![(0.0, act.event.behind), (long, act.event.behind)]));
+                let ohms = act.event.behind.unwrap_or(lead);
+                behind.push((begin, vec![(0.0, ohms), (long, ohms)]));
                 supply.push((begin, wave));
             }
             over = begin + long;
@@ -227,12 +246,15 @@ impl<'a> Guest<'a> {
         let mut sim = self.ages.iter().fold(sim, |sim, (who, age)| sim.aged(who, *age));
         let all = [self.supply].into_iter().chain(self.switched.iter().copied());
         for (i, line) in all.enumerate() {
-            sim = sim.drive_through(line, gets.clone(), through(if i == 0 { BATTERY } else { 10.0 }));
+            sim = sim.drive_through(line, gets.clone(), through(if i == 0 { lead } else { 10.0 }));
         }
         if let Some(act) = acts.iter().find(|a| a.event.signals) {
             for line in &self.signals {
                 sim = sim.drive_through(*line, Wave::Steady(act.level), Wave::Points(on(&touch, 1e9)));
             }
+        }
+        for ((a, b), level, on_and_off) in joins {
+            sim = sim.switch(a, b, crate::quantity::ohms(level), Wave::Points(on(&[on_and_off], 0.0)));
         }
         let sim = (self.busy)(sim, &rounds);
         let steady = match acts {
@@ -250,6 +272,22 @@ pub(crate) struct Act<'e> {
     pub event: &'e Event,
     pub level: f64,
     pub after: f64,
+    /// What is joined, if the event joins something.
+    pub between: Option<(Node, Node)>,
+}
+
+/// The supply when nothing happens, and the resistance behind which it is.
+#[derive(Clone, Copy)]
+pub(crate) struct Rest {
+    pub volts: f64,
+    pub ohms: f64,
+}
+
+/// An event as it happens to one guest: what joins two things that a hand can reach happens to each two of them.
+pub(crate) struct Happens<'e> {
+    pub event: &'e Event,
+    pub name: String,
+    pub between: Option<(Node, Node)>,
 }
 
 impl fmt::Display for Act<'_> {
@@ -260,7 +298,7 @@ impl fmt::Display for Act<'_> {
 
 /// How long it takes until something has happened, in seconds, where nothing else is said.
 const EDGE: f64 = 1e-5;
-/// A battery and the lead to it.
+/// Where nothing else is said of what touches a signal's line: a battery and its lead.
 const BATTERY: f64 = 0.1;
 
 /// What a guest is expected to do about something that happens to it.
@@ -284,8 +322,10 @@ pub struct Event {
     /// Where the search for its limit ends.
     pub wild: f64,
     pub(crate) show: fn(f64) -> String,
-    behind: f64,
+    /// `None`: that of the supply.
+    behind: Option<f64>,
     signals: bool,
+    joins: bool,
     shape: Shape,
 }
 
@@ -309,8 +349,9 @@ impl Event {
             asked,
             wild: 2.0 * asked,
             show,
-            behind: BATTERY,
+            behind: None,
             signals: false,
+            joins: false,
             shape,
         }
     }
@@ -330,6 +371,11 @@ impl Event {
         Event::new(name, asked, Shape::Passing(Box::new(wave)))
     }
 
+    /// Something joins any two things that a hand can reach, with so much resistance, until nothing moves any more: a finger, a coin.
+    pub fn joins(name: &str, asked: Ohms) -> Self {
+        Event { joins: true, ..Event::new(name, asked, Shape::ForGood) }
+    }
+
     /// From a level that is nothing special to one that nobody expects it to stand.
     pub fn from<U: Unit>(self, calm: Quantity<U>, wild: Quantity<U>) -> Self {
         Event { calm: calm.mid(), wild: wild.mid(), ..self }
@@ -345,12 +391,17 @@ impl Event {
 
     /// The resistance behind which it happens.
     pub fn behind(self, ohms: f64) -> Self {
-        Event { behind: ohms, ..self }
+        Event { behind: Some(ohms), ..self }
     }
 
     /// Does it happen to the lines with signals?
     pub fn signals(&self) -> bool {
         self.signals
+    }
+
+    /// Does it join things that a hand can reach?
+    pub fn touches(&self) -> bool {
+        self.joins
     }
 
     /// Does it go on until nothing moves any more?
@@ -369,6 +420,8 @@ pub struct Surroundings {
     pub name: String,
     /// The supply's voltage when nothing happens.
     pub rest: Volts,
+    /// What the supply has in series: a car's battery and its lead next to nothing, three small cells more.
+    pub behind: Ohms,
     pub events: Vec<Event>,
     /// What happens there as well, and is not in here.
     pub left_out: Vec<&'static str>,
@@ -405,23 +458,44 @@ impl Surroundings {
         self
     }
 
-    pub(crate) fn applies<'e>(&'e self, guest: &'e Guest) -> impl Iterator<Item = &'e Event> {
-        self.events.iter().filter(|e| !e.signals || !guest.signals.is_empty())
+    pub(crate) fn at_rest(&self) -> Rest {
+        Rest { volts: self.rest.mid(), ohms: self.behind.mid() }
+    }
+
+    pub(crate) fn applies<'e>(&'e self, guest: &Guest) -> Vec<Happens<'e>> {
+        let mut out = vec![];
+        for event in self.events.iter().filter(|e| !e.signals || !guest.signals.is_empty()) {
+            if !event.joins {
+                out.push(Happens { event, name: event.name.clone(), between: None });
+                continue;
+            }
+            for (i, (one, a)) in guest.reached.iter().enumerate() {
+                for (other, b) in &guest.reached[i + 1..] {
+                    out.push(Happens {
+                        event,
+                        name: format!("{}, {one} and {other}", event.name),
+                        between: Some((*a, *b)),
+                    });
+                }
+            }
+        }
+        out
     }
 
     /// Everything that happens there, each as bad as it may get: for [`sabotage`](crate::fault::sabotage).
     pub fn scenes<'b>(&self, guest: &'b Guest) -> Vec<Scene<'b>> {
-        let rest = self.rest.mid();
-        self.applies(guest).map(|e| guest.meets(rest, e, e.asked, Corner::Middle)).collect()
+        self.applies(guest).iter().map(|h| guest.meets(self.at_rest(), h, h.event.asked, Corner::Middle)).collect()
     }
 
     /// Does it stand all that may happen there? Each event as bad as it may get, with all values in the middle, at their lowest and
     /// at their highest. For each what went wrong.
     pub fn stands(&self, guest: &Guest) -> Result<Vec<Option<String>>, String> {
         let corners = [Corner::Middle, Corner::Lows, Corner::Highs];
-        let events: Vec<_> = self.applies(guest).collect();
-        let scenes: Vec<Scene> =
-            events.iter().flat_map(|e| corners.iter().map(|c| guest.meets(self.rest.mid(), e, e.asked, *c))).collect();
+        let events = self.applies(guest);
+        let scenes: Vec<Scene> = events
+            .iter()
+            .flat_map(|e| corners.iter().map(|c| guest.meets(self.at_rest(), e, e.event.asked, *c)))
+            .collect();
         let decks = scenes.iter().map(|s| s.deck(&s.sim)).collect::<Result<Vec<_>, _>>()?;
         let mut wrong = BTreeMap::new();
         each(&decks, Some(PATIENCE), |i, result| {
@@ -444,13 +518,14 @@ impl Surroundings {
     pub fn receive(&self, guest: &Guest) -> Result<Stay, String> {
         let wrong = self.stands(guest)?;
         let mut met = vec![];
-        for (event, wrong) in self.applies(guest).zip(wrong) {
-            let world = World::plain(&event.name, event.calm, event.wild, event.show, |level| {
-                guest.meets(self.rest.mid(), event, level, Corner::Middle)
+        for (what, wrong) in self.applies(guest).into_iter().zip(wrong) {
+            let event = what.event;
+            let world = World::plain(&what.name, event.calm, event.wild, event.show, |level| {
+                guest.meets(self.at_rest(), &what, level, Corner::Middle)
             });
             let reach = world.reach().map(|mut all| all.remove(0));
             let asked = (event.show)(event.asked);
-            met.push(Met { event: event.name.clone(), asks: event.asks, asked, wrong, reach });
+            met.push(Met { event: what.name.clone(), asks: event.asks, asked, wrong, reach });
         }
         Ok(Stay { place: self.name.clone(), met })
     }

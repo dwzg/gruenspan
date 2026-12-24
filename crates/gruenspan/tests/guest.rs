@@ -66,7 +66,7 @@ fn place() -> Surroundings {
         Event::for_good("rises to", volts(15.0)).asks(Asks::ToRecover).from(volts(10.0), volts(30.0)),
         sinks.asks(Asks::ToRecover).from(volts(10.0), volts(0.0)),
     ];
-    Surroundings { name: "here".into(), rest: volts(10.0), events, left_out: vec![] }
+    Surroundings { name: "here".into(), rest: volts(10.0), behind: ohms(0.1), events, left_out: vec![] }
 }
 
 #[test]
@@ -104,6 +104,40 @@ fn a_chafed_line_with_a_signal_gets_what_touches_it() {
     assert_eq!(touch(9.0), None);
     let wrong = touch(16.0).expect("16 V at 100 ohm are 2.6 W");
     assert!(wrong.contains("it.bottom turns into heat"), "{wrong}");
+}
+
+/// Three things can be reached: the supply, the middle and ground. Whoever joins two of them does it with each two. A finger of 100 k changes nothing. A coin from the supply to the middle
+/// leaves 10 V at 100 ohm, a watt, which is just allowed with nothing before it, and too much of "half". And from the supply to ground it is the battery that suffers: the guest gets next to nothing.
+#[test]
+fn a_hand_joins_each_two_things_that_it_can_reach() {
+    let mut c = Circuit::new();
+    let p = c.block("it", &Half { top: 100.0 });
+    let holds = |ohm: f64, asks, reached: bool| {
+        let guest = guest(&c, &p, 6.0);
+        let all = [("the plus", p.input), ("the middle", p.half), ("the minus", p.gnd)];
+        let guest = if reached { all.iter().fold(guest, |g, (what, node)| g.reached(what, *node)) } else { guest };
+        let event = Event::joins("something touches", ohms(ohm)).from(ohms(1e6), ohms(1e-2)).asks(asks);
+        let place = Surroundings { events: vec![event], behind: ohms(1.0), ..place() };
+        let stay = place.receive(&guest).unwrap();
+        stay.met.into_iter().map(|m| (m.event, m.wrong)).collect::<Vec<_>>()
+    };
+    let finger = holds(100e3, Asks::ToWork, true);
+    let names: Vec<&str> = finger.iter().map(|m| m.0.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "something touches, the plus and the middle",
+            "something touches, the plus and the minus",
+            "something touches, the middle and the minus"
+        ]
+    );
+    assert!(finger.iter().all(|m| m.1.is_none()), "{finger:?}");
+    let coin = holds(0.01, Asks::ToWork, true);
+    assert!(coin.iter().all(|m| m.1.as_ref().is_some_and(|w| w.starts_with("half: "))), "{coin:?}");
+    // it is taken away again: 9.8 V at one resistor of 100 ohm are 0.96 W
+    let coin = holds(0.01, Asks::ToRecover, true);
+    assert!(coin.iter().all(|m| m.1.is_none()), "{coin:?}");
+    assert!(holds(0.01, Asks::ToWork, false).is_empty(), "nothing can be reached");
 }
 
 /// A half sine of 5 A for 8 ms has 0.1 A2s. In 0.5 ms there may be a quarter of that, the root of a sixteenth: 10 A as a square have twice as

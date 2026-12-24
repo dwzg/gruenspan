@@ -7,7 +7,7 @@
 //! What goes on for a minute or an hour is played until nothing moves any more, and counts as going on for good.
 use gruenspan::guest::Asks::ToRecover;
 use gruenspan::guest::{Event, Surroundings};
-use gruenspan::{seconds, volts};
+use gruenspan::{ohms, seconds, volts};
 
 /// T. Hegarty (Texas Instruments), "The Engineer's Guide To EMI In DC-DC Converters (Part 19)", How2Power Today, May 2022.
 macro_rules! h2p {
@@ -83,7 +83,7 @@ fn on_wheels(l: Levels) -> Surroundings {
         .from(rest, zero)
         .source(h2p!("table 3: ISO 16750-2, 4.6.3"))
     };
-    let (dump, ohms, long) = l.dump;
+    let (dump, through, long) = l.dump;
     let (cut, cut_ohms, cut_long) = l.cut;
     let events = vec![
         Event::for_good("an ordinary day", rest).from(rest, rest),
@@ -107,7 +107,7 @@ fn on_wheels(l: Levels) -> Surroundings {
             vec![(10e-3, v), (10e-3 + long, v), (20e-3 + long, l.rest)]
         })
         .asks(ToRecover)
-        .behind(ohms)
+        .behind(through)
         .from(rest, volts(2.0 * dump))
         .source(h2p!("figure 5b: ISO 16750-2, 4.6.4, test B. The alternator limits it")),
         Event::passing("the battery is the wrong way round", volts(l.reversed), |v, _| {
@@ -146,7 +146,7 @@ fn on_wheels(l: Levels) -> Surroundings {
         "ripple on the supply, and a supply that sinks over minutes (ISO 16750-2, 4.4 and 4.5)",
         "heat, cold, water and shaking",
     ];
-    Surroundings { name: l.name.into(), rest, events, left_out }
+    Surroundings { name: l.name.into(), rest, behind: ohms(0.1), events, left_out }
 }
 
 /// Up within a microsecond, and down again: after `long` a tenth is left.

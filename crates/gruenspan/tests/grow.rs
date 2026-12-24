@@ -157,7 +157,7 @@ fn leaving_out_what_is_not_there_is_a_mistake() {
 /// 10 V, that may sink to nothing for 2 ms.
 fn place() -> Surroundings {
     let sinks = Event::passing("sinks to", volts(0.0), |v, _| vec![(1e-4, v), (2e-3, v)]).from(volts(10.0), volts(0.0));
-    Surroundings { name: "here".into(), rest: volts(10.0), events: vec![sinks], left_out: vec![] }
+    Surroundings { name: "here".into(), rest: volts(10.0), behind: ohms(0.1), events: vec![sinks], left_out: vec![] }
 }
 
 /// The middle has 5 V and may not go below 3. Once down takes 10 uF to 3.3 V, and twice below 2.5; 22 uF only to 3.4.
