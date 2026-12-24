@@ -12,7 +12,7 @@
 //! and 12.1 bad ones become 7.1, for three parts.
 //!
 //! **What came of it**, on 2026-12-24: what we had guessed. With two diodes the node reads its battery as 0.7 V emptier than its program thinks. The program could be told, so that is no strong reason, but the volts are gone all the same.
-//! The other three are built in.
+//! The other three are built in, and `neighbours.rs` then reckons 7.0 bad ones, and its judge 6.8.
 //!
 //! `cargo run --release -p can-node --example twice`
 use can_node::scenes::{guest, scenes};

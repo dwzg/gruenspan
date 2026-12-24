@@ -35,6 +35,8 @@
 //! **What came of it**, on the same day: 16.67 bad ones, 15.67, 14.17, 13.0, 12.83 and 11.83, and the judge says 16.67, 15.83, 14.25, 13.08, 12.92 and 11.92. No false alarm. Whether anybody confirms what it says is worth 0.17 of a fault: dead. What the others tell of the
 //! ignition is worth 1.0. By the letter the second rule still fails: with somebody else holding the bus the node blamed itself alone once in 20. It does so by its own pins, before it asks anybody, and as often without asking, so that says nothing against asking. But it is a mistake that is left. So can-node listens to itself, and to what the others say of the ignition: that is the seventh way, added afterwards: 12.0 bad ones, judged 12.08.
 //!
+//! All this was played before can-node got a second one of three of its guards (`twice.rs`). With them 7.0 bad ones are left of the 12.0, and judged 6.8 of the 12.1.
+//!
 //! `cargo run --release -p can-node --example neighbours` (`-- judge` also writes what the firmware knows, as `knows.rs` does: it learns the same.)
 use can_node::inside::{AWAKE, Bus, TOLD, insider, stuck, wakes};
 use can_node::scenes::{node, scenes};

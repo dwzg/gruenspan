@@ -318,11 +318,11 @@ Six of the bad ones that were left are guards: the three pins of the diodes at t
 
 **But the car has,** we thought. Its battery sinks at every start of the engine. Behind a whole diode and a full capacitor the node's own supply sinks later, and if one of the two is broken it follows at once. The node measures both sides. So the car would test the node every morning, and nobody would have to build anything.
 gruenspan can now ask that of any device (`Surroundings::teaches`): it plays everything that happens in a world, from harmless to as bad as it may get, with each fault, and says from where on the chip could see it at its pins, and from where on it does harm. The chip does not know how bad it was. So a fault shows
-only if all pins at once look like the whole board at no strength of that event, and with no battery between 12 and 14.8 V. With the [rules and guesses](../examples/can-node/examples/weather.rs) written before:
+only where a whole board would never look the same at all pins at once, however strong the event and with any battery between 12 and 14.8 V. With the [rules and guesses](../examples/can-node/examples/weather.rs) written before:
 
 | Broken | We guessed that it shows | It shows | It does harm |
 |---|---|---|---|
-| the diode against a wrong battery | at every warm start of the engine | at an ice-cold one from 3.65 V on, or when the supply falls to 8.4 V within a millisecond | with a battery the wrong way round |
+| the diode against a wrong battery | at every warm start of the engine | at an ice-cold one from 3.65 V on, or when the supply falls to 8.4 V within a millisecond | with a battery the wrong way round, or when the supply is gone for 0.06 ms |
 | the large capacitor | the same | the same, from 9 V on | when the supply is gone for 0.75 ms |
 | the surge stopper | in surges from 60 V on | from 40 V on | from 67 V on |
 | the diodes at the bus | never | never | when the harness is chafed |
@@ -338,12 +338,13 @@ only if all pins at once look like the whole board at no strength of that event,
 | large capacitor | 1 | |
 | diode behind the first | | dead: it takes 0.7 V more, and the node then tells its battery wrong. The program could be told, but the 0.7 V are gone |
 
-can-node has the three. @@BAD@@
+can-node has the three. We had guessed that 7.1 bad ones are left of 12.1. Reckoned are 7.0, the judge says 6.8, and no whole board of 300 was called broken. Twice in 520 the node named the wrong part, which it had not done before: with a broken resistor in the second divider at the ignition.
+The new board also stands a supply that sinks to 4.7 V for 7 ms, and not only for 4.
 
 **That number flatters.** A witness tells that something is broken. A second guard hides it: when the first one is gone nobody will ever know, and from then on the node is as it was before. We count single faults, and it now takes two. How much longer that lasts nobody here can say, as we have no numbers for how often such parts break. And one surge
 may well break both.
 
-**The tool was wrong twice before it was right.** At first it took for granted that the chip knows what the battery has. A test on three parts found that. Then it held each pin by itself against all that it may ever read, and forgot that two pins at once say more: whatever it had found with that said less than the rule asked for. Now a whole board has to pass as whole at every step,
+**The tool was wrong twice before it was right.** At first it took for granted that the chip knows what the battery has. A test on three parts found that. Then it held each pin by itself against all that it may ever read, and forgot that two pins at once say more. Now a whole board has to pass as whole at every step,
 and where it does not the tool says that nobody can tell. For a loose contact that is so everywhere.
 
 ### By-products

@@ -19,13 +19,13 @@ fn the_board_as_it_is_holds() {
     assert_eq!(leaning, ["bus"]);
 }
 
-/// A lorry has 24 V. The TVS at the supply and the guard on the bus are for 12 V.
+/// A lorry has 24 V. The TVS at the supply and the two guards on the bus, with two lines each, are for 12 V.
 #[test]
 fn it_is_not_for_a_lorry() {
     let failed = failed(&circuit(&CanNode { battery: volts(18.0).to(32.0), ..CanNode::default() }).0.check());
     let about = |what: &str| failed.iter().any(|f| f.contains(what));
     assert!(about("the surge stopper lets pass"), "{failed:?}");
-    assert_eq!(failed.iter().filter(|f| f.contains("bus.guard") && f.contains("-24 to 24 V")).count(), 2, "{failed:?}");
+    assert_eq!(failed.iter().filter(|f| f.contains("bus.guard") && f.contains("-24 to 24 V")).count(), 4, "{failed:?}");
     assert!(!about("bus.ic"), "the transceiver itself stands it: {failed:?}");
 }
 
