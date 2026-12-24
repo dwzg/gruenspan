@@ -58,7 +58,8 @@ fn board() -> Board {
 fn bench(b: &Board) -> Bench<'_> {
     let (supply, enable) = (b.supply, b.supply);
     let takes = volts(3.0).to(3.6);
-    let chip = Chip { supply, enable, takes, high: 0.75, low: 0.25, drives: ohms(30.0), boots_in: 1e-3 };
+    let chip =
+        Chip { supply, enable, takes, high: 0.75, low: 0.25, drives: ohms(30.0), pulls: ohms(45e3), boots_in: 1e-3 };
     Bench::new(&b.circuit, chip, 0.02, 1e-5)
 }
 

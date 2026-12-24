@@ -1,0 +1,161 @@
+//! What a chip finds out about its board by its own pins.
+use gruenspan::know::{Act, Chip, Found, Insider, Knowledge};
+use gruenspan::prelude::*;
+use gruenspan::sim::{Corner, Sim, Wave};
+
+pins! { pub struct TwoPins { a: Passive "" [1], b: Passive "" [2] } }
+
+#[derive(Clone, Copy)]
+struct Resistor(f64);
+
+impl Part for Resistor {
+    type Pins = TwoPins;
+    fn prefix(&self) -> &str {
+        "R"
+    }
+    fn footprint(&self) -> &str {
+        "Resistor_SMD:R_0805_2012Metric"
+    }
+    fn spice(&self) -> Option<&dyn Spice<TwoPins>> {
+        Some(self)
+    }
+}
+
+impl Spice<TwoPins> for Resistor {
+    fn spice(&self, p: &TwoPins, deck: &mut Deck) {
+        let (a, b) = (deck.net(p.a), deck.net(p.b));
+        deck.resistor(&a, &b, ohms(self.0).tol(0.05));
+    }
+}
+
+pins! { pub struct ChipPins { supply: PowerIn "" [1], gnd: PowerIn "" [2], volts: Bidirectional "" [3], key: Bidirectional "" [4] } }
+
+struct Controller;
+
+impl Part for Controller {
+    type Pins = ChipPins;
+    fn prefix(&self) -> &str {
+        "U"
+    }
+    fn footprint(&self) -> &str {
+        "Package_SO:SOIC-8"
+    }
+    fn spice(&self) -> Option<&dyn Spice<ChipPins>> {
+        Some(self)
+    }
+}
+
+impl Spice<ChipPins> for Controller {
+    fn spice(&self, p: &ChipPins, deck: &mut Deck) {
+        let (supply, gnd) = (deck.net(p.supply), deck.net(p.gnd));
+        deck.resistor(&supply, &gnd, ohms(1e3));
+    }
+}
+
+/// A divider at one pin, and a pull-up at the other.
+fn board() -> (Circuit, ChipPins, Node) {
+    let mut c = Circuit::new();
+    let chip = c.part("chip", Controller);
+    let [high, low, up] = [("high", 10e3), ("low", 10e3), ("up", 330e3)].map(|(name, r)| c.part(name, Resistor(r)));
+    let plug = c.node("plug");
+    c.join((plug, chip.supply, high.a, up.a));
+    c.join((chip.volts, high.b, low.a));
+    c.join((chip.key, up.b));
+    c.join((chip.gnd, low.b));
+    c.ground(chip.gnd);
+    let pins = *chip;
+    (c, pins, plug)
+}
+
+fn insider<'a>(c: &'a Circuit, p: &ChipPins, plug: Node, measures: bool) -> Insider<'a> {
+    let chip = Chip { supply: p.supply, pulls: ohms(45e3), drives: ohms(30.0), high: 0.75, low: 0.25 };
+    let (supply, gnd) = (p.supply, p.gnd);
+    let it = Insider::new(c, chip, 1e-4, move |t, from, till| t.across(supply, gnd).between(from, till).min() > 3.0);
+    let it = if measures { it.analog("volts", p.volts, volts(0.0).to(3.3), volts(-0.03).to(0.03), 1e-5) } else { it };
+    let it = it.pin("key", p.key, 1e-5);
+    it.situation("on", vec![Sim::new(c).drive(plug, Wave::step(0.0, 3.3, 0.0, 1e-6))])
+}
+
+fn learned(it: &Insider, c: &Circuit) -> Knowledge {
+    it.learn(&c.faults(""), &[Corner::Lows, Corner::Highs, Corner::Mixed(1)], 10).unwrap()
+}
+
+/// What it finds with this broken, at values it has not learned from.
+fn finds(it: &Insider, known: &Knowledge, c: &Circuit, plug: Node, broken: &str) -> Option<Found> {
+    let sim = Sim::new(c).drive(plug, Wave::step(0.0, 3.3, 0.0, 1e-6));
+    let fault = c.faults("").into_iter().find(|f| f.name(c) == broken);
+    assert!(fault.is_some() || broken == "nothing", "nobody knows {broken}");
+    let read = it.ask(known, &[(fault, sim, Corner::Mixed(500))], false).unwrap().remove(0)?;
+    Some(known.found(&read, |_| true))
+}
+
+#[test]
+fn it_tells_apart_what_its_pins_can_tell() {
+    let (c, p, plug) = board();
+    let it = insider(&c, &p, plug, true);
+    let known = learned(&it, &c);
+    let finds = |broken: &str| finds(&it, &known, &c, plug, broken);
+    assert_eq!(finds("nothing"), Some(Found::Nothing));
+    for broken in ["high open", "low open", "up open", "up shorted", "high shorted"] {
+        let Some(Found::OneOf(all)) = finds(broken) else { panic!("{broken}: {:?}\n{known}", finds(broken)) };
+        assert!(all.contains(&known.number(broken).unwrap()), "{broken}: {all:?}");
+        assert!(all.len() <= 3, "{broken}: {all:?}");
+    }
+    // without its supply it says nothing at all
+    assert_eq!(finds("chip.supply open"), None);
+}
+
+#[test]
+fn it_learns_no_more_than_it_needs() {
+    let (c, p, plug) = board();
+    let known = learned(&insider(&c, &p, plug, true), &c);
+    // at rest and in four acts at two pins: ten readings
+    assert!(known.readings.len() <= 5, "{known}");
+    assert!(
+        known.steps.iter().any(|s| matches!(s.act, Some((1, Act::PullDown)))),
+        "the key's pull-up shows only so: {known}"
+    );
+}
+
+#[test]
+fn it_says_where_one_more_pin_would_help() {
+    let (c, p, plug) = board();
+    let it = insider(&c, &p, plug, false);
+    let known = learned(&it, &c);
+    assert_eq!(finds(&it, &known, &c, plug, "low open"), Some(Found::Nothing), "the pin that sees it does not measure");
+    let (net, shows) = &known.more[0];
+    assert!(shows.iter().any(|f| f == "low open"), "{net}: {shows:?}");
+    let whole = learned(&insider(&c, &p, plug, true), &c);
+    assert!(whole.more.iter().all(|m| m.0 != *net), "it looks there itself: {:?}", whole.more);
+}
+
+#[test]
+fn what_nobody_has_thought_of_is_unknown() {
+    let (c, p, plug) = board();
+    let known = learned(&insider(&c, &p, plug, true), &c);
+    let read: Vec<i32> = known.readings.iter().map(|_| 777).collect();
+    assert_eq!(known.found(&read, |_| true), Found::Unknown);
+    // and who is told that it is in none of its situations finds nothing that fits either
+    assert_eq!(known.found(&read, |_| false), Found::Unknown);
+}
+
+#[test]
+fn another_circuit_has_another_mark() {
+    let (c, p, plug) = board();
+    let (mut other, q, to) = board();
+    other.part("more", Resistor(1e6));
+    let mark = |c: &Circuit, p: &ChipPins, plug| insider(c, p, plug, true).mark().unwrap();
+    assert_eq!(mark(&c, &p, plug), mark(&c, &p, plug));
+    assert_ne!(mark(&c, &p, plug), mark(&other, &q, to));
+}
+
+/// The table for the firmware, as the compiler and clippy want it.
+#[test]
+fn it_becomes_a_table_for_firmware() {
+    let (c, p, plug) = board();
+    let known = learned(&insider(&c, &p, plug, true), &c);
+    let out = known.to_rust();
+    assert!(out.contains("pub const HANDS: [&str; 2] = [\n    \"volts\",\n    \"key\",\n];"), "{out}");
+    assert!(out.contains(&format!("pub static LOOKS: [Look; {}] = [", known.looks.len())), "{out}");
+    assert!(out.contains("(u8::MAX, \"nothing\")") && out.contains("Act::PullDown"), "{out}");
+}

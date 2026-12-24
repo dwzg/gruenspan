@@ -10,10 +10,14 @@ Ten times a second, and at once when the ignition changes, it sends a frame of 4
 the battery's voltage in mV (high byte first), and a count. The voltage may be 1.2 V off, most of it by the diode at the input. The LED shines
 while the ignition is on.
 
+Before that it looks at itself. If something is broken it sends one frame with the id 0x3A2: 1, how many suspects there are, and the numbers of the first six in `FAULTS` of `firmware/src/know.rs` (of the version that it runs),
+or only a 2 if it knows no fault that looks like this. The LED then blinks as often as the number of the block in `BLOCKS`. No frame means that it saw nothing, and it does not see everything.
+
 | | |
 |---|---|
 | `src/lib.rs` | the node and its board |
 | `src/scenes.rs` | what the node goes through, the car around it, and the reason for each part that nobody would miss |
+| `firmware/src/know.rs` | what the firmware knows of its board. Written by `cargo run --release -p can-node --example knows` |
 | `papers.md` | how far it goes, what each fault does and how to find it. Written by `cargo run --release -p can-node --example papers` |
 | `names.json` | which part has which reference; kept, like a lock file |
 | `design.json` | written by `cargo run -p can-node` |

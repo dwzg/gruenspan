@@ -9,12 +9,16 @@
 //! - more than one in ten of what it says does not have the real fault in it;
 //! - more suspects are left on average than with a voltmeter at the plug and all pads (see `papers.md`): 7.2.
 //!
+//! Run it after each change to the circuit or a model: it writes what the firmware knows (`firmware/src/know.rs`). It takes four minutes.
+//!
 //! `cargo run --release -p can-node --example knows`
 use can_node::inside::{insider, wakes};
 use can_node::scenes::node;
 use gruenspan::know::Found;
 use gruenspan::sim::Corner;
 use std::collections::BTreeMap;
+
+const PAPERS: &str = include_str!("../papers.md");
 
 /// Its program does not run.
 const SILENT: &str = "input.reverse open, input.surge shorted, input.bulk shorted, converter.ic.gnd open, converter.ic.fb open, \
@@ -34,32 +38,41 @@ const SEEN: &str = "mcu.ic.io8 open, mcu.ic.io9 open, mcu.ic.io10 open, mcu.ic.i
     level.divider.high shorted, level.divider.low open, level.divider.low shorted, level.filter open, level.filter shorted, \
     plug.ignition to high, plug.high to low";
 
+/// What it says alone, and what it says told by its neighbours.
+type Answers = (Option<Found>, Option<Found>);
+
 fn main() -> Result<(), String> {
     let start = std::time::Instant::now();
     let (c, p) = node();
     let it = insider(&c, &p);
     let faults = c.faults("");
-    let known = it.learn(&faults, &[Corner::Lows, Corner::Highs, Corner::Mixed(1), Corner::Mixed(2)])?;
+    let known = it.learn(&faults, &[Corner::Lows, Corner::Highs, Corner::Mixed(1), Corner::Mixed(2)], 60)?;
     println!("learned in {:.0} s: {known}", start.elapsed().as_secs_f64());
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("firmware/src/know.rs");
+    std::fs::write(&file, can_node::inside::for_firmware(&it, &known)?)
+        .map_err(|e| format!("{}: {e}", file.display()))?;
+    for (net, shows) in known.more.iter().take(8) {
+        println!("one more pin at {net} would show {}: {}", shows.len(), shows.join(", "));
+    }
 
-    // boards it has never seen: a whole one 60 times, and each broken one 6 times
+    // boards it has never seen: a whole one 300 times, and each broken one 6 times
     let boards = [(9.6, true), (12.4, true), (15.2, true), (10.3, false), (12.9, false), (14.7, false)];
     let mut all = vec![];
     let mut who = vec![];
-    for n in 0..known.faults.len() {
-        let fault = faults.iter().copied().find(|f| known.faults[n].contains(&f.name(&c)));
-        for round in 0..if n == 0 { 10 } else { 1 } {
+    for (n, names) in known.faults.iter().enumerate() {
+        let fault = faults.iter().copied().find(|f| names.contains(&f.name(&c)));
+        for round in 0..if n == 0 { 50 } else { 1 } {
             for (i, (battery, on)) in boards.iter().enumerate() {
                 all.push((
                     fault,
                     wakes(&c, &p, *battery, *on),
-                    Corner::Mixed(1000 + 10 * n as u32 + 6 * round + i as u32),
+                    Corner::Mixed(5000 + 1000 * n as u32 + 6 * round + i as u32),
                 ));
                 who.push(n);
             }
         }
     }
-    let mut outcomes: BTreeMap<usize, Vec<(Option<Found>, Option<Found>)>> = BTreeMap::new();
+    let mut outcomes: BTreeMap<usize, Vec<Answers>> = BTreeMap::new();
     for (i, read) in it.ask(&known, &all, true)?.into_iter().enumerate() {
         // alone; and told by the neighbours whether the ignition is on, and what battery they have
         let (battery, on) = boards[i % boards.len()];
@@ -72,7 +85,7 @@ fn main() -> Result<(), String> {
         outcomes.entry(who[i]).or_default().push((alone, told));
     }
 
-    type Way = fn(&(Option<Found>, Option<Found>)) -> &Option<Found>;
+    type Way = fn(&Answers) -> &Option<Found>;
     let ways: [(&str, Way); 2] = [("alone", |o| &o.0), ("told by its neighbours", |o| &o.1)];
     for (name, way) in ways {
         println!("\n## {name}\n");
@@ -129,6 +142,35 @@ fn main() -> Result<(), String> {
             wrong.join("; ")
         );
         println!("{} times only that something is: {}", unknown.len(), unknown.join(", "));
+        // the voltmeter's guide, for those faults that both of them know
+        let guide =
+            PAPERS.split("## How to find a fault").nth(1).and_then(|s| s.split("\n## ").next()).unwrap_or_default();
+        let leaves: Vec<Vec<&str>> = guide
+            .lines()
+            .filter_map(|l| l.trim().strip_prefix("- "))
+            .filter(|l| !l.starts_with("**"))
+            .map(|l| l.split("; ").flat_map(|n| n.split(" or ")).collect())
+            .collect();
+        let (mut here, mut there) = (vec![], vec![]);
+        for (n, all) in outcomes.iter().filter(|o| *o.0 > 0) {
+            let sizes = all.iter().filter_map(|o| match way(o) {
+                Some(Found::OneOf(s)) => Some(s.iter().map(|s| known.faults[*s].len()).sum::<usize>() as f64),
+                _ => None,
+            });
+            let sizes: Vec<f64> = sizes.collect();
+            let leaf = leaves.iter().find(|l| l.iter().any(|name| known.faults[*n].iter().any(|f| f == name)));
+            if let (Some(leaf), false) = (leaf, sizes.is_empty()) {
+                here.push(sizes.iter().sum::<f64>() / sizes.len() as f64);
+                there.push(leaf.len() as f64);
+            }
+        }
+        let mean = |all: &[f64]| all.iter().sum::<f64>() / all.len().max(1) as f64;
+        println!(
+            "of {} faults that the voltmeter finds too: {:.1} suspects, with the voltmeter {:.1}",
+            here.len(),
+            mean(&here),
+            mean(&there)
+        );
         println!("{:.1} suspects left on average", left.iter().sum::<usize>() as f64 / left.len().max(1) as f64);
     }
     println!("\n{:.0} s", start.elapsed().as_secs_f64());

@@ -47,6 +47,7 @@ fn bench<'a>(c: &'a Circuit, p: &Ports, till: f64) -> Bench<'a> {
         high: Esp32C3::HIGH.mid(),
         low: Esp32C3::LOW.mid(),
         drives: ohms(30.0),
+        pulls: Esp32C3::PULLS,
         boots_in: 0.03, // a guess: nobody has measured it
     };
     Bench::new(c, chip, till, 20e-6)

@@ -298,6 +298,10 @@ impl Controller {
         let i = got.len();
         let mut says = says;
         let bit = self.hear(state);
+        if i == 0 && bit && says.is_none() {
+            // it was over before anybody read it (CAN Specification 2.0, Bosch, 1991: a level counts at the sample point)
+            return self.idle(state);
+        }
         got.push(bit);
         if let Some(s) = &says {
             let own = s.bits[i];

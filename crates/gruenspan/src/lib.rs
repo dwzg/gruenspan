@@ -10,6 +10,7 @@
 //! - [`edge::World`]: how far its surroundings may go before it fails;
 //! - [`guest::Surroundings`]: whether it would live there, with surroundings that somebody else has written;
 //! - [`grow::Grower`]: which of its parts have to be there at all, and what for, found by playing against an enemy;
+//! - [`know::Insider`]: what the chip on it can find out about the board with its own pins, as a table for its firmware;
 //! - [`version::Record`]: what a block has proven to do, kept beside it, and what a change to it means for all who use it;
 //! - [`Circuit::design`]: the board as it is meant to be, a [`design::Design`], for placer, router and checker.
 //!

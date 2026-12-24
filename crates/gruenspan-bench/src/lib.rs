@@ -41,6 +41,8 @@ pub struct Chip {
     pub low: f64,
     /// Of a pin that drives.
     pub drives: Ohms,
+    /// Of its weak resistors, up or down.
+    pub pulls: Ohms,
     /// From the enable to the first line of the firmware, in seconds.
     pub boots_in: f64,
 }
@@ -195,6 +197,8 @@ impl<'a> Bench<'a> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Wire {
     Pin(Node),
+    /// A pin's weak resistor: true is up.
+    Pull(Node),
     /// A pair of a CAN bus: true pulls the lines apart, false lets go.
     Bus(Node, Node, usize),
 }
@@ -215,6 +219,7 @@ impl Wire {
         };
         match *self {
             Wire::Pin(n) => sim.switch(n, chip.supply, chip.drives, on(true)).pull(n, 0.0, chip.drives, on(false)),
+            Wire::Pull(n) => sim.switch(n, chip.supply, chip.pulls, on(true)).pull(n, 0.0, chip.pulls, on(false)),
             // two resistors to 3.3 V and to ground, that make 2 V on 60 ohm
             Wire::Bus(high, low, _) => sim.pull(high, 3.3, ohms(19.5), on(true)).pull(low, 0.0, ohms(19.5), on(true)),
         }
@@ -386,6 +391,11 @@ impl<'a> Mcu<'a> {
         Input { mcu: self.clone(), node: node.into() }
     }
 
+    /// A pin with which the firmware does this and that: let go of, for now.
+    pub fn pad(&self, node: impl Into<Node>) -> Pad<'a> {
+        Pad { mcu: self.clone(), node: node.into() }
+    }
+
     /// An analogue input for voltages in `range`, which may be off by so much either way.
     pub fn analog(&self, node: impl Into<Node>, range: Volts, error: Volts) -> Analog<'a> {
         Analog { mcu: self.clone(), node: node.into(), range, error }
@@ -455,7 +465,8 @@ impl State<'_> {
     /// The chip lets go of its pins, and what it did by itself stops.
     fn dead(&mut self) {
         self.died = Some(self.now);
-        let pins: Vec<Wire> = self.said.wires.keys().copied().filter(|w| matches!(w, Wire::Pin(_))).collect();
+        let pins: Vec<Wire> =
+            self.said.wires.keys().copied().filter(|w| matches!(w, Wire::Pin(_) | Wire::Pull(_))).collect();
         pins.into_iter().for_each(|w| self.drive(w, None));
         self.speak -= self.machines.iter().filter(|m| m.borrow().is_chips() && m.borrow().is_loud()).count();
         self.machines.retain(|m| !m.borrow().is_chips());
@@ -489,6 +500,41 @@ impl OutputPin for Output<'_> {
     fn set_high(&mut self) -> Result<(), Infallible> {
         self.set(true);
         Ok(())
+    }
+}
+
+/// A pin with which the firmware does this and that.
+pub struct Pad<'a> {
+    mcu: Mcu<'a>,
+    node: Node,
+}
+
+impl Pad<'_> {
+    /// Drive it. `None`: let go.
+    pub fn drive(&mut self, high: Option<bool>) {
+        self.on(Wire::Pin(self.node), high);
+    }
+
+    /// Pull at it with the weak resistor, up or down.
+    pub fn pull(&mut self, up: Option<bool>) {
+        self.on(Wire::Pull(self.node), up);
+    }
+
+    fn on(&self, wire: Wire, to: Option<bool>) {
+        let mut state = self.mcu.state.borrow_mut();
+        state.look();
+        state.drive(wire, to);
+    }
+
+    pub fn is_high(&mut self) -> bool {
+        let mut state = self.mcu.state.borrow_mut();
+        state.look();
+        state.level(self.node)
+    }
+
+    /// As [`Mcu::analog`].
+    pub fn millivolts(&mut self, range: Volts, error: Volts) -> u16 {
+        self.mcu.analog(self.node, range, error).millivolts()
     }
 }
 

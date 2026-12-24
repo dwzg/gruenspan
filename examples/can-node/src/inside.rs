@@ -1,18 +1,19 @@
 //! can-node from inside: what its controller can do with its own pins, and in what situations it may wake up.
 use crate::Ports;
-use gruenspan::know::{Act, Chip, Insider};
+use gruenspan::know::{Act, Chip, Insider, Knowledge};
 use gruenspan::prelude::*;
-use gruenspan::sim::{Sim, Wave};
+use gruenspan::sim::{Sim, Traces, Wave};
 use gruenspan_parts::Esp32C3;
 
 /// The controller looks at itself so long after the battery came. (The filter at the ignition takes 13 ms: four times that, and the 12 ms
 /// that the supply takes.)
 pub const LOOKS_AT: f64 = 66e-3;
-/// How long it pulls at a pin with nothing on it but copper, at the pin with a filter, and how long it says a word: two bits, as that is a
-/// lie on the bus.
+/// How long it pulls at a pin with nothing on it but copper, at the pin with a filter, and how long it says a word. The transceiver takes
+/// 190 ns at most to say it back (TI SN65HVD233, SLLS557H, t(loop) with 10 k at RS). The others on the bus look at a bit after 1.5 us or so: a word that
+/// is over before that is noise to them.
 const SHORT: f64 = 20e-6;
 const LONG: f64 = 1e-3;
-const WORD: f64 = 4e-6;
+const WORD: f64 = 1e-6;
 
 /// The battery and the ignition as given, and a bus with its two ends.
 pub fn wakes<'a>(c: &'a Circuit, p: &Ports, battery: f64, ignition: bool) -> Sim<'a> {
@@ -62,4 +63,15 @@ pub fn insider<'a>(c: &'a Circuit, p: &'a Ports) -> Insider<'a> {
         }
     }
     it
+}
+
+/// What the firmware is to know: its `know.rs`.
+pub fn for_firmware(it: &Insider, known: &Knowledge) -> Result<String, String> {
+    Ok(format!(
+        "//! What can-node knows of itself. Written by `cargo run --release -p can-node --example knows`.\n\
+         use crate::inside::{{Act, Look, Step}};\n\n\
+         /// Of the circuit that this was learned from: with another one it has to learn again.\npub const MARK: u64 = {:#x};\n\n{}",
+        it.mark()?,
+        known.to_rust()
+    ))
 }

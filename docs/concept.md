@@ -1,6 +1,6 @@
 # Concept
 
-2026-12-23. gruenspan grew out of [Leiterbahn](https://github.com/dwzg/leiterbahn), which turns a declared design into a checked board
+2026-12-24. gruenspan grew out of [Leiterbahn](https://github.com/dwzg/leiterbahn), which turns a declared design into a checked board
 without KiCad. gruenspan puts a framework in front of that: circuits as types, with their electrical limits and behaviour.
 Everything is to be Rust in the end, the board part too.
 
@@ -47,7 +47,7 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Seven ideas, tried
+## Eight ideas, tried
 
 What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
@@ -164,6 +164,42 @@ The enemy is worth something as well where the question is *how large*. [Asked f
 car's world alone is content with 10, without a surge stopper. The enemy finds two surges a few milliseconds apart that kill that, and there are two answers: 22 uF without the stopper, or 4.7 with it. It took three tries to build one that searches well enough: it now remembers for *each*
 limit what came closest to it. Of nine starts with other dice eight find it, after up to 1,100 attacks. Whether two surges ever come so close together is another question: no source of ours asks for it.
 
+### 8. A device that knows itself
+
+A chip can do something a voltmeter cannot: pull at one of its pins and look what the others do. [`know`](../crates/gruenspan/src/know.rs) lets it do all it can, with nothing broken and with each of 150 things broken, in six situations and
+with values at the ends of their tolerances. Then it keeps the few readings that tell the most apart. Nobody writes that test. For can-node 11 steps and 14 readings are left, some 12 ms, and a table of 37 kB for
+[the firmware](../examples/can-node/firmware/src/inside.rs). To ask it is to cross out what does not fit. If nothing is left, it says that something is wrong which nobody has thought of.
+
+*It was to be dead if* it calls a whole board broken even once, if more than one in ten of its answers does not have the real fault in it, or if it leaves more suspects than the voltmeter. The rules and a guess for each fault
+[were written down](../examples/can-node/examples/knows.rs) before the first run. It is judged on boards it has not learned from: other batteries, other mixtures of tolerances.
+
+**By that rule the first run killed it:** two false alarms with 60 whole boards. It had seen a whole board with too few mixtures of tolerances. Now it learns from 60 more, for the whole board only, and was judged again, with new ones:
+
+| can-node, 150 faults | Alone | Told by its neighbours whether the ignition is on, and what battery they have |
+|---|---|---|
+| False alarms, of 300 whole boards | 0 | 0 |
+| It sees that something is wrong | 31 | 42 |
+| It does not start, which tells something too | 34 | 34 |
+| **It does not notice** | **85** | **74** |
+| Real fault not among the suspects | 0 of 149 answers | 2 of 173 |
+| Only "something is wrong" | 7 times | 7 times |
+| Suspects left | 2.6 | 3.4 |
+| The same with the voltmeter, for the faults both find | 2.6 against 8.7 | 4.0 against 8.8 |
+
+So the idea lives, with a narrow view: what it sees it names well, but most of what can break it does not see. Of the 85, 34 do show to somebody outside. For 142 of the 150 we had guessed right whether it would see them.
+
+- **It cannot tell "the ignition is off" from "my ignition input is dead".** Its neighbours can: that is what the right column is for. Only the left one is in the firmware.
+- **Two faults it finds that no scene notices**: the capacitor at the battery's divider and the pull-up that keeps the bus quiet. Both are there against noise, of which no scene has any.
+- **It says where it is blind.** One more pin at the ignition's gate would show 6 more, the same net the voltmeter's guide asks for. The LED on a pin that measures: 5 more.
+- **The bench found a mistake in the test itself.** To hear itself, the chip says a word on the bus. The first one took 4 us, and the neighbour on the simulated bus called an error. Now it takes 1 us, over before the others read the bit. (Our simulated neighbour then still complained, and was wrong: by the
+  [specification](http://esd.cs.ucr.edu/webres/can20.pdf), page 28, a level counts at the sample point.)
+
+The real firmware does this at its start, on the bench: it tells the bus the numbers of the suspects, and blinks the number of the block, as the bus may be what is broken. Whoever turns the key meanwhile is no fault: only what it sees twice counts.
+If the circuit changes, a test asks to learn again.
+
+The idea is old. A microcontroller that [tests the analogue circuit at its pins](https://imeko.org/publications/tc10-2013/IMEKO-TC10-2013-006.pdf) with a table of faults computed before was shown for a filter in 2013, and
+[decision trees made from a model](https://arxiv.org/pdf/1106.5268) for the controllers in cars in 2003. What is added here is that the test is made from the same source as the board, for all of it, and played with the real firmware.
+
 ### By-products
 
 - **A repair guide.** The same table read backwards leads from "it says nothing on the bus" with a voltmeter to 7 suspects on average, and says where one more test pad would help the most.
@@ -180,6 +216,9 @@ static discharge are left out, and each world says so. How long the surge stoppe
 What a part needs is said of three chips and of the ADC, so whatever else a model does not know can still be taken from it. The predictions for the game were ours, and so were the needs, written after we had seen what went wrong on the supply. The enemy knows two events in a row and not three, and that it finds nothing
 proves nothing.
 
+What can-node knows of itself comes from the same models that judge it: other tolerances, but no other mistakes. That its internal resistors keep within 30 % is a guess, as the datasheet gives only a typical value, and the ADC is taken to need no time.
+No false alarm with 300 boards still allows for one in a hundred. Two faults at once, a loose contact, and a value that is off are not tried. The code for the chip's pins is compiled, and no chip has run it.
+
 Nothing of this has been held against a real board. And the methods are not new:
 [for chips](https://iris.univr.it/bitstream/11562/1100426/1/Analog_Defect_Injection_and_Fault_Simulation_Techniques_A_Systematic_Literature_Review.pdf),
 [for tests of analogue models](https://ics.jku.at/files/2018DATE_TestbenchQualificationForSystemCAMSTDF.pdf) and
@@ -189,8 +228,8 @@ Nothing of this has been held against a real board. And the methods are not new:
 
 Each with the experiment that could kill it.
 
-- **A device that knows itself.** The firmware already runs on the simulated board. So sabotage can be played with the real program in it, and the guide be reduced to what the controller sees by its own pins, and built into the firmware:
-  "I hear nobody, and my own words neither: look at IO10." *Dead if* the pins alone leave too many suspects. The guide already says how many.
+- **A circuit that is easy to know.** Its chip says at which net one more pin would show the most. So the board could be changed until its device knows more of itself: can-node's LED on a pin that measures would show five more faults, and costs
+  nothing. *Dead if* all that is cheap brings little.
 - **Sleeping faults, in pairs.** 18 faults do not show until a second thing happens. Which pairs are deadly, and which test at switching on would wake the first of them? *Dead if* the pairs, some 11,000, tell nothing that the single faults do not.
 - **Age as a knob.** Capacitors dry out, contacts corrode, batteries get weak. A world with years in it says what goes first. *Dead if* no datasheet gives enough numbers for it.
 - **A place that is no vehicle.** A greenhouse, a pocket, a child's hand. *Dead if* what happens there cannot be said as voltages at a few pins.
@@ -266,6 +305,9 @@ Each with the experiment that could kill it.
 
 9. **An enemy**: what may go, and what is it there for? *Go on if* what goes is not only what the models do not know.
    *Done (2026-12-23):* narrowly, see above. What stays of it is `needs()`: a model that says where it ends.
+
+10. **A device that knows itself**: what can the firmware tell of its board? *Go on if* it never calls a whole board broken, and leaves fewer suspects than a voltmeter.
+    *Done (2026-12-24):* at the second try, see above, and only for the 31 faults that it sees.
 
 ## Risks
 
