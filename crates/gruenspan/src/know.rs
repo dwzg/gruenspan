@@ -64,6 +64,55 @@ struct Situation<'a> {
     sims: Vec<Sim<'a>>,
 }
 
+/// What the chip says to whoever else is at the same wires, bit by bit: true pulls its pin low. Everybody looks at each bit when this share of it is over.
+#[derive(Clone, Debug)]
+pub struct Says {
+    pub bits: Vec<bool>,
+    /// How long each takes, in seconds.
+    pub bit: f64,
+    pub looks: f64,
+}
+
+/// Somebody else at the same wires.
+struct Others<'a> {
+    says: Says,
+    /// The numbers of the pins by which the chip talks and hears.
+    mouth: usize,
+    ear: usize,
+    /// They say a word while the wave is 1.
+    answer: Box<dyn Fn(Sim<'a>, Wave) -> Sim<'a> + 'a>,
+    /// Whether they hear a word at this moment. Nobody knows: `None`.
+    hear: Box<dyn Fn(&Traces, f64) -> Option<bool> + 'a>,
+}
+
+/// Something that is broken where the board ends.
+struct Beyond<'a> {
+    name: String,
+    situation: usize,
+    sims: Vec<Sim<'a>>,
+    cut_off: bool,
+}
+
+/// What came of the talk, each 0 or 1: the chip heard itself say what it said; it heard the others say a word; they confirmed what it said.
+pub type Talk = [Range; 3];
+
+/// What a device makes of the talk, besides what its own pins tell it.
+#[derive(Clone, Debug, Default)]
+pub struct Way {
+    /// It listens to itself.
+    pub itself: bool,
+    /// It asks the others.
+    pub asks: bool,
+    /// In which situations somebody is awake for sure. In all others they may all be asleep, and then nobody answers.
+    pub awake: Vec<usize>,
+    /// If the others tell it something about the situation, and it hears them: which situations are left then, by a number for each.
+    pub told: Option<Vec<usize>>,
+}
+
+/// After what the chip says, in bits: when the others say a word of their own, and when all is over.
+const OWN: f64 = 100.0;
+const LAST: f64 = 115.0;
+
 /// Whether the program runs, between two moments.
 type Runs<'a> = dyn Fn(&Traces, f64, f64) -> bool + 'a;
 
@@ -78,10 +127,12 @@ pub struct Insider<'a> {
     /// When it begins, and how long it leaves all alone after each act.
     from: f64,
     rest: f64,
+    others: Option<Others<'a>>,
+    beyond: Vec<Beyond<'a>>,
 }
 
 /// Between what a reading lies: mV, or 0 and 1 for a low and a high.
-type Range = (i32, i32);
+pub type Range = (i32, i32);
 
 /// How it looks from inside with one thing broken, in one situation.
 #[derive(Clone, Debug, PartialEq)]
@@ -90,6 +141,21 @@ pub struct Look {
     pub fault: usize,
     pub situation: usize,
     pub ranges: Vec<Range>,
+    /// If there is anybody to talk to.
+    pub talk: Option<Talk>,
+}
+
+/// What it sees on one bench: at its pins, and in the talk.
+type Seen = (Vec<Range>, Option<Talk>);
+
+/// One round of looks, with all that the chip can do.
+pub struct Round {
+    names: Vec<Vec<String>>,
+    situations: usize,
+    looks: Vec<Look>,
+    beyond: Vec<(String, Look)>,
+    /// Which of a look's ranges can be read at all.
+    read: Vec<usize>,
 }
 
 /// What a device knows of itself.
@@ -105,6 +171,8 @@ pub struct Knowledge {
     /// What it looks at: at the end of which step, and at which pin.
     pub readings: Vec<(usize, usize)>,
     pub looks: Vec<Look>,
+    /// How it looks if it is whole and something is broken where the board ends.
+    pub beyond: Vec<(String, Look)>,
     /// In so many of its situations the program does not run with this fault.
     pub silent: Vec<usize>,
     /// Nets at which one more pin that measures would show faults that nothing shows now. Those that show the most come first.
@@ -135,7 +203,18 @@ impl<'a> Insider<'a> {
     /// `from`: so many seconds after the board gets its supply the chip begins. `runs` tells whether its program runs, between two moments.
     pub fn new(circuit: &'a Circuit, chip: Chip, from: f64, runs: impl Fn(&Traces, f64, f64) -> bool + 'a) -> Self {
         let steps = vec![Step { act: None, long: 1e-3 }];
-        Insider { circuit, chip, hands: vec![], steps, situations: vec![], runs: Box::new(runs), from, rest: 1e-3 }
+        Insider {
+            circuit,
+            chip,
+            hands: vec![],
+            steps,
+            situations: vec![],
+            runs: Box::new(runs),
+            from,
+            rest: 1e-3,
+            others: None,
+            beyond: vec![],
+        }
     }
 
     /// A pin at which it may pull either way, for so long, and see a high or a low.
@@ -169,8 +248,29 @@ impl<'a> Insider<'a> {
         self
     }
 
-    /// The bench with all that these steps do, the moments at which it looks, and the end.
-    fn bench(&self, sim: &Sim<'a>, steps: &[Step]) -> (Sim<'a>, Vec<f64>, f64) {
+    /// Somebody else is at the same wires. After all it does with its pins the chip says something by one of them, `mouth`, and hears by another, `ear`. If the others heard all of it, they
+    /// confirm it with a word in the second bit after it. And later they say a word of their own, five bits long. `answer` puts that on the bench, and `hear` tells whether they hear a word.
+    pub fn others(
+        mut self,
+        says: Says,
+        (mouth, ear): (&str, &str),
+        answer: impl Fn(Sim<'a>, Wave) -> Sim<'a> + 'a,
+        hear: impl Fn(&Traces, f64) -> Option<bool> + 'a,
+    ) -> Self {
+        let number = |name| self.hands.iter().position(|h| h.name == name).expect("a pin that it was given before");
+        let (mouth, ear) = (number(mouth), number(ear));
+        self.others = Some(Others { says, mouth, ear, answer: Box::new(answer), hear: Box::new(hear) });
+        self
+    }
+
+    /// Something that may be broken where the board ends, in one of the situations. `cut_off`: nobody else can be heard then.
+    pub fn beyond(mut self, name: &str, situation: usize, sims: Vec<Sim<'a>>, cut_off: bool) -> Self {
+        self.beyond.push(Beyond { name: name.into(), situation, sims, cut_off });
+        self
+    }
+
+    /// The bench with all that these steps do, the moments at which it looks, when the talk begins, and the end.
+    fn bench(&self, sim: &Sim<'a>, steps: &[Step]) -> (Sim<'a>, Vec<f64>, f64, f64) {
         const EDGE: f64 = 1e-8;
         let (mut at, mut looks) = (self.from, vec![]);
         let mut waves: BTreeMap<(usize, Act), Vec<(f64, f64)>> = BTreeMap::new();
@@ -193,11 +293,65 @@ impl<'a> Insider<'a> {
                 Act::Low => sim.pull(pin, 0.0, self.chip.drives, wave),
             };
         }
-        (sim, looks, at)
+        let Some(o) = &self.others else { return (sim, looks, at, at) };
+        let (from, bit) = (at, o.says.bit);
+        let mut waves = [vec![(0.0, 0.0)], vec![(0.0, 0.0)]];
+        let mut now = false;
+        let till = from + LAST * bit + o.says.bits.len() as f64 * bit;
+        // its pin is high before and after
+        waves[1].extend([(from - bit, 0.0), (from - bit + EDGE, 1.0)]);
+        for (i, low) in o.says.bits.iter().copied().chain([false]).enumerate() {
+            if low != now {
+                let at = from + i as f64 * bit;
+                let (to, off) = (if low { 1.0 } else { 0.0 }, if low { 0.0 } else { 1.0 });
+                waves[0].extend([(at, off), (at + EDGE, to)]);
+                waves[1].extend([(at, to), (at + EDGE, off)]);
+                now = low;
+            }
+        }
+        waves[1].extend([(till - EDGE, 1.0), (till, 0.0)]);
+        let [low, high] = waves.map(Wave::Points);
+        let pin = self.hands[o.mouth].pin;
+        let sim = sim.pull(pin, 0.0, self.chip.drives, low).switch(pin, self.chip.supply, self.chip.drives, high);
+        let word = |from: f64, bits: f64| {
+            [(from, 0.0), (from + EDGE, 1.0), (from + bits * bit, 1.0), (from + bits * bit + EDGE, 0.0)]
+        };
+        let end = from + o.says.bits.len() as f64 * bit;
+        let words = [(0.0, 0.0)].into_iter().chain(word(end + bit, 1.0)).chain(word(end + OWN * bit, 5.0));
+        ((o.answer)(sim, Wave::Points(words.collect())), looks, from, till)
+    }
+
+    /// What comes of the talk that begins at this moment.
+    fn talk(&self, t: &Traces, from: f64) -> Option<Talk> {
+        let o = self.others.as_ref()?;
+        let at = |bit: usize| from + (bit as f64 + o.says.looks) * o.says.bit;
+        // it hears a word where its pin is low
+        let hears = |bit: usize| {
+            let (v, supply) = (t.get(self.hands[o.ear].pin)?.at(at(bit)), t.get(self.chip.supply)?.at(at(bit)));
+            match v {
+                v if v >= self.chip.high * supply => Some(false),
+                v if v <= self.chip.low * supply => Some(true),
+                _ => None,
+            }
+        };
+        let is = |all: &[(Option<bool>, bool)]| match () {
+            _ if all.iter().any(|(is, should)| *is == Some(!should)) => (0, 0),
+            _ if all.iter().any(|(is, _)| is.is_none()) => (0, 1),
+            _ => (1, 1),
+        };
+        let n = o.says.bits.len();
+        let says: Vec<(usize, bool)> = o.says.bits.iter().copied().chain([false]).enumerate().collect();
+        let itself = is(&says.iter().map(|(i, low)| (hears(*i), *low)).collect::<Vec<_>>());
+        let they = is(&says.iter().map(|(i, low)| ((o.hear)(t, at(*i)), *low)).collect::<Vec<_>>());
+        let word = is(&[(hears(n + 1), true)]);
+        let own = n + OWN as usize;
+        let others = is(&[(hears(own - 2), false), (hears(own + 4), true), (hears(own + 7), false)]);
+        let all = [itself, they, word];
+        Some([itself, others, (all.map(|a| a.0).into_iter().min()?, all.map(|a| a.1).into_iter().min()?)])
     }
 
     /// What it sees at these moments, at each pin. `None`: the program does not run.
-    fn sees(&self, t: &Traces, looks: &[f64], end: f64) -> Option<Vec<Range>> {
+    fn sees(&self, t: &Traces, looks: &[f64], from: f64, end: f64) -> Option<Seen> {
         // after those of the pins come those of all nets, at each of these moments
         if !(self.runs)(t, self.from, end) {
             return None;
@@ -225,20 +379,16 @@ impl<'a> Insider<'a> {
                 (mv.clamp(-1e6, 1e6).round() as i32, mv.clamp(-1e6, 1e6).round() as i32)
             }));
         }
-        Some(out)
+        Some((out, self.talk(t, from)))
     }
 
     /// Each of these faults on each of these benches: what the chip sees.
     #[allow(clippy::type_complexity)]
-    fn play(
-        &self,
-        steps: &[Step],
-        all: &[(Option<Fault>, &Sim<'a>, Corner)],
-    ) -> Result<Vec<Option<Vec<Range>>>, String> {
+    fn play(&self, steps: &[Step], all: &[(Option<Fault>, &Sim<'a>, Corner)]) -> Result<Vec<Option<Seen>>, String> {
         let mut sims = vec![];
         let mut decks = vec![];
         for (fault, sim, corner) in all {
-            let (sim, looks, end) = self.bench(sim, steps);
+            let (sim, looks, talk, end) = self.bench(sim, steps);
             let sim = sim.at(*corner);
             let sim = match fault {
                 Some(f) => {
@@ -248,13 +398,13 @@ impl<'a> Insider<'a> {
                 None => sim,
             };
             decks.push((sim.deck(crate::seconds(end), crate::seconds(end / 300.0))?, end));
-            sims.push((sim, looks, end));
+            sims.push((sim, looks, talk, end));
         }
         let mut done = BTreeMap::new();
         each(&decks, Some(PATIENCE), |i, result| {
             // (what cannot be solved nobody can tell of: as if it did not run)
-            let (sim, looks, end) = &sims[i];
-            done.insert(i, sim.traces(result).ok().and_then(|t| self.sees(&t, looks, *end)));
+            let (sim, looks, talk, end) = &sims[i];
+            done.insert(i, sim.traces(result).ok().and_then(|t| self.sees(&t, looks, *talk, *end)));
         });
         Ok(done.into_values().collect())
     }
@@ -300,23 +450,38 @@ impl<'a> Insider<'a> {
                 }
             }
         }
-        let mut looks: BTreeMap<(usize, usize), Vec<Range>> = BTreeMap::new();
-        for (who, seen) in whose.into_iter().zip(self.play(steps, &all)?) {
-            let Some(seen) = seen else { continue };
-            let look = looks.entry(who).or_insert_with(|| seen.clone());
-            look.iter_mut().zip(seen).for_each(|(a, b)| *a = (a.0.min(b.0), a.1.max(b.1)));
-        }
+        let looks = together(whose.into_iter().zip(self.play(steps, &all)?));
         let runs = |n: usize| looks.keys().filter(|k| k.0 == n).count();
         let silent = (0..faults.len()).map(|n| self.situations.len() - runs(n)).collect();
-        let looks = looks.into_iter().map(|((fault, situation), ranges)| Look { fault, situation, ranges });
+        let looks =
+            looks.into_iter().map(|((fault, situation), (ranges, talk))| Look { fault, situation, ranges, talk });
         Ok((looks.collect(), silent))
+    }
+
+    /// The same of a board on which nothing is broken, but something where it ends.
+    fn look_beyond(&self, steps: &[Step], corners: &[Corner]) -> Result<Vec<(String, Look)>, String> {
+        let mut all = vec![];
+        let mut whose = vec![];
+        for (n, beyond) in self.beyond.iter().enumerate() {
+            for sim in &beyond.sims {
+                all.extend(corners.iter().map(|corner| (None, sim, *corner)));
+                whose.extend(corners.iter().map(|_| (n, beyond.situation)));
+            }
+        }
+        let looks = together(whose.into_iter().zip(self.play(steps, &all)?));
+        let look = |((n, situation), (ranges, talk)): ((usize, usize), Seen)| {
+            let it = &self.beyond[n];
+            let talk = talk.map(|t| if it.cut_off { asleep(t) } else { t });
+            (it.name.clone(), Look { fault: 0, situation, ranges, talk })
+        };
+        Ok(looks.into_iter().map(look).collect())
     }
 
     /// A number that changes with the circuit, its models and the situations: what was learned from another one is worth nothing.
     pub fn mark(&self) -> Result<u64, String> {
         let mut mark: u64 = 0xcbf29ce484222325;
         for sim in self.situations.iter().flat_map(|s| &s.sims) {
-            let (sim, _, end) = self.bench(sim, &self.steps);
+            let (sim, _, _, end) = self.bench(sim, &self.steps);
             for byte in sim.deck(crate::seconds(end), crate::seconds(end / 300.0))?.bytes() {
                 mark = (mark ^ u64::from(byte)).wrapping_mul(0x100000001b3);
             }
@@ -349,7 +514,9 @@ impl<'a> Insider<'a> {
             readings.iter().map(|(s, h)| self.wider(l.ranges[s * self.hands.len() + h], *h)).collect()
         };
         let more = self.more(&looks, &own, steps.len(), &all);
-        let looks = looks.iter().map(|l| Look { ranges: own(l), ..*l }).collect();
+        let short = |l: &Look| Look { ranges: own(l), ..*l };
+        let looks = looks.iter().map(short).collect();
+        let beyond = self.look_beyond(&steps, corners)?.iter().map(|(name, l)| (name.clone(), short(l))).collect();
         Ok(Knowledge {
             faults: all.into_iter().map(|f| f.1).collect(),
             situations: self.situations.iter().map(|s| s.name.clone()).collect(),
@@ -358,6 +525,7 @@ impl<'a> Insider<'a> {
             rest: self.rest,
             readings,
             looks,
+            beyond,
             silent,
             more,
         })
@@ -371,7 +539,6 @@ impl<'a> Insider<'a> {
         steps: usize,
         faults: &[(Option<Fault>, Vec<String>)],
     ) -> Vec<(String, Vec<String>)> {
-        let apart = |a: Range, b: Range| a.1 < b.0 || b.1 < a.0;
         let wide = |r: Range| (r.0 - 50 - r.0.abs() / 50, r.1 + 50 + r.1.abs() / 50);
         let nets = self.circuit.nets();
         let whole: Vec<(&Look, Vec<Range>)> = looks.iter().filter(|l| l.fault == 0).map(|l| (l, own(l))).collect();
@@ -426,29 +593,30 @@ impl<'a> Insider<'a> {
     }
 
     /// Faults with which the program runs and may see nothing amiss, each with the share of its situations in which that is so: 1 if it never notices. Reckoned from one round
-    /// of learning, with all it can do: what it learns to do later is less.
+    /// of learning, with all it can do: what it learns to do later is less. It asks nobody.
     pub fn blind(&self, faults: &[Fault], corners: &[Corner], whole: u32) -> Result<BTreeMap<String, f64>, String> {
+        Ok(self.round(faults, corners, whole)?.blind(&Way::default()))
+    }
+
+    /// Look at each of these faults once, with all that the chip can do.
+    pub fn round(&self, faults: &[Fault], corners: &[Corner], whole: u32) -> Result<Round, String> {
         let all = self.different(faults);
         let broken: Vec<_> = all.iter().map(|f| f.0).collect();
-        let (looks, silent) = self.look(&self.steps, &broken, corners, whole)?;
+        let (mut looks, silent) = self.look(&self.steps, &broken, corners, whole)?;
         if silent[0] > 0 {
             return Err("with nothing broken the program does not run everywhere".into());
         }
+        let mut beyond = self.look_beyond(&self.steps, corners)?;
         let count = self.steps.len() * self.hands.len();
-        let wide = |l: &Look, r: usize| self.wider(l.ranges[r], r % self.hands.len());
-        let read: Vec<usize> =
-            (0..count).filter(|r| self.can(r / self.hands.len(), Some(r % self.hands.len()))).collect();
-        let whole: Vec<&Look> = looks.iter().filter(|l| l.fault == 0).collect();
-        let apart = |a: Range, b: Range| a.1 < b.0 || b.1 < a.0;
-        // it knows not in which situation it is: what looks like a whole board in any looks whole
-        let shows = |l: &Look| whole.iter().all(|w| read.iter().any(|r| apart(wide(l, *r), wide(w, *r))));
-        let mut out = BTreeMap::new();
-        for look in looks.iter().filter(|l| l.fault > 0 && !shows(l)) {
-            for name in &all[look.fault].1 {
-                *out.entry(name.clone()).or_insert(0.0) += 1.0 / self.situations.len() as f64;
-            }
-        }
-        Ok(out)
+        let wide = |l: &mut Look| {
+            l.ranges.truncate(count);
+            l.ranges.iter_mut().enumerate().for_each(|(r, range)| *range = self.wider(*range, r % self.hands.len()));
+        };
+        looks.iter_mut().for_each(wide);
+        beyond.iter_mut().for_each(|b| wide(&mut b.1));
+        let read = (0..count).filter(|r| self.can(r / self.hands.len(), Some(r % self.hands.len()))).collect();
+        let names = all.into_iter().map(|f| f.1).collect();
+        Ok(Round { names, situations: self.situations.len(), looks, beyond, read })
     }
 
     /// The circuit made easier to know: at which nets the chip's spare pins would show the most, if `spare` of them could listen there. Each of them measures
@@ -490,7 +658,6 @@ impl<'a> Insider<'a> {
             };
             (mv(r.0, error.lo, -1.0), mv(r.1, error.hi, 1.0))
         };
-        let apart = |a: Range, b: Range| a.1 < b.0 || b.1 < a.0;
         let taken: BTreeSet<Node> =
             self.hands.iter().filter(|h| h.measures.is_some()).map(|h| self.circuit.root(h.pin)).collect();
         // where nobody has said what voltage there may be, an ear may be the end of the chip. At its own pins it has always lived
@@ -587,6 +754,17 @@ impl<'a> Insider<'a> {
         all: &[(Option<Fault>, Sim<'a>, Corner)],
         guess: bool,
     ) -> Result<Vec<Option<Vec<i32>>>, String> {
+        Ok(self.talk_to(known, all, guess)?.into_iter().map(|seen| seen.map(|s| s.0)).collect())
+    }
+
+    /// The same, and what comes of the talk, if there is anybody to talk to.
+    #[allow(clippy::type_complexity)]
+    pub fn talk_to(
+        &self,
+        known: &Knowledge,
+        all: &[(Option<Fault>, Sim<'a>, Corner)],
+        guess: bool,
+    ) -> Result<Vec<Option<(Vec<i32>, Option<[i32; 3]>)>>, String> {
         let all: Vec<_> = all.iter().map(|(f, s, c)| (*f, s, *c)).collect();
         let one = |r: Range| {
             if r == (0, 1) {
@@ -597,12 +775,111 @@ impl<'a> Insider<'a> {
                 r.0
             }
         };
-        let read = |seen: Vec<Range>| known.readings.iter().map(|(s, h)| one(seen[s * self.hands.len() + h])).collect();
+        let read = |(seen, talk): Seen| {
+            let read = known.readings.iter().map(|(s, h)| one(seen[s * self.hands.len() + h])).collect();
+            (read, talk.map(|t| t.map(one)))
+        };
         Ok(self.play(&known.steps, &all)?.into_iter().map(|seen| seen.map(read)).collect())
     }
 }
 
+/// Between what each reading lies, on all benches of the same.
+fn together(all: impl Iterator<Item = ((usize, usize), Option<Seen>)>) -> BTreeMap<(usize, usize), Seen> {
+    let mut out: BTreeMap<(usize, usize), Seen> = BTreeMap::new();
+    let wider = |a: &mut Range, b: Range| *a = (a.0.min(b.0), a.1.max(b.1));
+    for (who, seen) in all {
+        let Some((ranges, talk)) = seen else { continue };
+        let look = out.entry(who).or_insert_with(|| (ranges.clone(), talk));
+        look.0.iter_mut().zip(ranges).for_each(|(a, b)| wider(a, b));
+        look.1.iter_mut().flatten().zip(talk.into_iter().flatten()).for_each(|(a, b)| wider(a, b));
+    }
+    out
+}
+
+/// Nobody is there to answer.
+fn asleep(talk: Talk) -> Talk {
+    [talk[0], (0, 0), (0, 0)]
+}
+
+fn apart(a: Range, b: Range) -> bool {
+    a.1 < b.0 || b.1 < a.0
+}
+
+impl Way {
+    /// How the talk may go with this look: with somebody awake, and if that is not sure, with nobody.
+    fn talks(&self, look: &Look) -> Vec<Option<Talk>> {
+        match look.talk {
+            Some(talk) if self.asks && !self.awake.contains(&look.situation) => vec![Some(talk), Some(asleep(talk))],
+            talk => vec![talk],
+        }
+    }
+
+    /// Does the talk tell these two apart, each with its situation?
+    fn tells(&self, (a, in_a): (Option<Talk>, usize), (b, in_b): (Option<Talk>, usize)) -> bool {
+        let (Some(a), Some(b)) = (a, b) else { return false };
+        // it is told only what it hears
+        let told = self.told.as_ref().is_some_and(|t| a[1] == (1, 1) && b[1] == (1, 1) && t[in_a] != t[in_b]);
+        told || self.itself && apart(a[0], b[0]) || self.asks && (apart(a[1], b[1]) || apart(a[2], b[2]))
+    }
+}
+
+impl Round {
+    fn like(&self, way: &Way, (a, talk): (&Look, Option<Talk>), b: &Look) -> bool {
+        !self.read.iter().any(|r| apart(a.ranges[*r], b.ranges[*r]))
+            && way.talks(b).into_iter().any(|t| !way.tells((talk, a.situation), (t, b.situation)))
+    }
+
+    /// Faults with which the program runs and may see nothing amiss, each with the share of its situations in which that is so. Where the others may be awake or asleep, each is
+    /// half of it.
+    pub fn blind(&self, way: &Way) -> BTreeMap<String, f64> {
+        let mut out = BTreeMap::new();
+        for look in self.looks.iter().filter(|l| l.fault > 0) {
+            let talks = way.talks(look);
+            let share = 1.0 / (self.situations * talks.len()) as f64;
+            for talk in talks {
+                // it knows not in which situation it is: what looks like a whole board in any looks whole
+                if self.looks.iter().any(|w| w.fault == 0 && self.like(way, (look, talk), w)) {
+                    self.names[look.fault].iter().for_each(|name| *out.entry(name.clone()).or_insert(0.0) += share);
+                }
+            }
+        }
+        out
+    }
+
+    /// Faults that may look like something that is broken where the board ends, and like what.
+    pub fn or_beyond(&self, way: &Way) -> BTreeMap<String, BTreeSet<String>> {
+        let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for look in self.looks.iter().filter(|l| l.fault > 0) {
+            for talk in way.talks(look) {
+                for (what, _) in self.beyond.iter().filter(|(_, b)| self.like(way, (look, talk), b)) {
+                    for name in &self.names[look.fault] {
+                        out.entry(name.clone()).or_default().insert(what.clone());
+                    }
+                }
+            }
+        }
+        out
+    }
+}
+
 impl Knowledge {
+    /// What fits these readings and the talk. `told`: the situation in which the others say they all are, if they say anything. And what fits of all that may be broken where the board ends.
+    pub fn found_by(&self, read: &[i32], talk: Option<[i32; 3]>, way: &Way, told: usize) -> (Found, Vec<String>) {
+        let talk = talk.map(|t| t.map(|v| (v, v)));
+        let fits = |l: &Look| {
+            l.ranges.iter().zip(read).all(|(r, v)| r.0 <= *v && *v <= r.1)
+                && way.talks(l).into_iter().any(|t| !way.tells((talk, told), (t, l.situation)))
+        };
+        let all: BTreeSet<usize> = self.looks.iter().filter(|l| fits(l)).map(|l| l.fault).collect();
+        let beyond: BTreeSet<String> = self.beyond.iter().filter(|b| fits(&b.1)).map(|b| b.0.clone()).collect();
+        let found = match all.first() {
+            None => Found::Unknown,
+            Some(0) => Found::Nothing,
+            Some(_) => Found::OneOf(all.into_iter().collect()),
+        };
+        (found, beyond.into_iter().collect())
+    }
+
     /// What fits these readings, one for each of [`Knowledge::readings`]. `told`: somebody outside knows in which situations it may be.
     pub fn found(&self, read: &[i32], told: impl Fn(usize) -> bool) -> Found {
         let fits = |l: &&Look| told(l.situation) && l.ranges.iter().zip(read).all(|(r, v)| r.0 <= *v && *v <= r.1);

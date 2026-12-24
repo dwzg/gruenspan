@@ -15,7 +15,7 @@
 //! `witness.rs`) are `heard`, `switched` and `once`. For all of these nothing is written. `often` tries each fault on 24 other boards instead of 6.
 //!
 //! `cargo run --release -p can-node --example knows`
-use can_node::inside::{insider, wakes};
+use can_node::inside::{Bus, insider, wakes};
 use can_node::scenes::{node, scenes};
 use can_node::{CanNode, Ignition, circuit};
 use gruenspan::fault::sabotage;
@@ -86,6 +86,7 @@ fn main() -> Result<(), String> {
 
     // boards it has never seen: a whole one 300 times, and each broken one 6 times
     let boards = [(9.6, true), (12.4, true), (15.2, true), (10.3, false), (12.9, false), (14.7, false)];
+    let buses = [Bus { others: 2.0, metres: 3.0, ..Bus::SHORT }, Bus { others: 7.0, metres: 12.0, ..Bus::SHORT }];
     let mut all = vec![];
     let mut who = vec![];
     for (n, names) in known.faults.iter().enumerate() {
@@ -99,7 +100,7 @@ fn main() -> Result<(), String> {
             for (i, (battery, on)) in boards.iter().enumerate() {
                 all.push((
                     fault,
-                    wakes(&c, &p, *battery, *on),
+                    wakes(&c, &p, *battery, *on, buses[i % 2]),
                     Corner::Mixed(if often { 500_000 } else { 5000 } + 1000 * n as u32 + 6 * round + i as u32),
                 ));
                 who.push(n);

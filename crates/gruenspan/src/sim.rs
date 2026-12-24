@@ -289,6 +289,14 @@ impl<'a> Sim<'a> {
         self
     }
 
+    /// What a cable has between two of its wires, or one of them and ground.
+    pub fn wires(mut self, a: impl Into<Node>, b: impl Into<Node>, farads: Farads) -> Self {
+        self.count += 1;
+        let (a, b) = (held(a.into()), held(b.into()));
+        self.lines.push((format!("Cbench{} {a} {b} {:e}", self.count, farads.mid()), None));
+        self
+    }
+
     /// A net tied to a voltage through a resistor, as far as `on` says: 1 is on, 0 is off.
     pub fn pull(mut self, node: impl Into<Node>, volts: f64, ohms: Ohms, on: Wave) -> Self {
         let node = held(node.into());
