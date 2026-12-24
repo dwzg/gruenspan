@@ -34,6 +34,8 @@ pub struct Quantity<U> {
     pub lo: f64,
     pub hi: f64,
     pub basis: Basis,
+    /// How far it may go by the end of a life in its maker's test, as a share of itself, and what test that is.
+    pub drifts: Option<(f64, &'static str)>,
     unit: PhantomData<U>,
 }
 
@@ -52,7 +54,7 @@ impl<U> PartialEq for Quantity<U> {
 
 impl<U> Quantity<U> {
     pub const fn new(lo: f64, hi: f64) -> Self {
-        Quantity { lo, hi, basis: Basis::Given, unit: PhantomData }
+        Quantity { lo, hi, basis: Basis::Given, drifts: None, unit: PhantomData }
     }
 
     /// Up to another value.
@@ -79,6 +81,19 @@ impl<U> Quantity<U> {
     /// Nobody has. Say what it is and where it is from.
     pub const fn unchecked(self, what: &'static str) -> Self {
         Quantity { basis: Basis::Unchecked(what), ..self }
+    }
+
+    /// It gets old: by the end of its maker's life test it may be more or less by this share. Say which test, and who says so.
+    pub const fn drifts(self, share: f64, test: &'static str) -> Self {
+        Quantity { drifts: Some((share, test)), ..self }
+    }
+
+    /// Where it may be after so many of these lives. The makers give one point, the end of the first: the way there and beyond is taken as straight. What nobody has said anything about stays as it is, and what is above nothing stays so.
+    pub fn after(self, lives: f64) -> Self {
+        let far = self.drifts.map_or(0.0, |d| d.0 * lives);
+        let lo = self.lo - self.lo.abs() * far;
+        let lo = if self.lo > 0.0 { lo.max(self.lo / 20.0) } else { lo };
+        Quantity { lo, hi: self.hi + self.hi.abs() * far, ..self }
     }
 
     pub fn mid(self) -> f64 {

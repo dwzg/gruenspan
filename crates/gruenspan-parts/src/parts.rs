@@ -1,5 +1,6 @@
 //! What one can buy.
 use gruenspan::prelude::*;
+use std::f64::consts::TAU;
 
 /// The datasheets the numbers here are from, each with its revision. Where they are to be had: `docs/datasheets.md`.
 /// Every one takes the page, and the table or figure where there are several.
@@ -45,6 +46,12 @@ macro_rules! sheet {
     };
     (R0805, $at:literal) => {
         concat!("UNI-ROYAL thick film chip resistors, ", $at)
+    };
+    (X7R, $at:literal) => {
+        concat!("Yageo X7R, for CC0805KRX7R9BB104, ", $at)
+    };
+    (RVT, $at:literal) => {
+        concat!("RVT series, LCSC C51018397, ", $at)
     };
     (SWPA, $at:literal) => {
         concat!("Sunlord SWPA series, 1 April 2019, ", $at)
@@ -143,7 +150,10 @@ impl Resistor {
     pub const HEAT: Watts = watts(0.125).source(sheet!(R0805, "page 4"));
 
     pub fn new(value: f64) -> Self {
-        Resistor { ohms: ohms(value).tol(0.01) }
+        // (and 50 milliohm, which are nothing here)
+        let test =
+            sheet!(R0805, "page 7: 1 % after 1000 h at 70 degrees with the most voltage, on for 1.5 h of each 2");
+        Resistor { ohms: ohms(value).tol(0.01).drifts(0.01, test) }
     }
 
     const STOCK: Stock = &[
@@ -188,6 +198,9 @@ impl Spice<TwoPins> for Resistor {
     }
 }
 
+/// Tan of the angle of an electrolytic capacitor's losses at 120 Hz, at most.
+const LOSES: f64 = 0.14;
+
 /// Ceramic, or electrolytic with plus at `a`.
 #[derive(Clone, Debug)]
 pub struct Capacitor {
@@ -198,17 +211,20 @@ pub struct Capacitor {
     pub value: String,
     /// Quick enough for what switches: a ceramic one.
     pub quick: bool,
+    /// What it has in series with itself.
+    pub loses: Option<Ohms>,
 }
 
 impl Capacitor {
     /// 0805 where nothing else is said.
     pub fn ceramic(farads_: f64, stands: f64) -> Self {
         Capacitor {
-            farads: farads(farads_).tol(0.2),
+            farads: farads(farads_).tol(0.2).drifts(0.2, sheet!(X7R, "page 25: 15 %, and 20 % where much is in little room, after 1000 h at 125 degrees and 1.5 or 2 times its voltage")),
             stands: volts(-stands).to(stands),
             footprint: C0805,
             value: format!("{} {stands}V", short(farads_)),
             quick: true,
+            loses: None,
         }
     }
 
@@ -221,10 +237,23 @@ impl Capacitor {
         Capacitor { value: "100n".into(), ..Self::ceramic(100e-9, 50.0) }
     }
 
-    /// 6.3 x 5.4 mm
+    /// 6.3 x 5.4 mm, for 35 V or more.
     pub fn electrolytic(farads_: f64, stands: f64) -> Self {
         let footprint = "Capacitor_SMD:CP_Elec_6.3x5.4";
-        Capacitor { stands: volts(0.0).to(stands), footprint, quick: false, ..Self::ceramic(farads_, stands) }
+        let test = sheet!(
+            RVT,
+            "page 1: after 2000 h at 105 degrees and its voltage, 30 % of what it holds, and three times the losses"
+        );
+        // at 120 Hz. With what is quicker it loses less, and nobody says how much
+        let ohms = ohms(1e-3).to(LOSES / (TAU * 120.0 * farads_)).source(sheet!(RVT, "page 1: tan 0.14 from 35 V up"));
+        Capacitor {
+            stands: volts(0.0).to(stands),
+            footprint,
+            quick: false,
+            farads: farads(farads_).tol(0.2).drifts(0.3, test),
+            loses: Some(ohms.drifts(2.0, test)),
+            ..Self::ceramic(farads_, stands)
+        }
     }
 
     const STOCK: Stock = &[
@@ -262,7 +291,11 @@ impl Part for Capacitor {
 
 impl Spice<TwoPins> for Capacitor {
     fn spice(&self, pins: &TwoPins, deck: &mut Deck) {
-        deck.capacitor(&deck.net(pins.a), &deck.net(pins.b), self.farads);
+        let (a, b) = (deck.net(pins.a), deck.net(pins.b));
+        let Some(ohms) = self.loses else { return deck.capacitor(&a, &b, self.farads) };
+        let inner = deck.inner("foil");
+        deck.capacitor(&a, &inner, self.farads);
+        deck.resistor(&inner, &b, ohms);
     }
 }
 
@@ -270,7 +303,11 @@ impl Spice<TwoPins> for Capacitor {
 pub struct Coil22u;
 
 impl Coil22u {
-    pub const INDUCTANCE: Henries = henries(17.6e-6).to(26.4e-6).source(sheet!(SWPA, "page 12"));
+    /// How it ages is said of another coil of the same series.
+    pub const INDUCTANCE: Henries = henries(17.6e-6).to(26.4e-6).source(sheet!(SWPA, "page 12")).drifts(
+        0.1,
+        "Sunlord SWPA3015S221MT, SWPA0705260037 Rev. 07, 7.12: 10 % after 1000 h at 85 degrees with the current it is made for",
+    );
     pub const RESISTANCE: Ohms = ohms(0.129).to(0.168).source(sheet!(SWPA, "page 12"));
     /// Where it has lost some 30 % of its inductance.
     pub const SATURATES: Amps = amps(1.6).source(sheet!(SWPA, "pages 12 and 20"));

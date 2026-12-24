@@ -199,11 +199,18 @@ fn an_input_for_a_car_lives_in_a_car_and_one_for_a_truck_in_a_truck() {
 
 #[test]
 fn a_bulk_capacitor_for_a_truck_may_be_too_small_and_too_large() {
-    let with =
-        |farads| CarInput { bulk: Capacitor::electrolytic(farads, 100.0), ..CarInput::for_24v(volts(18.0).to(32.0)) };
-    let small = sent(&truck_24v(), with(4.7e-6));
-    assert!(small.len() == 1 && small[0].contains("power.supply.ic sees from vin to gnd"), "{small:#?}");
-    let large = sent(&truck_24v(), with(220e-6));
+    let with = |bulk| CarInput { bulk, twice: Twice::default(), ..CarInput::for_24v(volts(18.0).to(32.0)) };
+    let bulk = |farads| Capacitor::electrolytic(farads, 100.0);
+    // the largest that the maker has for 100 V: alone it loses too much, so there are two
+    for farads in [4.7e-6, 47e-6] {
+        let small = sent(&truck_24v(), with(bulk(farads)));
+        assert!(small.len() == 1 && small[0].contains("power.supply.ic sees from vin to gnd"), "{small:#?}");
+    }
+    // they may lose less than their maker says. Then what flows into a large one is too much for the diode
+    let better = |farads| Capacitor { loses: None, ..bulk(farads) };
+    let wrong = sent(&truck_24v(), with(better(94e-6)));
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    let large = sent(&truck_24v(), with(better(220e-6)));
     assert!(!large.is_empty() && large.iter().all(|w| w.contains("power.input.reverse")), "{large:#?}");
 }
 

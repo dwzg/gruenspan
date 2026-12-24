@@ -23,6 +23,7 @@ pub struct Guest<'a> {
     needs: f64,
     busy: Busy<'a>,
     settings: Vec<Fault>,
+    ages: Vec<(String, f64)>,
     expected: Vec<Box<dyn Expects<'a> + 'a>>,
 }
 
@@ -75,6 +76,7 @@ impl<'a> Guest<'a> {
             settles: settles.mid(),
             needs: needs.mid(),
             settings: vec![],
+            ages: vec![],
             busy: Box::new(|sim, _| sim),
             expected: vec![],
         }
@@ -96,6 +98,12 @@ impl<'a> Guest<'a> {
     /// With one of its board's [settings](crate::Circuit::settings) made.
     pub fn set(mut self, setting: Fault) -> Self {
         self.settings.push(setting);
+        self
+    }
+
+    /// Its parts have so many lives behind them: see [`Sim::aged`].
+    pub fn aged(mut self, who: &str, lives: f64) -> Self {
+        self.ages.push((who.into(), lives));
         self
     }
 
@@ -215,7 +223,8 @@ impl<'a> Guest<'a> {
             false => Wave::Points(on(&behind, calm)),
         };
 
-        let mut sim = self.settings.iter().fold(Sim::new(self.circuit).at(corner), |sim, s| sim.broken(*s));
+        let sim = self.settings.iter().fold(Sim::new(self.circuit).at(corner), |sim, s| sim.broken(*s));
+        let mut sim = self.ages.iter().fold(sim, |sim, (who, lives)| sim.aged(who, *lives));
         let all = [self.supply].into_iter().chain(self.switched.iter().copied());
         for (i, line) in all.enumerate() {
             sim = sim.drive_through(line, gets.clone(), through(if i == 0 { BATTERY } else { 10.0 }));

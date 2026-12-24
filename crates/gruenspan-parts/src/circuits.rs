@@ -104,7 +104,7 @@ impl CarInput {
             battery,
             stopper: Tvs::SMCJ58A,
             bulk: Capacitor::electrolytic(47e-6, 100.0),
-            twice: Twice::default(),
+            twice: Twice { bulk: true, ..Twice::default() },
         }
     }
 }

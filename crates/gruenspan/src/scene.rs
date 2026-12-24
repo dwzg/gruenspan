@@ -80,8 +80,13 @@ impl<'a> Scene<'a> {
     }
 
     /// The same with one of the board's [settings](crate::Circuit::settings) made.
-    pub fn set(mut self, setting: Fault) -> Self {
-        self.sim = self.sim.broken(setting);
+    pub fn set(self, setting: Fault) -> Self {
+        self.with(|sim| sim.broken(setting))
+    }
+
+    /// The same on another bench: `with(|sim| sim.at(Corner::Lows).aged("", 1.0))`.
+    pub fn with(mut self, what: impl FnOnce(Sim<'a>) -> Sim<'a>) -> Self {
+        self.sim = what(self.sim);
         self
     }
 

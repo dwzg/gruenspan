@@ -87,6 +87,9 @@ pub struct Deck<'a> {
     circuit: &'a Circuit,
     id: usize,
     corner: Corner,
+    lives: f64,
+    /// Each value of the part: what test says how it ages.
+    tests: Vec<Option<&'static str>>,
     /// The pins of the part that have a name of their own: where the current is asked for, or where it is broken.
     own: Vec<Pin>,
     count: usize,
@@ -107,7 +110,8 @@ impl Deck<'_> {
     pub fn pick<U>(&mut self, q: Quantity<U>) -> f64 {
         self.picked += 1;
         let path = self.circuit.parts().nth(self.id).map_or("", |p| p.path.as_str());
-        self.corner.pick(q, path, self.picked)
+        self.tests.push(q.drifts.map(|d| d.1));
+        self.corner.pick(q.after(self.lives), path, self.picked)
     }
 
     /// A net inside the part.
@@ -145,6 +149,11 @@ impl Deck<'_> {
         let value = self.pick(henries);
         self.element('L', format!("{a} {b} {value:e}"));
     }
+}
+
+/// Is it this part, or one in this block? Nothing is all there is.
+fn under(path: &str, block: &str) -> bool {
+    block.is_empty() || path.strip_prefix(block).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
 }
 
 fn name_of(c: &Circuit, node: Node) -> String {
@@ -205,6 +214,8 @@ pub struct Sim<'a> {
     without: Vec<String>,
     corners: Vec<f64>,
     broken: Vec<Fault>,
+    /// How many lives which parts or blocks have behind them. The last one counts.
+    ages: Vec<(String, f64)>,
 }
 
 impl<'a> Sim<'a> {
@@ -218,6 +229,7 @@ impl<'a> Sim<'a> {
             without: vec![],
             corners: vec![],
             broken: vec![],
+            ages: vec![],
         }
     }
 
@@ -228,6 +240,24 @@ impl<'a> Sim<'a> {
     /// Where in their ranges the values lie. In the middle, where nothing is said.
     pub fn at(self, corner: Corner) -> Self {
         Sim { corner, ..self }
+    }
+
+    /// This part, or all in this block, or all if it is `""`: they have so many lives behind them, each as long as in its maker's test: see [`Quantity::drifts`]. Said more than once, the last one counts. Where nobody has said how a value ages it stays new: [`Sim::ageing`].
+    pub fn aged(mut self, who: &str, lives: f64) -> Self {
+        self.ages.push((who.into(), lives));
+        self
+    }
+
+    /// For each part that has values in the simulation, or nobody knows of: the tests that say how these age. Empty where nobody says anything.
+    pub fn ageing(&self) -> Vec<(&'a str, BTreeSet<&'static str>)> {
+        let mut out = vec![];
+        for (id, part) in self.circuit.parts().enumerate().filter(|(_, p)| !p.gone && p.modelled) {
+            let deck = self.part(id, part, vec![]);
+            if !deck.text.is_empty() {
+                out.push((part.path.as_str(), deck.tests.into_iter().flatten().collect()));
+            }
+        }
+        out
     }
 
     /// Meter the current into every pin. It takes about twice as long.
@@ -371,10 +401,16 @@ impl<'a> Sim<'a> {
 
     /// What a part writes, with names of their own for these of its pins.
     fn elements(&self, id: usize, part: &PartInfo, own: Vec<Pin>) -> String {
+        self.part(id, part, own).text
+    }
+
+    fn part(&self, id: usize, part: &PartInfo, own: Vec<Pin>) -> Deck<'a> {
         let (circuit, corner) = (self.circuit, self.corner);
-        let mut deck = Deck { circuit, id, corner, own, count: 0, picked: 0, text: String::new() };
+        let lives = self.ages.iter().rev().find(|a| under(&part.path, &a.0)).map_or(0.0, |a| a.1);
+        let mut deck =
+            Deck { circuit, id, corner, lives, tests: vec![], own, count: 0, picked: 0, text: String::new() };
         (part.spice)(&mut deck);
-        deck.text
+        deck
     }
 
     /// A source tied to nothing that bends just before and just after each corner of the others.
