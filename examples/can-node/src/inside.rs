@@ -33,6 +33,7 @@ pub fn insider<'a>(c: &'a Circuit, p: &'a Ports) -> Insider<'a> {
         drives: ohms(30.0),
         high: Esp32C3::HIGH.mid(),
         low: Esp32C3::LOW.mid(),
+        samples: Esp32C3::SAMPLES,
     };
     // it runs while it has its supply and EN, and it has begun only if IO2 and IO9 were high as EN came
     let runs = move |t: &Traces, from: f64, till: f64| {

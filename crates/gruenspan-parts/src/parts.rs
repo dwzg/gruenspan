@@ -1040,6 +1040,9 @@ impl Esp32C3 {
     pub const PULLS: Ohms =
         ohms(31.5e3).to(58.5e3).unchecked("45 k typical, ESP32-C3-WROOM-02, v1.7, page 21, table 6-3; 30 % is a guess");
 
+    /// Its ADC takes 100,000 samples a second at most (ESP32-C3 series datasheet, v2.5, page 57, table 5-6).
+    pub const SAMPLES: f64 = 1e-5;
+
     /// The number of the pin that is on a net.
     pub fn gpio(c: &Circuit, ic: &Placed<Self>, node: impl Into<Node>) -> Result<u8, String> {
         let on = c.pins_on(ic, node);

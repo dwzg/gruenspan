@@ -68,7 +68,7 @@ fn board() -> (Circuit, ChipPins, Node) {
 }
 
 fn insider<'a>(c: &'a Circuit, p: &ChipPins, plug: Node, measures: bool) -> Insider<'a> {
-    let chip = Chip { supply: p.supply, pulls: ohms(45e3), drives: ohms(30.0), high: 0.75, low: 0.25 };
+    let chip = Chip { supply: p.supply, pulls: ohms(45e3), drives: ohms(30.0), high: 0.75, low: 0.25, samples: 1e-6 };
     let (supply, gnd) = (p.supply, p.gnd);
     let it = Insider::new(c, chip, 1e-4, move |t, from, till| t.across(supply, gnd).between(from, till).min() > 3.0);
     let it = if measures { it.analog("volts", p.volts, volts(0.0).to(3.3), volts(-0.03).to(0.03), 1e-5) } else { it };

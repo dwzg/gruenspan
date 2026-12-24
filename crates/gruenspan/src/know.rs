@@ -40,6 +40,8 @@ pub struct Chip {
     /// Shares of its supply: from here up it sees a high, from there down a low. Between them nobody knows.
     pub high: f64,
     pub low: f64,
+    /// So long a voltage has to stay for it to be measured, in seconds.
+    pub samples: f64,
 }
 
 struct Hand {
@@ -107,6 +109,15 @@ pub struct Knowledge {
     pub silent: Vec<usize>,
     /// Nets at which one more pin that measures would show faults that nothing shows now. Those that show the most come first.
     pub more: Vec<(String, Vec<String>)>,
+}
+
+/// Where spare pins of the chip would show the most.
+#[derive(Clone, Debug)]
+pub struct Ears {
+    /// The nets, with their names, and through how large a divider: 1 is a wire.
+    pub at: Vec<(Node, String, f64)>,
+    /// The faults that they show and that nothing shows now.
+    pub shows: Vec<String>,
 }
 
 /// What it makes of its readings.
@@ -397,8 +408,112 @@ impl<'a> Insider<'a> {
         if self.hands[hand].measures.is_none() {
             return r;
         }
-        let more = |v: i32| 5 + v / 50;
-        (r.0 - more(r.0), r.1 + more(r.1))
+        (self.more_than(r.0, -1.0), self.more_than(r.1, 1.0))
+    }
+
+    fn more_than(&self, v: i32, sign: f64) -> i32 {
+        v + sign as i32 * (5 + v / 50)
+    }
+
+    /// Whether this step is long enough for this pin to read something. `None`: for any that measures.
+    fn can(&self, step: usize, hand: Option<usize>) -> bool {
+        hand.is_some_and(|h| self.hands[h].measures.is_none()) || self.steps[step].long >= self.chip.samples
+    }
+
+    /// The circuit made easier to know: at which nets the chip's spare pins would show the most, if `spare` of them could listen there. Each of them measures
+    /// `range`, and may be off by `error`. For each number of ears the best places, and the best of those that need no part. It is reckoned from one round of learning, as if
+    /// an ear changed nothing where it listens: build it, and learn again.
+    pub fn ears(
+        &self,
+        faults: &[Fault],
+        corners: &[Corner],
+        whole: u32,
+        spare: usize,
+        (range, error): (Volts, Volts),
+    ) -> Result<Vec<Ears>, String> {
+        let all = self.different(faults);
+        let broken: Vec<_> = all.iter().map(|f| f.0).collect();
+        let (looks, _) = self.look(&self.steps, &broken, corners, whole)?;
+        let nets: Vec<Node> = self.circuit.nets().into_iter().collect();
+        let hands = self.steps.len() * self.hands.len();
+        let supply = self.circuit.voltage(self.chip.supply).map_or(range.hi, |v| v.hi);
+        let at = |s: usize, n: usize| hands + s * nets.len() + n;
+        // the highest that there is with nothing broken: beyond the supply it takes a divider
+        let most = |n: usize| {
+            let seen = looks
+                .iter()
+                .filter(|l| l.fault == 0)
+                .flat_map(|l| (0..self.steps.len()).map(move |s| l.ranges[at(s, n)].1));
+            let said = self.circuit.voltage(nets[n]).map_or(0.0, |v| v.hi);
+            said.max(f64::from(seen.max().unwrap_or(0)) / 1000.0)
+        };
+        let times: Vec<f64> =
+            (0..nets.len()).map(|n| if most(n) > supply + 0.1 { most(n) / range.hi } else { 1.0 }).collect();
+        // what an ear makes of a net: the ADC's error, and 2 % for a divider's resistors
+        let hears = |r: Range, n: usize| {
+            let (lo, hi) = (range.lo * times[n] * 1000.0, range.hi * times[n] * 1000.0);
+            let two = if times[n] > 1.0 { 0.02 } else { 0.0 };
+            let mv = |v: i32, off: f64, sign: f64| {
+                let v = f64::from(v).clamp(lo, hi);
+                self.more_than((v + off * times[n] * 1000.0 + sign * two * v).round() as i32, sign)
+            };
+            (mv(r.0, error.lo, -1.0), mv(r.1, error.hi, 1.0))
+        };
+        let apart = |a: Range, b: Range| a.1 < b.0 || b.1 < a.0;
+        let taken: BTreeSet<Node> =
+            self.hands.iter().filter(|h| h.measures.is_some()).map(|h| self.circuit.root(h.pin)).collect();
+        let free = |n: usize| !taken.contains(&nets[n]) && self.circuit.ground_net() != Some(nets[n]);
+        let free: Vec<usize> = (0..nets.len()).filter(|n| free(*n)).collect();
+        // for each look with something broken and each whole one: whether its own pins tell them apart, and which nets would
+        let tells = |l: &Look, w: &Look| {
+            let own = (0..hands).filter(|r| self.can(r / self.hands.len(), Some(r % self.hands.len()))).any(|r| {
+                let h = r % self.hands.len();
+                apart(self.wider(l.ranges[r], h), self.wider(w.ranges[r], h))
+            });
+            let net = |n: &usize| {
+                let steps = (0..self.steps.len()).filter(|s| self.can(*s, None));
+                steps.into_iter().any(|s| apart(hears(l.ranges[at(s, *n)], *n), hears(w.ranges[at(s, *n)], *n)))
+            };
+            (own, free.iter().copied().filter(|n| net(n)).collect::<BTreeSet<usize>>())
+        };
+        let tables: Vec<(usize, Vec<(bool, BTreeSet<usize>)>)> = looks
+            .iter()
+            .filter(|l| l.fault != 0)
+            .map(|l| (l.fault, looks.iter().filter(|w| w.fault == 0).map(|w| tells(l, w)).collect()))
+            .collect();
+        let seen = |ears: &[usize]| -> BTreeSet<usize> {
+            let shows = |t: &(bool, BTreeSet<usize>)| t.0 || ears.iter().any(|n| t.1.contains(n));
+            tables.iter().filter(|(_, whole)| whole.iter().all(shows)).map(|t| t.0).collect()
+        };
+        let own = seen(&[]);
+        let mut out: Vec<Ears> = vec![];
+        let mut sets: Vec<Vec<usize>> = vec![vec![]];
+        for _ in 0..spare {
+            let last = |set: &Vec<usize>| set.last().map_or(0, |l| l + 1);
+            sets = sets
+                .iter()
+                .flat_map(|set| free.iter().filter(move |n| **n >= last(set)).map(|n| [set.clone(), vec![*n]].concat()))
+                .collect();
+            let of: Vec<(Vec<usize>, BTreeSet<usize>)> =
+                sets.iter().map(|s| (s.clone(), seen(s).difference(&own).copied().collect())).collect();
+            let parts = |set: &[usize]| set.iter().filter(|n| times[**n] > 1.0).count();
+            let names = |shown: &BTreeSet<usize>| shown.iter().flat_map(|f| all[*f].1.clone()).collect::<Vec<_>>();
+            for without in [false, true] {
+                let may = of.iter().filter(|(set, shown)| !shown.is_empty() && (!without || parts(set) == 0));
+                let best = may.max_by_key(|(set, shown)| {
+                    (names(shown).len(), std::cmp::Reverse(parts(set)), std::cmp::Reverse(set.clone()))
+                });
+                let Some((set, shown)) = best else { continue };
+                let ears = Ears {
+                    at: set.iter().map(|n| (nets[*n], self.circuit.title(nets[*n]).to_string(), times[*n])).collect(),
+                    shows: names(shown),
+                };
+                if out.last().is_none_or(|o| o.shows != ears.shows) {
+                    out.push(ears);
+                }
+            }
+        }
+        Ok(out)
     }
 
     /// One reading after the other, each time the one that tells the most apart of what is not yet.
@@ -415,11 +530,13 @@ impl<'a> Insider<'a> {
                 pairs.push((i, j, if a.fault == 0 { looks.len() as u64 } else { 1 }));
             }
         }
+        let can: Vec<usize> =
+            (0..count).filter(|r| self.can(r / self.hands.len(), Some(r % self.hands.len()))).collect();
         let mut chosen = vec![];
         loop {
             let apart = |r: usize, i: usize, j: usize| wide[i][r].1 < wide[j][r].0 || wide[j][r].1 < wide[i][r].0;
             let worth = |r: usize| pairs.iter().filter(|(i, j, _)| apart(r, *i, *j)).map(|p| p.2).sum::<u64>();
-            let best = (0..count).map(|r| (worth(r), std::cmp::Reverse(r))).max();
+            let best = can.iter().map(|r| (worth(*r), std::cmp::Reverse(*r))).max();
             let Some((1.., std::cmp::Reverse(r))) = best else { break };
             pairs.retain(|(i, j, _)| !apart(r, *i, *j));
             chosen.push(r);
@@ -518,6 +635,17 @@ impl Knowledge {
     /// The number of a fault by one of its names.
     pub fn number(&self, name: &str) -> Option<usize> {
         self.faults.iter().position(|f| f.iter().any(|n| n == name))
+    }
+}
+
+impl fmt::Display for Ears {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let ear = |(_, name, times): &(Node, String, f64)| match *times {
+            1.0 => format!("{name} by a wire"),
+            t => format!("{name} through a divider by {t:.1}"),
+        };
+        let at: Vec<String> = self.at.iter().map(ear).collect();
+        write!(f, "{}: {} more, {}", at.join(" and "), self.shows.len(), self.shows.join(", "))
     }
 }
 
