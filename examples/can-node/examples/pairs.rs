@@ -22,10 +22,10 @@
 //!
 //! The first run said that nine pairs blind it. In six of them the first fault cures the second: a coil that is shorted does not mind being open as well. Now what does no harm any more is not counted.
 //!
-//! **But three of the four have the jumper in them, and that is no fault.** Somebody closes it where the node is the end of the bus, and all that we had played was a node that is not. What came of that is in `neighbours.rs`, the third round.
+//! **But three of the four have the jumper in them, and that is no fault.** Somebody closes it where the node is the end of the bus, and all that we had played was a node that is not. What came of that is in `neighbours.rs`, the third round. Since then the node also asks whether anybody confirms it, and so it does here: whoever runs this again finds less that is hidden.
 //!
 //! `cargo run --release -p can-node --example pairs` (`-- blind`: the second kind)
-use can_node::inside::{Bus, TOLD, insider, wakes};
+use can_node::inside::{AWAKE, Bus, TOLD, insider, wakes};
 use can_node::scenes::{node, scenes};
 use can_node_firmware::{inside, know};
 use gruenspan::fault::{Fault, sabotage};
@@ -72,7 +72,7 @@ fn quiet<'a>(
     days: &[(Sim<'a>, bool)],
     all: &[Vec<Fault>],
 ) -> Result<Vec<f64>, String> {
-    let way = Way { itself: true, told: Some(TOLD.to_vec()), ..Way::default() };
+    let way = Way { itself: true, asks: true, awake: AWAKE.to_vec(), told: Some(TOLD.to_vec()) };
     let mut out = vec![];
     for some in all.chunks(100) {
         let benches: Vec<_> = some

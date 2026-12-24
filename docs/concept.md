@@ -47,7 +47,7 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Twelve ideas, tried
+## Thirteen ideas, tried
 
 What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
@@ -294,7 +294,7 @@ So we let both ways compete, and a third: every node tells the others whether it
 | both, and the others tell of the ignition | 11.7 | 11.8 | 11.9 |
 | **as it is built: it listens to itself, and is told of the ignition** | | 12.0 | 12.1 |
 
-- **To ask whether anybody confirms is dead.** Beside the resistors it is worth 0.17 of a fault, and we had asked for a quarter.
+- **To ask whether anybody confirms is dead.** Beside the resistors it is worth 0.17 of a fault, and we had asked for a quarter. (Not where the node is the end of the bus: [idea 13](#13-sleeping-faults-in-pairs).)
 - **What the others know is worth one fault.** A wire of the ignition that is off, or shorted to ground, looks like an ignition that is off. Now the node says so after a second, and that it may as well be the others who are wrong.
 - **Mine, or behind my plug?** A bus that is shorted somewhere looks the same as one that is shorted here. Before, the node blamed itself. Now it says that it may be either. A cut wire of its own it tells from a bus that is cut further on, as then one of the two resistors is still there. One mistake is left: with somebody who holds the bus for ever it still blames itself alone once in 20. By the letter that breaks one of our rules. Its own pins say so before it asks anybody, so it says nothing against asking.
 
@@ -338,14 +338,48 @@ only where a whole board would never look the same at all pins at once, however 
 | large capacitor | 1 | |
 | diode behind the first | | dead: it takes 0.7 V more, and the node then tells its battery wrong. The program could be told, but the 0.7 V are gone |
 
-can-node has the three. We had guessed that 7.1 bad ones are left of 12.1. Reckoned are 7.0, the judge says 6.8, and no whole board of 300 was called broken. Twice in 520 the node named the wrong part, which it had not done before: with a broken resistor in the second divider at the ignition.
+can-node has the three. We had guessed that 7.1 bad ones are left of 12.1. Reckoned are 7.0, the judge says 6.8, and no whole board of 300 was called broken. Twice in 520 the node named the wrong part, which it had not done before: with a broken resistor in the second divider at the ignition. (That is mended: idea 13.)
 The new board also stands a supply that sinks to 4.7 V for 7 ms, and not only for 4.
 
-**That number flatters.** A witness tells that something is broken. A second guard hides it: when the first one is gone nobody will ever know, and from then on the node is as it was before. We count single faults, and it now takes two. How much longer that lasts nobody here can say, as we have no numbers for how often such parts break. And one surge
+**That number flatters.** It is that of a node somewhere along the bus: at its end more are left ([idea 13](#13-sleeping-faults-in-pairs)). And a witness tells that something is broken. A second guard hides it: when the first one is gone nobody will ever know, and from then on the node is as it was before. We count single faults, and it now takes two. How much longer that lasts nobody here can say, as we have no numbers for how often such parts break. And one surge
 may well break both.
 
 **The tool was wrong twice before it was right.** At first it took for granted that the chip knows what the battery has. A test on three parts found that. Then it held each pin by itself against all that it may ever read, and forgot that two pins at once say more. Now a whole board has to pass as whole at every step,
 and where it does not the tool says that nobody can tell. For a loose contact that is so everywhere.
+
+### 13. Sleeping faults, in pairs
+
+Now that three guards are there twice, a broken one is hidden for good. So which second fault makes a sleeping one deadly? [`pairs`](../crates/gruenspan/src/pairs.rs) plays each two faults that do no harm alone, in every scene, and says which of them one could have foretold by adding up what each takes from every limit. With the
+[rules and guesses](../examples/can-node/examples/pairs.rs) written before:
+
+| | We guessed | It is |
+|---|---|---|
+| pairs that do harm, of 1128 | 30 | 14 |
+| of these, two of the same guard | 9 | 9 |
+| foretold by adding up | 5 | 7 |
+| the node tells of | a third | 4 of 14 |
+| pairs of which the first hides the second from the node | 10 | 3 |
+
+**The idea is dead**, narrowly. We had asked for five pairs that do harm unnoticed and are news, and there are four. On this board two faults say little that one does not.
+
+**But three of the four had the same thing in them, and it is no fault.** It is the jumper that somebody closes where the node is the end of the bus. All that we had ever played was a node that is not, and all numbers above are for that one. With the jumper closed it has one of the two resistors itself, so behind a cut wire it still hears its own word end in time, and [listening](#11-asking-the-neighbours) tells it nothing.
+And if the bus's low line touches ground, in one of four places, that is harmless elsewhere, but here the resistor burns with 1.4 W when the harness is chafed.
+
+So a part now says [what may be set on it](../crates/gruenspan/src/part.rs), a circuit knows its settings, and scenes and worlds play with each: `Scene::set`, `Guest::set`. probe-wink has one too, for left or right. Both boards hold in all of their scenes and in the car, at either.
+
+**And a verdict of ours was overturned.** To ask whether anybody confirms what it says was dead in idea 11: worth 0.17 of a fault, and we had asked for a quarter. That was true along the bus. By the same rule, with every second node at its end:
+
+| Bad ones, judged | Along the bus | At its end | Mean |
+|---|---|---|---|
+| it listens to itself, and is told of the ignition | 7.2 | 12.3 | 9.8 |
+| **as it is built now: it also asks** | 7.0 | 11.3 | 9.2 |
+
+If nobody confirms it for a second while the ignition is on, it says that its own wire is cut or one further on. Whoever has it alone on the bench gets to hear that too.
+
+**The wrong name is gone.** Twice in some 520 the node had blamed a wrong part. We were sure that it had learned from too few boards, and doubled them: it did so as often as before. What helped was more room. Of a whole board it sees 60 mixtures more, of a broken one it saw a few and took their ends for the ends. With 6 % more it never named a wrong part in 844 times. It had also said "something is broken, and I know nothing like it"
+of one in eleven faults that it does know. That is gone as well, for 3.9 suspects instead of 3.6. (The 6 were found on other boards than these.)
+
+**What went wrong on the way.** The first count had nine pairs that blind the node. In six of them the first fault cures the second: a coil that is shorted does not mind being open.
 
 ### By-products
 
@@ -354,7 +388,7 @@ and where it does not the tool says that nobody can tell. For a loose contact th
 
 ### What this does not show
 
-Whoever wrote the scenes also wrote the circuit. Only single faults are tried, with everything in the middle of its tolerances unless a scene says otherwise. A loose pin is taken to lie at 0 V. The converter's model knows
+Whoever wrote the scenes also wrote the circuit. Only single faults are tried, and in idea 13 two that do no harm alone, with everything in the middle of its tolerances unless a scene says otherwise. A loose pin is taken to lie at 0 V. The converter's model knows
 no switching, so of 11 faults there sabotage learns nothing but that.
 
 Of the worlds there are two, both on wheels, and both ask only a supply and signal lines. The levels are what others say of ISO 16750-2 and ISO 7637-2; we have not read the standards. Whether a device has to work or to recover is our choice. Heat, radio, bursts of nanoseconds and
@@ -364,7 +398,7 @@ What a part needs is said of three chips and of the ADC, so whatever else a mode
 proves nothing.
 
 What can-node knows of itself comes from the same models that judge it: other tolerances, but no other mistakes. That its internal resistors keep within 30 % is a guess, as the datasheet gives only a typical value, and the ADC is taken to need no time.
-No false alarm with 300 boards still allows for one in a hundred. Two faults at once, a loose contact, and a value that is off are not tried. The code for the chip's pins is compiled, and no chip has run it.
+No false alarm with 300 boards still allows for one in a hundred. What it makes of two faults at once was looked at only in the middle of all tolerances. A loose contact, and a value that is off, are not tried. The code for the chip's pins is compiled, and no chip has run it.
 
 Nothing of this has been held against a real board. And the methods are not new:
 [for chips](https://iris.univr.it/bitstream/11562/1100426/1/Analog_Defect_Injection_and_Fault_Simulation_Techniques_A_Systematic_Literature_Review.pdf),
@@ -375,7 +409,6 @@ Nothing of this has been held against a real board. And the methods are not new:
 
 Each with the experiment that could kill it.
 
-- **Sleeping faults, in pairs.** 18 faults do not show until a second thing happens. Which pairs are deadly, and which test at switching on would wake the first of them? *Dead if* the pairs, some 11,000, tell nothing that the single faults do not.
 - **Age as a knob.** Capacitors dry out, contacts corrode, batteries get weak. A world with years in it says what goes first. *Dead if* no datasheet gives enough numbers for it.
 - **A place that is no vehicle.** A greenhouse, a pocket, a child's hand. *Dead if* what happens there cannot be said as voltages at a few pins.
 
@@ -463,6 +496,8 @@ Each with the experiment that could kill it.
     *Done (2026-12-24):* it does not, but listening does. can-node hears its own cut wires by the resistors at the ends of the bus, and believes the others about the ignition.
 14. **Wake what sleeps**: does the car test the guards of its nodes, if nobody else does? *Go on if* a fault shows before it does harm, and not only in a surge.
     *Done (2026-12-24):* it does not, see above. can-node has two of three of its guards instead.
+15. **Sleeping faults, in pairs**: which second fault makes a sleeping one deadly? *Go on if* the pairs say what single faults do not.
+    *Done (2026-12-24):* they hardly do, see above. But they led to the jumper: a board has settings, and has to work at each.
 
 ## Risks
 

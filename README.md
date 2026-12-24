@@ -103,6 +103,7 @@ Early. The interfaces will change.
 - **Works, for one board, in simulation:** what a part is worth as a witness. By that can-node's ignition input lost a transistor and five parts around it, got a second divider, and is right with an empty battery too.
 - **Works, for one board, in simulation:** a node that hears its own bus wires come loose, with no part more: the two resistors at the ends of the bus tell it. And it believes the others about the ignition. Whether anybody confirms what it says tells it next to nothing more.
 - **Works, as a question:** whether what happens to a device anyway would tell it that one of its guards is gone, before the day it is needed. For can-node in a car the answer was no, so it has three of its guards twice.
+- **Dead, and worth it:** playing each two faults that do no harm alone. It found little that single faults do not say, but that a jumper is a setting, and that nobody had ever tried the board with it closed. Now a part says what may be set on it.
 - **Works, for two boards and one block:** a car and a truck to live in, and versions that are measured. We have not read the standards behind them, only what others say of them.
 
 What comes next, and why it is built this way: [docs/concept.md](docs/concept.md).

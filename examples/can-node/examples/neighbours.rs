@@ -45,6 +45,9 @@
 //!
 //! Our guess: 8.5 bad ones as it is built, 7 along the bus and 10 at its end (the two wires, and the transceiver's low line at its ground pin, by which the resistor burns when the harness is chafed). Asking is worth 1.1 at the end and 0.2 elsewhere, so 7.9 are left.
 //!
+//! **What came of it**, on the same day, by the judge: 9.75 bad ones, 7.17 along the bus and 12.33 at its end. Asking is worth 0.58 of a fault, 0.17 and 1.0, so **it is in the firmware now**: 9.17 are left. No whole board was called broken, and with the bus cut further on the node never blamed itself alone. At the end it was worse than we had guessed, by two: the low line
+//! touches ground in four places and not in one. It named a wrong part twice in 517 times. More mixtures to learn from did not mend that, but 6 % more room around what a broken board reads did: none in 844, and with somebody holding the bus it no longer blames itself alone.
+//!
 //! `cargo run --release -p can-node --example neighbours` (`-- judge` also writes what the firmware knows, as `knows.rs` does: it learns the same.)
 use can_node::inside::{AWAKE, Bus, LEARNS_FROM, TOLD, insider, stuck, wakes};
 use can_node::scenes::{node, scenes};
@@ -66,8 +69,8 @@ fn ways() -> [(&'static str, Way); 7] {
         ("3 asks, the ignition wakes all", sure),
         ("4 listens to itself", Way { itself: true, ..Way::default() }),
         ("5 both", both.clone()),
-        ("6 and is told of the ignition", Way { told: told.clone(), ..both }),
-        ("7 as it is built: 4, and told of the ignition", Way { itself: true, told, ..Way::default() }),
+        ("6 and is told of the ignition: as it is built", Way { told: told.clone(), ..both }),
+        ("7 as it was built until now: 4, and told of the ignition", Way { itself: true, told, ..Way::default() }),
     ]
 }
 
