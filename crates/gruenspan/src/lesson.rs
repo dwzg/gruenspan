@@ -28,31 +28,40 @@ pub struct Ear {
 pub struct Lesson {
     pub fault: String,
     pub event: String,
-    /// For each strength that a whole board gets through, from harmless to as bad as it may get: the level, whether it shows, and whether it does harm.
-    pub at: Vec<(String, bool, bool)>,
+    /// For each strength that a whole board gets through, from harmless to as bad as it may get.
+    pub at: Vec<Look>,
+}
+
+/// What a fault does at one strength of an event.
+#[derive(Clone, Debug)]
+pub struct Look {
+    pub level: String,
+    /// `None`: the steps are too large, and nobody can tell.
+    pub shows: Option<bool>,
+    pub harms: bool,
 }
 
 impl Lesson {
-    fn first(&self, what: impl Fn(&(String, bool, bool)) -> bool) -> Option<usize> {
+    fn first(&self, what: impl Fn(&Look) -> bool) -> Option<usize> {
         self.at.iter().position(what)
     }
 
     /// It shows, and before it does any harm: from that level on.
     pub fn in_time(&self) -> Option<&str> {
-        let shows = self.first(|a| a.1)?;
-        self.first(|a| a.2).is_none_or(|harm| shows < harm).then_some(&self.at[shows].0)
+        let shows = self.first(|a| a.shows == Some(true))?;
+        self.first(|a| a.harms).is_none_or(|harm| shows < harm).then_some(self.at[shows].level.as_str())
     }
 
     /// From this level on it does harm.
     pub fn harms(&self) -> Option<&str> {
-        self.first(|a| a.2).map(|n| self.at[n].0.as_str())
+        self.first(|a| a.harms).map(|n| self.at[n].level.as_str())
     }
 }
 
 impl fmt::Display for Lesson {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let harm = self.harms().map_or("never does harm".into(), |l| format!("does harm from {l}"));
-        match (self.in_time(), self.at.iter().any(|a| a.1)) {
+        match (self.in_time(), self.at.iter().any(|a| a.shows == Some(true))) {
             (Some(level), _) => write!(f, "{}: {} shows it from {level}, and it {harm}", self.fault, self.event),
             (_, true) => write!(f, "{}: {} shows it too late, as it {harm}", self.fault, self.event),
             _ => write!(f, "{}: {} does not show it, and it {harm}", self.fault, self.event),
@@ -141,10 +150,12 @@ impl Surroundings {
                 let Some(fault) = fault else { continue };
                 let stood = |n: &usize| seen.get(&(e, 2 * *n, 0)).is_some_and(|w| w.1);
                 let at = (0..many(e)).filter(stood).map(|n| {
-                    let name = (event.show)(level(e, 2 * n, rest.mid()));
-                    // nobody can tell: it does not show, and does harm
-                    let Some((reads, well)) = seen.get(&(e, 2 * n, b)) else { return (name, false, true) };
-                    (name, tells[n] && !looks_whole(reads), !well)
+                    let level = (event.show)(level(e, 2 * n, rest.mid()));
+                    // (what nobody can tell does harm)
+                    let Some((reads, well)) = seen.get(&(e, 2 * n, b)) else {
+                        return Look { level, shows: None, harms: true };
+                    };
+                    Look { level, shows: tells[n].then(|| !looks_whole(reads)), harms: !well }
                 });
                 out.push(Lesson { fault: fault.name(c), event: event.name.clone(), at: at.collect() });
             }

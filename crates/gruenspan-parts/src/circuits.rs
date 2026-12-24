@@ -74,12 +74,25 @@ pub struct CarInput {
     /// It has to pass the battery, and what it leaves of a surge is what the rest has to stand.
     pub stopper: Tvs,
     pub bulk: Capacitor,
+    /// What there are two of, so that one may be broken.
+    pub twice: Twice,
+}
+
+/// Of which guards at an input there are two.
+#[derive(Clone, Copy, Default)]
+pub struct Twice {
+    /// One behind the other, as a broken diode mostly conducts.
+    pub reverse: bool,
+    /// Side by side.
+    pub surge: bool,
+    /// Side by side.
+    pub bulk: bool,
 }
 
 impl CarInput {
     /// For a car with 12 V. The stopper passes 24 V for good: somebody will start it from a truck.
     pub fn new(battery: Volts) -> Self {
-        CarInput { battery, stopper: Tvs::SMCJ30A, bulk: Capacitor::electrolytic(22e-6, 63.0) }
+        CarInput { battery, stopper: Tvs::SMCJ30A, bulk: Capacitor::electrolytic(22e-6, 63.0), twice: Twice::default() }
     }
 
     /// For a truck with 24 V. When its battery comes off there are 58 V for a third of a second, and no stopper outlives stopping
@@ -87,7 +100,12 @@ impl CarInput {
     /// Found by trying 25 inputs in `gruenspan_worlds::truck_24v`: see `examples/truck.rs`. With 4.7 uF a surge gets through, and with
     /// 220 uF what flows into the capacitor is too much for the diode.
     pub fn for_24v(battery: Volts) -> Self {
-        CarInput { battery, stopper: Tvs::SMCJ58A, bulk: Capacitor::electrolytic(47e-6, 100.0) }
+        CarInput {
+            battery,
+            stopper: Tvs::SMCJ58A,
+            bulk: Capacitor::electrolytic(47e-6, 100.0),
+            twice: Twice::default(),
+        }
     }
 }
 
@@ -106,13 +124,30 @@ impl Block for CarInput {
     type Ports = CarInputPorts;
 
     fn build(&self, c: &mut Circuit) -> CarInputPorts {
-        let gives = self.battery - M7::DROP;
+        let gives = if self.twice.reverse { self.battery - M7::DROP - M7::DROP } else { self.battery - M7::DROP };
         let (lead, gnd) = (c.node("lead"), c.node("gnd"));
         let rail = c.source("rail", gives, M7::CARRIES);
         let (reverse, surge) = (c.part("reverse", M7), c.part("surge", self.stopper));
         let bulk = c.part("bulk", self.bulk.clone());
         c.join((lead, reverse.anode));
-        c.join((rail, reverse.cathode, surge.cathode, bulk.a));
+        c.join((rail, surge.cathode, bulk.a));
+        if self.twice.reverse {
+            let second = c.part("reverse2", M7);
+            c.join((reverse.cathode, second.anode));
+            c.join((rail, second.cathode));
+        } else {
+            c.join((rail, reverse.cathode));
+        }
+        if self.twice.surge {
+            let second = c.part("surge2", self.stopper);
+            c.join((rail, second.cathode));
+            c.join((gnd, second.anode));
+        }
+        if self.twice.bulk {
+            let second = c.part("bulk2", self.bulk.clone());
+            c.join((rail, second.a));
+            c.join((gnd, second.b));
+        }
         c.join((gnd, surge.anode, bulk.b));
         c.volts(lead, self.battery);
         c.claim("the surge stopper lets pass", self.battery, self.stopper.passes);
@@ -352,6 +387,8 @@ const HVD: &str = "TI SN65HVD233 datasheet (SLLS557H)";
 pub struct CanBus {
     /// What a broken harness may put on the lines, for good.
     pub faults: Volts,
+    /// There are two guards, so that one may be broken.
+    pub twice: bool,
 }
 
 pub struct CanBusPorts {
@@ -387,6 +424,12 @@ impl Block for CanBus {
         c.join((high, ic.canh, guard.one, end.a));
         c.join((low, ic.canl, guard.two, ends.b));
         c.join((end.b, ends.a));
+        if self.twice {
+            let second = c.part("guard2", Nup2105);
+            c.join((high, second.one));
+            c.join((low, second.two));
+            c.join((gnd, second.gnd));
+        }
         c.volts(high, self.faults);
         c.volts(low, self.faults);
 

@@ -25,7 +25,7 @@
 use can_node::scenes::{guest_that_takes, node};
 use gruenspan::guest::Asks::ToRecover;
 use gruenspan::guest::Event;
-use gruenspan::lesson::Ear;
+use gruenspan::lesson::{Ear, Look};
 use gruenspan::{seconds, volts};
 use gruenspan_parts::Esp32C3;
 use gruenspan_worlds::car_12v;
@@ -56,20 +56,26 @@ fn main() -> Result<(), String> {
     let car = car_12v()
         .with(surge.asks(ToRecover).behind(4.0).from(rest, volts(200.0)))
         .with(gap.from(seconds(0.0), seconds(2e-3)));
+    // (an event's name, or a part of it, for that alone)
+    let only = std::env::args().nth(1).filter(|a| a != "all");
+    let mut car = car;
+    car.events.retain(|e| only.as_ref().is_none_or(|o| e.name.contains(o.as_str())));
     let guest = guest_that_takes(&c, &p, 0.038);
-    let lessons = car.teaches(&guest, &faults, &ears, volts(12.0).to(14.8), 8, seconds(1e-3))?;
+    let lessons = car.teaches(&guest, &faults, &ears, volts(12.0).to(14.8), 16, seconds(1e-3))?;
     for fault in BAD.split(", ").take(few).map(str::trim) {
         println!("{fault}");
         let of = lessons.iter().filter(|l| l.fault == fault);
         for lesson in of {
-            let marks = |a: &(String, bool, bool)| match (a.1, a.2) {
-                (false, false) => '.',
-                (true, false) => 's',
-                (false, true) => 'H',
-                (true, true) => 'B',
+            let marks = |a: &Look| match (a.shows, a.harms) {
+                (None, false) => '?',
+                (None, true) => 'x',
+                (Some(false), false) => '.',
+                (Some(true), false) => 's',
+                (Some(false), true) => 'H',
+                (Some(true), true) => 'B',
             };
             let line: String = lesson.at.iter().map(marks).collect();
-            if line.contains(['s', 'H', 'B']) {
+            if line.contains(|c| c != '.') {
                 println!("  {line:<10} {lesson}");
             }
         }

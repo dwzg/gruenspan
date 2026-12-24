@@ -78,6 +78,8 @@ pub struct CanNode {
     pub ignition: Ignition,
     /// A pin listens at the LED, so that it knows more of itself.
     pub light_heard: bool,
+    /// Of which guards there are two, at the supply and at the bus.
+    pub twice: (Twice, bool),
 }
 
 impl CanNode {
@@ -89,7 +91,13 @@ impl CanNode {
 
 impl Default for CanNode {
     fn default() -> Self {
-        CanNode { battery: volts(9.0).to(16.0), crossed: false, ignition: Ignition::MeasuredTwice, light_heard: true }
+        CanNode {
+            battery: volts(9.0).to(16.0),
+            crossed: false,
+            ignition: Ignition::MeasuredTwice,
+            light_heard: true,
+            twice: (Twice::default(), false),
+        }
     }
 }
 
@@ -114,11 +122,11 @@ impl Block for CanNode {
     type Ports = Ports;
 
     fn build(&self, c: &mut Circuit) -> Ports {
-        let input = c.block("input", &CarInput::new(self.battery));
+        let input = c.block("input", &CarInput { twice: self.twice.0, ..CarInput::new(self.battery) });
         let drawn = Esp32C3::DRAWS + Sn65hvd233::DRAWS;
         let converter = c.block("converter", &Buck(Wanted { volts: 3.3, amps: drawn, from: input.gives }));
         let mcu = c.block("mcu", &Controller { supply: converter.gives, light: true });
-        let bus = c.block("bus", &CanBus { faults: volts(0.0).with(self.battery) });
+        let bus = c.block("bus", &CanBus { faults: volts(0.0).with(self.battery), twice: self.twice.1 });
         let dead = volts(0.0).to(1.4);
         use Ignition::*;
         let switched = matches!(self.ignition, Switched | SwitchedAndHeard | MeasuredAndSwitched);

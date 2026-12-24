@@ -41,7 +41,7 @@ fn an_ignition_that_never_counts_is_found() {
 fn a_transceiver_on_five_volts_is_found() {
     let mut c = Circuit::new();
     let supply = c.block("supply", &Buck(Wanted { volts: 5.0, amps: Esp32C3::DRAWS, from: volts(8.0).to(16.0) }));
-    let bus = c.block("bus", &CanBus { faults: volts(0.0).to(16.0) });
+    let bus = c.block("bus", &CanBus { faults: volts(0.0).to(16.0), twice: false });
     c.join((supply.vout, bus.supply));
     let failed = failed(&c.check());
     assert!(failed.iter().any(|f| f.contains("allowed 3 to 3.6 V")), "{failed:?}");

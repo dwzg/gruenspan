@@ -87,9 +87,9 @@ fn what_looks_like_less_of_the_same_does_not_count() {
     let full = Event::for_good("a full battery", volts(15.0)).from(volts(10.0), volts(15.0));
     let lessons = lessons(full, volts(0.0).to(20.0));
     let at = |fault: &str| &lessons.iter().find(|l| l.fault == fault).expect("asked for").at;
-    let shows: Vec<_> = at("diode shorted").iter().filter(|a| a.1 || a.2).collect();
+    let shows: Vec<_> = at("diode shorted").iter().filter(|a| a.shows != Some(false) || a.harms).collect();
     assert!(shows.is_empty(), "{shows:?}");
-    assert!(at("store open").iter().all(|a| !a.1 && !a.2), "nothing moves, so nobody needs it");
+    assert!(at("store open").iter().all(|a| a.shows == Some(false) && !a.harms), "nothing moves, so nobody needs it");
 }
 
 /// Neither pin alone reads anything that it does not read on a whole board, but never both at once.
@@ -98,7 +98,9 @@ fn two_pins_at_once_know_more_than_each_of_them() {
     let full = || Event::for_good("a full battery", volts(15.0)).from(volts(10.0), volts(15.0));
     let shows = |both: bool| {
         let lessons = heard(full(), volts(0.0).to(20.0), both);
-        let of = |fault: &str| lessons.iter().find(|l| l.fault == fault).expect("asked for").at.iter().all(|a| a.1);
+        let of = |fault: &str| {
+            lessons.iter().find(|l| l.fault == fault).expect("asked for").at.iter().all(|a| a.shows == Some(true))
+        };
         (of("diode shorted"), of("store open"))
     };
     assert_eq!((shows(false), shows(true)), ((false, false), (true, false)));
