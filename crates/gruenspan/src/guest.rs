@@ -132,6 +132,11 @@ impl<'a> Guest<'a> {
         !self.signals.is_empty()
     }
 
+    /// So long after its supply has come it works, in seconds.
+    pub(crate) fn wakes(&self) -> f64 {
+        self.settles
+    }
+
     /// How long one round of what it does takes, in seconds.
     pub(crate) fn round(&self) -> f64 {
         self.needs
@@ -260,7 +265,7 @@ pub struct Event {
     pub asked: f64,
     /// Where the search for its limit ends.
     pub wild: f64,
-    show: fn(f64) -> String,
+    pub(crate) show: fn(f64) -> String,
     behind: f64,
     signals: bool,
     shape: Shape,

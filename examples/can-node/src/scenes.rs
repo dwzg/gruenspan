@@ -26,6 +26,11 @@ pub fn scenes<'a>(c: &'a Circuit, p: &'a Ports) -> Vec<Scene<'a>> {
 ///
 /// The controller takes its current and drives its pins from its own supply: without that it does neither.
 pub fn guest<'a>(c: &'a Circuit, p: &'a Ports) -> Guest<'a> {
+    guest_that_takes(c, p, WORKS)
+}
+
+/// The same, with a controller that takes so many amperes.
+pub fn guest_that_takes<'a>(c: &'a Circuit, p: &'a Ports, takes: f64) -> Guest<'a> {
     let ic = &p.mcu.ic;
     let light = p.mcu.light.expect("this node has a light");
     let bus = move |from: f64, till: f64| {
@@ -47,7 +52,7 @@ pub fn guest<'a>(c: &'a Circuit, p: &'a Ports) -> Guest<'a> {
                 Wave::Points([(0.0, rest)].into_iter().chain(rounds.iter().flat_map(word)).collect())
             };
             sim.across(p.plug.high, p.plug.low, BUS)
-                .across(ic.v33, ic.gnd, ohms(3.3 / WORKS))
+                .across(ic.v33, ic.gnd, ohms(3.3 / takes))
                 .across(ic.v33, ic.io7, PIN)
                 .switch(ic.io10, ic.v33, PIN, talks(1.0, 0.0))
                 .switch(ic.io10, ic.gnd, PIN, talks(0.0, 1.0))

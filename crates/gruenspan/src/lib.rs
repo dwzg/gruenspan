@@ -9,6 +9,7 @@
 //! - [`fault::sabotage`]: which of its parts nobody would miss, what each fault does, and how to find it;
 //! - [`edge::World`]: how far its surroundings may go before it fails;
 //! - [`guest::Surroundings`]: whether it would live there, with surroundings that somebody else has written;
+//! - [`lesson`]: what the chip on it could learn from what happens there anyway of parts that nobody misses until a bad day;
 //! - [`grow::Grower`]: which of its parts have to be there at all, and what for, found by playing against an enemy;
 //! - [`know::Insider`]: what the chip on it can find out about the board with its own pins, as a table for its firmware;
 //! - [`witness::Court`]: which of its parts do no job, and are there so that the chip notices when others are broken;
@@ -65,6 +66,7 @@ pub mod fault;
 pub mod grow;
 pub mod guest;
 pub mod know;
+pub mod lesson;
 mod names;
 mod part;
 mod quantity;

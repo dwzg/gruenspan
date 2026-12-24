@@ -1,0 +1,61 @@
+//! Six of can-node's bad faults are guards: the diodes at the bus, the stopper for surges, the large capacitor, the diode against a battery the wrong way round. Nobody misses them until the day they are
+//! needed, and the node has nothing strong enough to try them. But the car has. Its battery sinks at each start of the engine, and coils are switched off beside it all day.
+//!
+//! So first gruenspan plays everything that a car does, from harmless to as bad as it may get, with each of the faults that do harm and go unnoticed ([`gruenspan::lesson`]). Does one of them show at
+//! the pins that measure, before it does harm? The chip knows neither how bad it was nor what the battery had before (12 to 14.8 V), and its radio is off: 28 mA (ESP32-C3-WROOM-02, page 22, table
+//! 6-5: 23 to 28 with all clocks) and 10 for the flash.
+//!
+//! Written down before the first run. The idea is dead if one of these is so:
+//! - none of the six shows before it does harm, or only by something that is a surge itself, above 27 V;
+//! - for what shows, there is no rule that fits into the firmware and tells it on boards and in weather that it has not been made with: at three starts of four, or for the stopper at three surges of
+//!   four within the window between showing and harm;
+//! - that rule calls one of 300 whole boards broken, in a car that also has bad days;
+//! - what it calls broken is not among the parts that it names.
+//!
+//! Our guess: the diode at the input and the large capacitor show at every warm start of the engine, as the node's supply then sinks with the battery and not later. The stopper shows by a coil that is
+//! switched off: what gets through stays on the large capacitor for a while, and the node can see how long. The window is narrow, from some 60 V to 100. The diodes at the bus never show. That would
+//! be three of six, and 9.1 bad ones instead of 12.1. And of the others that do harm unnoticed none shows.
+//!
+//! `cargo run --release -p can-node --example weather`
+use can_node::scenes::{guest_that_takes, node};
+use gruenspan::lesson::Ear;
+use gruenspan::{seconds, volts};
+use gruenspan_parts::Esp32C3;
+use gruenspan_worlds::car_12v;
+
+/// What does harm and goes unnoticed: see `neighbours.rs`, the seventh way.
+const BAD: &str = "bus.guard.gnd open, bus.guard.one open, bus.guard.two open, input.bulk open, input.reverse shorted, input.surge open, \
+    bus.ic.canl open, ear.divider.high open, ear.divider.low open, mcu.ic.v33 to en, mcu.pull_en shorted, mcu.wait open, \
+    plug.gnd to ignition, plug.ignition open, plug.ignition to high";
+
+fn main() -> Result<(), String> {
+    let start = std::time::Instant::now();
+    let (c, p) = node();
+    let all = c.faults("");
+    let of = |name: &str| all.iter().copied().find(|f| f.name(&c) == name).ok_or(format!("nobody knows {name}"));
+    let faults = BAD.split(", ").map(|n| of(n.trim())).collect::<Result<Vec<_>, _>>()?;
+    let ic = &p.mcu.ic;
+    let ears = [
+        Ear { node: ic.io0.into(), takes: Esp32C3::ADC, off: Esp32C3::ADC_OFF.hi },
+        Ear { node: ic.io1.into(), takes: Esp32C3::ADC, off: Esp32C3::ADC_OFF.hi },
+        Ear { node: ic.io3.into(), takes: Esp32C3::ADC_FINE, off: Esp32C3::ADC_FINE_OFF.hi },
+    ];
+    let guest = guest_that_takes(&c, &p, 0.038);
+    let lessons = car_12v().teaches(&guest, &faults, &ears, volts(12.0).to(14.8), 8, seconds(1e-3))?;
+    for fault in BAD.split(", ").map(str::trim) {
+        println!("{fault}");
+        let of = lessons.iter().filter(|l| l.fault == fault);
+        for lesson in of.filter(|l| l.harms().is_some() || l.at.iter().any(|a| a.1)) {
+            let marks: Vec<String> = lesson
+                .at
+                .iter()
+                .map(|(level, shows, harm)| {
+                    format!("{level}{}{}", if *shows { " shows" } else { "" }, if *harm { " HARM" } else { "" })
+                })
+                .collect();
+            println!("  {}: {}", lesson.event, marks.join(", "));
+        }
+    }
+    println!("{:.0} s", start.elapsed().as_secs_f64());
+    Ok(())
+}
