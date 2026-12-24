@@ -156,6 +156,27 @@ fn a_converter_runs_with_shutdown_left_open() {
     all_within(&settled(&c, &[(ic.vin.into(), 24.0)], coil.b.into(), ic.gnd.into()), 3.15, 3.45, "3.3 V");
 }
 
+/// Figure 11 on page 15 of its datasheet: 5 V, 10 uF, 22 uH, and a load that goes from 0.1 to 0.6 A in 85 us, as its coil's current shows. Until it was held against that it sank five times
+/// too far.
+#[test]
+fn a_converter_answers_a_load_as_its_datasheet_shows() {
+    let mut c = Circuit::new();
+    // (its second capacitor is not there)
+    c.instead("supply.cout2", Capacitor::ceramic(1e-12, 25.0));
+    let s = c.block("supply", &Buck(Wanted { volts: 5.0, amps: amps(0.6), from: volts(9.0).to(16.0) }));
+    c.ground(s.gnd);
+    let load = Wave::Points(vec![(0.0, 0.1), (10e-3, 0.1), (10.085e-3, 0.6), (13e-3, 0.6), (13.085e-3, 0.1)]);
+    let sim = Sim::new(&c).drive(s.vin, Wave::step(0.0, 12.0, 0.0, 1e-4)).draw(s.vout, load);
+    let run = sim.run(seconds(15e-3), seconds(1e-6)).unwrap();
+    let out = run.of(s.vout);
+    let rest = out.between(9e-3, 10e-3).mean();
+    let mv = |v: f64| (v - rest) * 1e3;
+    let (low, high) = (mv(out.between(10e-3, 13e-3).min()), mv(out.between(13e-3, 15e-3).max()));
+    all_within(&[-low, high], 55.0, 95.0, "75 mV");
+    // 0.1 ms after the end of the ramp it is back but for 5 mV
+    all_within(&[mv(out.at(10.185e-3)), mv(out.at(13.185e-3))], -10.0, 10.0, "0 mV");
+}
+
 /// What goes wrong with this input before a converter, if it is sent there.
 fn sent(place: &Surroundings, input: CarInput) -> Vec<String> {
     let mut c = Circuit::new();

@@ -831,6 +831,9 @@ impl Lmr16006x {
     pub const SWITCHES: f64 = 595e3; // page 5, 7.6
     /// About how long its output takes to come up, in seconds.
     pub const STARTS: f64 = 2e-3; // page 15, read off figure 12
+    /// How it answers when FB is off: so many amperes for each volt, and so many more for each second that it stays so. Read off figure 11 on page 15: 5 V on 10 uF sink by
+    /// 75 mV while the load goes up by 0.5 A in 85 us, and come back with a time constant of 34 us.
+    pub const ANSWERS: (f64, f64) = (16.0, 480e3);
 }
 
 impl Part for Lmr16006x {
@@ -876,7 +879,8 @@ impl Spice<Lmr16006Pins> for Lmr16006x {
         let feedback = deck.pick(Self::FEEDBACK);
         let wrong = format!("({feedback}*min(1, v({soft}))-v({fb}))");
         deck.element('B', format!("0 {x} I = {awake}*max(-1m, min(1m, 1m*{wrong})) - (1-{awake})*10m*v({x})"));
-        deck.capacitor(&x, "0", farads(20e-9));
+        let (at_once, later) = Self::ANSWERS;
+        deck.capacitor(&x, "0", farads(1e-3 / later));
         let clip = deck.model("D(is=1n n=0.1)");
         deck.element('D', format!("{x} {most} {clip}"));
         deck.element('V', format!("{most} 0 1.0"));
@@ -884,7 +888,7 @@ impl Spice<Lmr16006Pins> for Lmr16006x {
         let current = {
             // it cannot give more than it has: 0.9 ohm, at most 96 % of the time (page 5, 7.5 and 7.6)
             let left = format!("(0.96*v({vin})-v({sw}))/0.9");
-            format!("{awake}*max(0, min(min(1.2, {left}), v({x}) + 6*{wrong}))")
+            format!("{awake}*max(0, min(min(1.2, {left}), v({x}) + {at_once}*{wrong}))")
         };
         deck.element('B', format!("0 {sw} I = {current}"));
         deck.element('B', format!("{vin} 0 I = {current}*max(v({sw}),0)/max(v({vin}),1)/0.85"));
