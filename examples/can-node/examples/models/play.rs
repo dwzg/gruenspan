@@ -12,6 +12,7 @@ use gruenspan::sim::{Corner, Sim, Traces, Wave};
 use gruenspan_parts::*;
 use gruenspan_worlds::{car_12v, truck_24v};
 use probe_wink::ProbeWink;
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 /// The relay is on from 15 to 30 ms, with UP live and a load on both lines to the retractor.
@@ -48,8 +49,10 @@ fn harm(scene: &Scene, fault: &str, v: &Result<Verdict, String>) -> (&'static st
     (if v.held() { "no" } else { "yes" }, scene.tell(&v))
 }
 
-/// Every fault in the usual scenes, and each board in a car and in a truck, with the models of `with` in place of the parts' own.
-pub fn played(node: &CanNode, with: &Models) -> Result<String, String> {
+/// Every fault in the usual scenes, and each board in a car and in a truck, with the models of `with` in place of the parts' own. `only`: no more than these, each a board, a
+/// scene and a fault with tabs between them.
+pub fn played(node: &CanNode, with: &Models, only: Option<&BTreeSet<String>>) -> Result<String, String> {
+    let wanted = |line: &str| only.is_none_or(|o| o.contains(line));
     let mut out = String::from("board\tscene\tfault\tharm\twhat\n");
     let (mut c, p) = circuit(node);
     let (mut wc, wp) = probe_wink::circuit(&ProbeWink::default());
@@ -65,6 +68,22 @@ pub fn played(node: &CanNode, with: &Models) -> Result<String, String> {
 
     let mut faults = |board: &str, c: &Circuit, all: &[Scene]| -> Result<(), String> {
         let cases: Vec<Vec<Fault>> = [vec![]].into_iter().chain(c.faults("").into_iter().map(|f| vec![f])).collect();
+        if only.is_some() {
+            // scene by scene, each with its own faults
+            for scene in all {
+                let name = |f: &[Fault]| f.first().map_or("none".into(), |f| f.name(c));
+                let cases: Vec<Vec<Fault>> = cases
+                    .iter()
+                    .filter(|f| wanted(&format!("{board}\t{}\t{}", scene.name, name(f))))
+                    .cloned()
+                    .collect();
+                for (case, seen) in cases.iter().zip(play(c, std::slice::from_ref(scene), &cases)?) {
+                    let (is, what) = harm(scene, &name(case), &seen[0]);
+                    let _ = writeln!(out, "{board}\t{}\t{}\t{is}\t{what}", scene.name, name(case));
+                }
+            }
+            return Ok(());
+        }
         for (case, seen) in cases.iter().zip(play(c, all, &cases)?) {
             let name = case.first().map_or("none".into(), |f| f.name(c));
             for (scene, v) in all.iter().zip(&seen) {
@@ -84,7 +103,8 @@ pub fn played(node: &CanNode, with: &Models) -> Result<String, String> {
 
     for (corner, name) in [(Corner::Lows, "all low"), (Corner::Highs, "all high")] {
         let mut ends = |board: &str, c: &Circuit, all: Vec<Scene>| -> Result<(), String> {
-            let all: Vec<Scene> = all.into_iter().map(|s| s.with(|sim| sim.at(corner))).collect();
+            let all = all.into_iter().filter(|s| wanted(&format!("{board}\t{}, {name}\tnone", s.name)));
+            let all: Vec<Scene> = all.map(|s| s.with(|sim| sim.at(corner))).collect();
             for (scene, v) in all.iter().zip(&play(c, &all, &[vec![]])?[0]) {
                 let (is, what) = harm(scene, "", v);
                 let _ = writeln!(out, "{board}\t{}, {name}\tnone\t{is}\t{what}", scene.name);
@@ -96,6 +116,9 @@ pub fn played(node: &CanNode, with: &Models) -> Result<String, String> {
     }
     let mut lives = |board: &str, guest: &Guest| -> Result<(), String> {
         for place in [car_12v(), truck_24v()] {
+            if only.is_some_and(|o| !o.iter().any(|l| l.starts_with(&format!("{board}\t{}: ", place.name)))) {
+                continue;
+            }
             for met in place.receive(guest)?.met {
                 let is = match &met.wrong {
                     None => "no",

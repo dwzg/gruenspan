@@ -52,9 +52,9 @@ fn main() -> Result<(), String> {
         Some("parts") => save("parts.md", &parts()?),
         // the board as it was when the readers got its models, and as it is now
         Some("play") => {
-            save("played.tsv", &played(&CanNode { below: false, ..CanNode::default() }, &Models::default())?)
+            save("played.tsv", &played(&CanNode { below: false, ..CanNode::default() }, &Models::default(), None)?)
         }
-        Some("now") => save("played-now.tsv", &played(&CanNode::default(), &Models::default())?),
+        Some("now") => save("played-now.tsv", &played(&CanNode::default(), &Models::default(), None)?),
         _ => Err("parts, play or now".into()),
     }
 }

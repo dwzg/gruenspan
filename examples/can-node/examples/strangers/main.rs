@@ -39,29 +39,42 @@ use gruenspan::sim::Corner;
 use std::collections::{BTreeMap, BTreeSet};
 
 const HERE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/strangers");
+const OURS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/models/played-now.tsv");
 
 fn main() -> Result<(), String> {
     let all: Vec<String> = std::env::args().skip(1).collect();
     let theirs = Models::read(format!("{HERE}/theirs"))?;
     match all.first().map(String::as_str) {
         Some("play") => {
-            // or only with these of theirs
+            // or only with these of theirs, and what is not as it is with ours
             let names: Vec<&str> = all[1..].iter().map(String::as_str).collect();
-            let (with, to) = if names.is_empty() {
-                (theirs, format!("{HERE}/played.tsv"))
+            let (with, to, only) = if names.is_empty() {
+                (theirs, format!("{HERE}/played.tsv"), None)
             } else {
-                (theirs.only(&names), format!("{}/played-{}.tsv", std::env::temp_dir().display(), names.join("-")))
+                let to = format!("{}/played-{}.tsv", std::env::temp_dir().display(), names.join("-"));
+                (theirs.only(&names), to, Some(unlike()?))
             };
-            std::fs::write(&to, play::played(&CanNode::default(), &with)?).map_err(|e| format!("{to}: {e}"))?;
+            let told = play::played(&CanNode::default(), &with, only.as_ref())?;
+            std::fs::write(&to, told).map_err(|e| format!("{to}: {e}"))?;
             println!("{to}");
             Ok(())
         }
         Some("exam") => {
-            exam("ours", &Models::default(), concat!(env!("CARGO_MANIFEST_DIR"), "/examples/models/played-now.tsv"))?;
+            exam("ours", &Models::default(), OURS)?;
             exam("theirs", &theirs, &format!("{HERE}/played.tsv"))
         }
         _ => Err("play or exam".into()),
     }
+}
+
+/// Board, scene and fault of all verdicts that are not the same with ours and with theirs.
+fn unlike() -> Result<BTreeSet<String>, String> {
+    let read = |path: &str| -> Result<BTreeSet<String>, String> {
+        let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+        Ok(text.lines().map(|l| l.split('\t').take(4).collect::<Vec<_>>().join("\t")).collect())
+    };
+    let (ours, theirs) = (read(OURS)?, read(&format!("{HERE}/played.tsv"))?);
+    Ok(ours.symmetric_difference(&theirs).filter_map(|l| Some(l.rsplit_once('\t')?.0.to_string())).collect())
 }
 
 /// The firmware looks at boards that it has not learned from, with these models.
