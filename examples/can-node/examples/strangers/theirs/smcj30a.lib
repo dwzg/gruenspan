@@ -1,0 +1,43 @@
+* SMCJ30A, one-way 1500 W suppressor diode (Littelfuse SMCJ series, 2015-11-20). Leaves out: heating (the breakdown
+* voltage grows by 0.1 %/K, page 1; the least favourable clamping voltage below has it in), turn-on (ps, page 1),
+* reverse recovery (not given) and the failure itself (page 1: typically a short).
+*! plays Tvs SMCJ30A
+* Breakdown 33.3 V to 36.8 V at 1 mA, page 2. Clamping at most 48.4 V at 31.0 A of 10/1000 us, page 2: with 36.8 V that is
+* (48.4-36.8-0.27)/31 = 0.365 ohm. The least resistance is not given; 0.15 ohm is my choice.
+*! pick vbr_v 33.3 36.8 | page 2, breakdown voltage at 1 mA
+*! pick rclamp 0.15 0.365 | the most from page 2 (48.4 V at 31 A), the least chosen
+* Leakage at 30 V: at most 1 uA, page 2; "typical less than 1 uA", page 1. Decades of an ampere, so that the middle is
+* 0.1 uA (chosen). Taken as nearly the same at all voltages below 30 V: not given, on the safe side.
+*! pick leak_dec -8 -6.02 | the most from page 2 (1 uA), the least chosen
+* Forward: figure 8, page 4, single die: 0.65 V at 0.1 A, 0.75 V at 1 A, 0.9 V at 10 A, 5.4 V at 100 A (typical). But page 1
+* has at most 3.5 V at 100 A for a single die. The two do not agree: rfwd reaches from the figure at 10 A over the
+* table (3.5 V, in the middle) nearly to the figure at 100 A (5.1 V).
+*! pick rfwd 0.005 0.045 | page 1 and figure 8 on page 4, see above
+*! pick vf_shift -0.05 0.05 | chosen, around figure 8 on page 4
+* Capacitance: figure 5, page 4, one-way, at 35 V breakdown: about 2.6 nF at 0 V, 0.68 nF at 30 V.
+*
+* What it stands.
+*! across cathode anode - 30 | page 2, stand-off voltage: page 3, the most that can be applied without it conducting
+*! surge anode 200 8.3e-3 | page 1, peak forward surge current, single half sine
+* The 1500 W (31 A at 48.4 V) of pages 1 and 2 are the peak of a 10/1000 us pulse, that falls to a half in 1 ms: its mean over
+* the first 1 ms is 0.72 of the peak. The same factor on the line for a single die in figure 2, page 3 (about
+* 10.8 kW at 10 us, 4 kW at 0.1 ms, 1.5 kW at 1 ms, 0.55 kW at 10 ms):
+*! pulseat cathode anode 7800 1e-5 | figure 2, page 3, times 0.72
+*! pulseat cathode anode 2900 1e-4 | figure 2, page 3, times 0.72
+*! pulseat cathode anode 1080 1e-3 | page 1, 1500 W at 10/1000 us, times 0.72
+*! pulseat cathode anode 396 1e-2 | figure 2, page 3, times 0.72
+* Longer than figure 2: from 25 to 150 degrees (page 1, operating) through the thermal impedance of figure 6, page 4
+* (about 1.45 K/W at 0.1 s, 5.2 K/W at 1 s, 22 K/W at 10 s, 75 K/W for good):
+*! pulse 86 0.1 | 125 K over figure 6, page 4
+*! pulse 24 1 | 125 K over figure 6, page 4
+*! pulse 5.7 10 | 125 K over figure 6, page 4
+*! heat 1.67 | page 1, 125 K over 75 K/W to ambient; the 6.5 W on page 1 need an infinite heat sink at 50 degrees
+.subckt smcj30a cathode anode
+Dfwd anode cathode dforward temp=25
+Drev anode cathode dreverse temp=25
+Dleak anode cathode dleakage temp=25
+.model dforward D(tnom=25 is={3.1e-8*exp(-vf_shift/0.0434)} n=1.69 rs={rfwd} cjo=2.6n vj=1.1 m=0.4)
+.model dreverse D(tnom=25 is=1e-28 n=1 rs={rclamp} bv={vbr_v} ibv=1m nbv=1)
+* a diode so soft that it only leaks: all of `is` from some 2 V in reverse
+.model dleakage D(tnom=25 is={exp(2.302585*leak_dec)} n=40 rs=1)
+.ends

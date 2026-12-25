@@ -1,0 +1,31 @@
+* RVT63V47M6X8 (JIERB RVT series), aluminium electrolytic. Left out: temperature, ageing, the inductance (not given), the slow
+* recovery of the oxide and the charge that comes back after a discharge.
+*! plays Capacitor 47u 63V
+*! pick cap_f 37.6e-6 56.4e-6       | page 1: 47u +-20 % at 120 Hz
+*! pick tan_d 0.05 0.14          | page 1 and 6: tan delta at most 0.14 at 120 Hz: 3.95 ohm with the nominal capacitance; the least is chosen
+* Leakage at 63 V as the logarithm of amperes, as it spreads over decades:
+*! pick lg_leak -6.2 -4.528     | page 1: at most 0.01 CV = 29.6 uA after 2 minutes at 63 V; the least, 0.6 uA, is chosen
+*! pick vform_v 70 95            | chosen: where the oxide begins to conduct above the rated 63 V; not in the datasheet
+*! rating a b -1 63              | page 1 and 6: rated voltage; no surge voltage is given, so none is allowed. It is polar (page 2, drawing); how much it stands backwards is not given, 1 V for a moment is chosen
+*! across a b -0.2 63            | the same for good; -0.2 V is chosen
+* Ripple: 63 mA at 120 Hz and 105 degrees (page 6), at tan delta 0.14 that is this heat in the 3.95 ohm. The same
+* heat gives the ripple at other frequencies (page 2: x 0.75 at 50 Hz, x 1.35 from 10 kHz up). Nothing is said for 25 degrees.
+*! heat 0.0157                  | from page 6 and page 1 as above
+.subckt cap47u a b
+* Series resistance: resr at 120 Hz; the ripple factors of page 2 squared say that it is 0.55 of that from
+* 10 kHz up and more below 120 Hz: made of 0.55 and two sections. They take a little from the capacitance at 120 Hz, which
+* cmain makes good.
+.param resr={tan_d/(2*3.14159265*120*cap_f)}
+.param cmain={cap_f*(1+0.49*tan_d)}
+Rhf a n1 {0.549*resr}
+Rs1 n1 n2 {1.106*resr}
+Cs1 n1 n2 {1/(2*3.14159265*60*1.106*resr)}
+Rs2 n2 n3 {0.237*resr}
+Cs2 n2 n3 {1/(2*3.14159265*700*0.237*resr)}
+Cmain n3 b {cmain}
+* Leakage in proportion to the voltage: below 63 V a real one leaks less than that
+Rleak n3 b {63/10^lg_leak}
+* Backwards the oxide conducts from some 1 to 2 V on (chosen: 16 uA at 1 V, amperes above 2.5 V); above vform_v it conducts too
+Dox b n3 dox
+.model dox D(is=1e-9 n=4 rs=2 bv={vform_v} ibv=1m nbv=8)
+.ends

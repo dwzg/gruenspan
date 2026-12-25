@@ -1,0 +1,38 @@
+* NUP2105L, two two-way suppressor diodes from the lines of a CAN bus to pin 3 (onsemi, Rev. 13). Leaves out: heating, and
+* all that is faster than 0.1 us (the first peak at an electrostatic discharge, figures 8 and 9 on page 4).
+*! plays Nup2105 NUP2105L
+* Breakdown 26.2 V to 32 V at 1 mA, page 2, either way, as a Zener diode and a forward one in series (page 7, figure 14).
+*! pick vbr_v 26.2 32 | page 2, breakdown voltage at 1 mA
+* Clamping at 8/20 us, page 2: typical 33 V at 5 A, 37 V at 8 A; at most 40 V and 44 V. "Dynamic resistance" typical 1 ohm, page 2.
+* 1.45 ohm on top of 32 V is the most, 1 ohm the middle. (Figure 7 on page 3, 40 V at 60 A, does not fit the table.)
+*! pick rclamp 0.55 1.45 | page 2, clamping voltage; the least chosen
+* Leakage at 24 V: typical 1.5 nA, at most 100 nA, page 2; about in proportion to the voltage, figure 2 on page 3. In decades.
+*! pick leak_dec -10.7 -7.0 | the most and the middle from page 2, the least chosen
+* Capacitance of a line, typical: 26 pF at 0 V, page 2, 19.3 pF at 2 V, 14.7 pF at 10 V, figure 3 on page 3.
+*
+* What it stands, each line for itself and either way.
+*! across one gnd -24 24 | page 2, working voltage: note 2, not to be less than the voltage for good
+*! across two gnd -24 24 | page 2, working voltage: note 2, not to be less than the voltage for good
+* (Table 2, page 6, has 9.5 A at pulse 2a of ISO 7637-2 as passed; the greatest value of page 1 is the smaller one.)
+*! peak one -8 8 | page 1, peak pulse current, 8/20 us
+*! peak two -8 8 | page 1, peak pulse current, 8/20 us
+* 350 W per line are the peak of an 8/20 us pulse (page 1). In figure 6, page 3, the best 20 us of it have 0.8 of the peak.
+*! pulseat one gnd 280 2e-5 | page 1, 350 W, times 0.8
+*! pulseat two gnd 280 2e-5 | page 1, 350 W, times 0.8
+* For longer pulses there is no greatest value, only what the maker has tried without harm: table 2, page 6, ISO 7637-2
+* pulse 1, 1.75 A at 31 V, down to a tenth in 2 ms, 5000 times: 32 W in the mean over the first 1 ms, 47 mJ in all.
+*! pulseat one gnd 32 1e-3 | table 2, page 6, see above
+*! pulseat two gnd 32 1e-3 | table 2, page 6, see above
+* The datasheet has no watts for good and no thermal resistance (figure 5, page 3, is only in per cent): there is no
+* `heat` here. Whatever conducts for good shows up as more than 24 V in the mean.
+* Beware: ngspice reads a node named `gnd` as node 0, also as a pin of a .subckt. For a run with pin 3 cut off, or not at the
+* board's ground, `set no_auto_gnd` has to stand in .spiceinit, or the pin be given another name in the deck.
+.subckt nup2105 one two gnd
+D1a m1 one dline temp=25
+D1b m1 gnd dline temp=25
+D2a m2 two dline temp=25
+D2b m2 gnd dline temp=25
+Rleak1 one gnd {24*exp(-2.302585*leak_dec)}
+Rleak2 two gnd {24*exp(-2.302585*leak_dec)}
+.model dline D(tnom=25 is=1.06e-13 n=1.1 rs={rclamp/2} cjo=52p vj=0.7 m=0.345 bv={vbr_v-0.65} ibv=1m nbv=1.1)
+.ends

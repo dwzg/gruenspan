@@ -1,0 +1,37 @@
+* M7, 1000 V 1 A rectifier (MDD, Rev 2025A5). Leaves out: heating, forward recovery, and that the resistance falls at
+* some 10 A (figure 3 ends at 1 A: above it the model is an extrapolation, and rather gives too many volts).
+*! plays M7 M7
+* Forward at 25 degrees, figure 3, page 2 (typical): 0.824 V at 0.1 A, 0.861 V at 0.2 A, 0.922 V at 0.5 A, 0.987 V at 1 A;
+* at most 1.1 V at 1 A, page 1. In the middle the figure, at the most 1.1 V, the least as far to the other side (chosen).
+*! pick vf_shift -0.073 0.073 | page 1 and figure 3 on page 2, see above
+*! pick rfwd 0.03 0.11 | page 1 and figure 3 on page 2, see above
+* Leakage at 25 degrees: figure 2, page 2 (typical): 0.025 uA at 50 V, 0.035 uA at 200 V, 0.075 uA at 800 V; at most 5 uA at
+* 1000 V, page 1. As a factor on the figure, in decades: in the middle the figure, at the most 5 uA at 1000 V.
+*! pick leak_dec -1.75 1.75 | page 1 and figure 2 on page 2, see above
+* The breakdown is only known to be above 1000 V (page 1); up to 1500 V, and 10 ohm in it, are chosen.
+*! pick vbr_v 1010 1500 | chosen
+* Reverse recovery is not in the datasheet: storage time chosen as for slow rectifiers of this kind.
+*! pick tstore 0.5e-6 4e-6 | chosen
+* Capacitance: 15 pF at 4 V, page 1; figure 4, page 2: 33 pF at 0.1 V, 9.5 pF at 10 V, 4.4 pF at 100 V.
+*
+* What it stands.
+*! rating cathode anode - 1000 | page 1, repetitive peak reverse voltage
+*! across cathode anode - 1000 | page 1, DC blocking voltage
+*! steady anode - 1 | page 1, average forward rectified current
+*! surge anode 30 8.3e-3 | page 1, peak forward surge current, single half sine
+* From 25 to 150 degrees (page 1) through the thermal impedance of figure 6, page 2 (15 K/W at 0.1 s, 42 K/W at 1 s, 62 K/W at
+* 10 s) and the 75 K/W to ambient of page 1. (Figure 5, page 2, 100 half sines of 9 A in 1.7 s, comes to the same.)
+*! pulse 8.3 0.1 | 125 K over figure 6, page 2
+*! pulse 3.0 1 | 125 K over figure 6, page 2
+*! pulse 2.0 10 | 125 K over figure 6, page 2
+*! heat 1.67 | 125 K over 75 K/W, page 1
+.subckt m7 cathode anode
+Dfwd anode cathode dforward temp=25
+Drev anode cathode dreverse temp=25
+Dleak anode cathode dleakage temp=25
+Rleak cathode anode {15e9*exp(-2.302585*leak_dec)}
+.model dforward D(tnom=25 is={6.4e-10*exp(-vf_shift/0.0433)} n=1.685 rs={rfwd} cjo=36p vj=0.5 m=0.4 tt={tstore})
+.model dreverse D(tnom=25 is=1e-28 n=1 rs=10 bv={vbr_v} ibv=1m nbv=1)
+* a diode so soft that it only leaks: all of `is` from some 2 V in reverse
+.model dleakage D(tnom=25 is={2e-8*exp(2.302585*leak_dec)} n=40 rs=10)
+.ends

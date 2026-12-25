@@ -1,0 +1,24 @@
+* BZT52C12S, 12 V 200 mW Zener diode (Jiangsu Changjiang, D, Jan 2014). Leaves out: heating (6 to 10 mV/K, page 2) and
+* reverse recovery (not given).
+*! plays Zener12 BZT52C12S
+*! pick vz_v 11.4 12.7 | page 2, Zener voltage at 5 mA
+* Slope: at most 25 ohm at 5 mA and 150 ohm at 1 mA, page 2; the curve for 12 V on page 3 rises by about 0.27 V from 0.5 mA to 17 mA.
+* 5 ohm at 5 mA (26 ohm at 1 mA) are the exponential, the rest is rzener: 20 ohm at the most, 11 ohm as in the curve.
+*! pick rzener 2 20 | the most from page 2, the middle page 3, the least chosen
+* Leakage: at most 0.1 uA at 8 V, page 2; typical 0.6 nA, page 3. In decades of an ampere.
+*! pick leak_dec -11.4 -7.05 | the most from page 2, the middle page 3, the least chosen
+* Forward: at most 0.9 V at 10 mA, page 1. The least and the resistance (0.5 ohm) are chosen.
+*! pick vf_v 0.7 0.9 | the most from page 1 (at 10 mA), the least chosen
+* Capacitance, page 3, at 12 V nominal: about 42 pF at 0 V, 30 pF at 1 V, 18 pF at 6 V.
+*
+* What it stands. The datasheet has only the power: nothing for short pulses, and no current of its own.
+*! heat 0.2 | page 1, power dissipation, on a ceramic board
+.subckt zener12 cathode anode
+Dfwd anode cathode dforward temp=25
+Drev anode cathode dreverse temp=25
+Dleak anode cathode dleakage temp=25
+.model dforward D(tnom=25 is={0.01*exp((0.005-vf_v)/0.03854)} n=1.5 rs=0.5 cjo=42p vj=0.75 m=0.39)
+* a diode so soft that it only leaks: all of `is` from some 2 V in reverse
+.model dleakage D(tnom=25 is={exp(2.302585*leak_dec)} n=40 rs=100)
+.model dreverse D(tnom=25 is=1e-28 n=1 rs={rzener} bv={vz_v-0.005*rzener} ibv=5m nbv=1)
+.ends

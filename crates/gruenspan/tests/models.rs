@@ -122,3 +122,30 @@ fn a_break_at_a_pin_that_the_model_does_not_know_is_told() {
     let of = |name: &str| told.cases.iter().find(|c| c.faults[0] == name).unwrap().noticed();
     assert_eq!((of("x.nc open"), of("x.b open")), (None, Some(false)));
 }
+
+pins! { pub struct Three { a: Passive "" [1], gnd: Passive "" [2] } }
+struct Grounded;
+impl Part for Grounded {
+    type Pins = Three;
+    fn prefix(&self) -> &str {
+        "R"
+    }
+    fn footprint(&self) -> &str {
+        "lib:R"
+    }
+}
+
+/// To ngspice a node of that name is node 0, wherever it stands.
+#[test]
+fn a_ground_pin_that_is_cut_off_is_no_ground() {
+    let text = "*! plays Grounded\n.subckt x a gnd\nR1 a gnd 1k\nB1 a GND I=v(a,gnd)*1m\n.ends";
+    let mut c = Circuit::new();
+    let x = c.part("x", Grounded);
+    let y = c.part("y", Hundred);
+    c.join([x.gnd, y.a]);
+    c.ground(y.b);
+    c.play_with(&Models::default().with("x", text).unwrap()).unwrap();
+    let t = Sim::new(&c).drive(x.a, Wave::Steady(6.0)).run(seconds(1e-3), seconds(1e-5)).unwrap();
+    // 500 ohm in it, and 100 ohm below its ground
+    assert!((t.of(x.gnd).mean() - 1.0).abs() < 1e-3, "{}", t.of(x.gnd).mean());
+}

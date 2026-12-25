@@ -1,0 +1,23 @@
+* NCD0805R1 red LED (NationStar FGH/BD-0053.01-21B). Left out: light and heating. The datasheet has no curves:
+* only the forward voltage at 20 mA is from it, the slope is that of a usual red LED.
+*! plays RedLed red
+* The spread runs from -1 (least) over 0 (typical) to 1 (most):
+*! pick vf_spread -1 1      | page 1: VF at 20 mA: 1.5 / 2.0 / 2.6 V
+* Reverse leakage as the logarithm of amperes, as it spreads over decades:
+*! pick lg_irev -8 -5       | page 1: IR at most 10 uA at 5 V; the least is chosen
+*! pick bvrev_v 8 30        | chosen: the datasheet has no breakdown, only that 5 V must not be exceeded
+*! rating cathode anode - 5     | page 1, maximum ratings, VR
+*! steady anode - 0.025         | page 1, maximum ratings, IF
+*! peak anode - 0.05            | page 1, maximum ratings, IFP, and that only for up to 0.1 ms at a duty of up to 1/10
+*! heat 0.065                   | page 1, maximum ratings, PD
+.subckt led cathode anode
+* 8 ohm, n=2 and 30 pF are chosen; is follows from VF at 20 mA: vf = n*Vt*ln(0.02/is) + 8 ohm * 20 mA
+.param vjun={1.84+0.55*vf_spread+0.05*abs(vf_spread)}
+D1 anode cathode dred
+.model dred D(is={0.02*exp(-vjun/0.05173)} n=2 rs=8 cjo=30p vj=1.5 m=0.4)
+* Reverse only: leakage, and a breakdown by a diode that does nothing else
+.param grev={10^lg_irev/5}
+Bleak cathode anode I={grev}*max(0,min(100,v(cathode,anode)))
+Dbv anode cathode dbr
+.model dbr D(is=1e-30 n=2 rs=20 bv={bvrev_v} ibv=100u)
+.ends

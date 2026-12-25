@@ -1,0 +1,33 @@
+* 1N4148W, small switching diode (Semtech Electronics, Rev 05). Leaves out: heating, and reverse recovery (4 ns, page 1).
+*! plays Diode4148 1N4148W
+* Forward, page 1, at most: 0.715 V at 1 mA, 0.855 V at 10 mA, 1 V at 50 mA, 1.25 V at 150 mA. The "forward characteristics" on
+* page 2 (its axis is labelled wrongly below 1 mA) run along these same values. The most is the table; no least is
+* given: 0.1 V less and less resistance, as is usual for such diodes, are chosen.
+*! pick vf_below -0.1 0 | volts below the greatest ones of page 1; the least chosen
+*! pick rfwd 0.7 1.9 | the most from page 1 (1 V at 50 mA, 1.25 V at 150 mA), the least chosen
+* Leakage, page 1, at most: 25 nA at 20 V, 1 uA at 75 V. Typical at 20 V and 25 degrees: about 7 nA (page 2, leakage current
+* over temperature). An exponential goes through both of the greatest ones; as a factor on it, in decades.
+*! pick leak_dec -1.2 0 | the most from page 1, the middle about page 2, the least chosen
+* Breakdown: at least 75 V at 1 uA, page 1: that is the leakage above. The steep part is not given: chosen from the
+* peak reverse voltage of 100 V (page 1) upwards, with 5 ohm.
+*! pick vbr_v 101 160 | chosen
+* Capacitance at most 2 pF at 0 V, page 1, 0.86 of it at 10 V, page 2.
+*
+* What it stands.
+*! rating cathode anode - 100 | page 1, peak reverse voltage
+*! across cathode anode - 75 | page 1, reverse voltage
+*! steady anode - 0.15 | page 1, average rectified forward current
+*! peak anode - 4 | page 1, surge forward current, at 1 us
+* Page 1 gives the surges "at t = 1 ms" and "at t = 1 s" without the shape; taken as a half sine.
+*! surge anode 1 1e-3 | page 1, surge forward current at 1 ms
+*! surge anode 0.5 1 | page 1, surge forward current at 1 s
+*! heat 0.4 | page 1, power dissipation at 25 degrees
+.subckt diode4148 cathode anode
+Dfwd anode cathode dforward temp=25
+Dsoft cathode anode dleakage temp=25
+Drev anode cathode dreverse temp=25
+.model dforward D(tnom=25 is={1.55e-9*exp(-vf_below/0.0533)} n=2.07 rs={rfwd} cjo=2p vj=0.5 m=0.05)
+* the other way round, so that it leaks as is*(exp(v/14.5 V)-1)
+.model dleakage D(tnom=25 is={5.7e-9*exp(2.302585*leak_dec)} n=564 rs=1e5)
+.model dreverse D(tnom=25 is=1e-28 n=1 rs=5 bv={vbr_v} ibv=1m nbv=1)
+.ends

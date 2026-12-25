@@ -1,0 +1,72 @@
+* IM06GR (TE 108-98001 / 01-2016), monostable, standard version, 12 V. Left out: bounce (page 1: typ 1 ms, most 5 ms),
+* arcs (but for a limit to the voltage) and welding (60 W switching power, page 1, is not watched), heating of the coil, thermoelectric voltage
+* (< 10 uV), and the capacitance from coil to contacts (at most 2 pF).
+*! plays RelayIm06 IM06GR
+*! pick rcoil_v 926 1132     | page 1: 1029 ohm +-10 %
+*! pick uop_v 5.5 9.0        | page 1: it operates at 9.00 V at the latest, 23 degrees; the least is chosen
+*! pick urel_v 1.2 4.0       | page 1: it releases at 1.20 V at the latest; the most is chosen
+*! pick lcoil_v 0.7 1.6      | chosen: no inductance is given; so that the times of page 1 come out
+* The mechanical delay from -1 (least) over 0 (typical) to 1 (most):
+*! pick slow_spread -1 1     | page 1: operate typ 1, most 3 ms; release typ 1, most 3 ms, with a diode at the coil typ 3, most 5 ms
+*! pick rcont_v 0.02 0.05    | page 1: contact below 50 mOhm at 10 mA; the least is chosen
+* Insulation as the logarithm of ohms:
+*! pick lg_rins 9 11         | page 2: more than 1e9 ohm between insulated elements; the most is chosen
+*! across coil_plus coil_minus -28.9 28.9   | page 1, coil operating range, 140 mW coil without contact current at 25 degrees: 2.41 x 12 V; backwards the heat is the same
+* The same figure allows 27 V with 2 x 1 A and 20.4 V with 2 x 2 A; all three are 0.81 W in coil and contacts together:
+*! heat 0.81                 | from page 1, coil operating range, 1029 and 0.05 ohm (page 2: < 150 K/W)
+*! steady com1 -2 2          | page 1, limiting continuous current, standard version
+*! steady com2 -2 2          | page 1, limiting continuous current, standard version
+*! peak com1 -5 5            | page 1, max. DC load breaking capacity ends at 5 A; rated for switching are 2 A, 60 W, a short-time current is not given
+*! peak com2 -5 5            | as com1
+*! rating com1 no1 -1500 1500     | page 2, surge withstand voltage between open contacts
+*! rating com1 nc1 -1500 1500     | page 2, the same
+*! rating com2 no2 -1500 1500     | page 2, the same
+*! rating com2 nc2 -1500 1500     | page 2, the same
+*! across com1 no1 -220 220       | page 1, max. switching voltage 220 VDC
+*! across com1 nc1 -220 220       | page 1, the same
+*! across com2 no2 -220 220       | page 1, the same
+*! across com2 nc2 -220 220       | page 1, the same
+*! rating com1 com2 -1500 1500    | page 2, surge withstand voltage between adjacent contacts
+*! rating com1 coil_minus -2500 2500   | page 2, surge withstand voltage between contact and coil
+*! rating com2 coil_minus -2500 2500   | page 2, the same
+.subckt relay coil_plus nc1 com1 no1 no2 com2 nc2 coil_minus
+* Coil. Redd stands for the eddy currents in the iron and Ccoil for the winding (both chosen): they limit the kick-back to some
+* 500 V where nothing else does.
+Rcoil coil_plus c1 {rcoil_v}
+Lcoil c1 c2 {lcoil_v}
+Redd c1 c2 40k
+Ccoil coil_plus coil_minus 20p
+Vcoil c2 coil_minus 0
+* Armature: v(arm) from 0 (rest) to 1 (operated). It is pulled over when the coil current reaches uop_v/rcoil_v, and falls back when
+* the current is below urel_v/rcoil_v. The coil is marked + and - (page 2, terminal assignment): with the current the
+* other way round it is taken never to operate.
+.param iop={uop_v/rcoil_v} irel={urel_v/rcoil_v}
+.param ihyst={iop-irel} iwide={0.1*irel}
+.param tauop={0.15e-3+0.31e-3*slow_spread+0.24e-3*abs(slow_spread)}
+.param taurel={0.85e-3+1.05e-3*slow_spread+0.6e-3*abs(slow_spread)}
+Bpull pull 0 V=max(0,min(1,1+(i(Vcoil)-{iop}+{ihyst}*v(arm))/{iwide}))
+Barm 0 arm I=1e-6*(v(pull)-v(arm))*(v(pull)/{tauop}+(1-v(pull))/{taurel})
+Carm arm 0 1u
+* Contacts: nc opens (0.3) before no closes (0.7). Above 1500 V the open gap flashes over (page 2). While it opens under an
+* inductive load a spark holds the voltage at 300 V and more as the gap grows (chosen, as are the 100 ohm).
+Bs1 mk 0 V=max(0,min(1,(v(arm)-0.7)/0.1))^2
+Bs2 br 0 V=max(0,min(1,(0.3-v(arm))/0.1))^2
+Bfm fm 0 V=300+1200*max(0,min(1,(0.7-v(arm))/0.6))
+Bfb fb 0 V=300+1200*max(0,min(1,(v(arm)-0.3)/0.6))
+Bno1 com1 no1 I=v(com1,no1)*v(mk)/{rcont_v}+(max(0,v(com1,no1)-v(fm))-max(0,-v(fm)-v(com1,no1)))/100
+Bnc1 com1 nc1 I=v(com1,nc1)*v(br)/{rcont_v}+(max(0,v(com1,nc1)-v(fb))-max(0,-v(fb)-v(com1,nc1)))/100
+Bno2 com2 no2 I=v(com2,no2)*v(mk)/{rcont_v}+(max(0,v(com2,no2)-v(fm))-max(0,-v(fm)-v(com2,no2)))/100
+Bnc2 com2 nc2 I=v(com2,nc2)*v(br)/{rcont_v}+(max(0,v(com2,nc2)-v(fb))-max(0,-v(fb)-v(com2,nc2)))/100
+* Open contacts: at most 1 pF (page 2) and the insulation
+Cno1 com1 no1 1p
+Cnc1 com1 nc1 1p
+Cno2 com2 no2 1p
+Cnc2 com2 nc2 1p
+Rno1 com1 no1 {10^lg_rins}
+Rnc1 com1 nc1 {10^lg_rins}
+Rno2 com2 no2 {10^lg_rins}
+Rnc2 com2 nc2 {10^lg_rins}
+Rcc com1 com2 {10^lg_rins}
+Rco1 com1 coil_minus {10^lg_rins}
+Rco2 com2 coil_minus {10^lg_rins}
+.ends

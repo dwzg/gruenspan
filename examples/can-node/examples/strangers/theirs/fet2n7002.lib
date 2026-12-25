@@ -1,0 +1,39 @@
+* 2N7002 (JCET, J,Sep,2016). Left out: heating of the die (all is at 25 degrees), the death of the gate oxide
+* above 20 V (no current flows there, only the rating tells), and that the capacitances bend with the voltage
+* more than the simple law here. No pulsed drain current is given in the datasheet, so there is no `peak`: page 3
+* shows it "pulsed" up to 1.4 A, page 2 tests it at 0.5 A; what overloads it is caught by `heat` and `steady`.
+*! plays Nmos2n7002 2N7002
+* The spreads run from -1 (least) over 0 (typical) to 1 (most), so that the middle is the typical part:
+*! pick vth_spread -1 1    | page 2: threshold at 250 uA, VDS=VGS: 1 / 1.6 / 2.5 V
+*! pick ron_spread -1 1    | page 2: on-resistance typ 0.9, most 5 ohm (10 V, 0.5 A), typ 1.1, most 7 ohm (5 V, 50 mA); the least, 0.7 ohm at 10 V, is chosen
+*! pick vsd_spread -1 1    | page 2: body diode at 115 mA: 0.55 ... 1.2 V; typical 0.79 V read from page 3, IS - VSD
+*! pick bvdss_v 60 75      | page 2: breakdown at least 60 V at 250 uA; the most is chosen, the datasheet has none
+* Leakages as the logarithm of amperes, as they spread over decades:
+*! pick lg_idss -9.5 -7.15 | page 2: drain, off, 60 V: at most 80 nA together with the 7 nA of the body diode; the least is chosen
+*! pick lg_igss -10 -7.1   | page 2: gate at +-20 V: at most 80 nA; the least is chosen
+*! rating drain source - 60      | page 1, maximum ratings, VDS (the other way the body diode conducts)
+*! rating gate source -20 20     | page 1, maximum ratings, VGS
+*! steady drain -0.115 0.115     | page 1, ID continuous; backwards: the body diode is only specified at 115 mA (page 2, VSD), taken as its limit too
+*! heat 0.225                    | page 1, PD at 25 degrees (556 K/W to 150 degrees)
+.subckt fet2n7002 gate source drain
+* Channel: transconductance from page 3 (output characteristics: 0.15/0.65/1.22 A at VGS 3/4/5 V; transfer
+* characteristics: some 0.35/0.8 A at 3/4 V; the two disagree, the model lies between them), and RDS(on) from page 3.
+* vto is set so that
+* 250 uA flow at the threshold with the subthreshold tail, whose slope is chosen (115 mV/decade).
+* Ciss 50, Coss 25, Crss 5 pF at 25 V are the most, page 2.
+.param kpar={0.22*exp(-0.6*ron_spread-0.4*abs(ron_spread))}
+.param vthr={1.6+0.75*vth_spread+0.15*abs(vth_spread)}
+.param rdrift={0.63+1.48*ron_spread+1.26*abs(ron_spread)} idmax={1.45-0.55*ron_spread}
+.param vsatd={rdrift*idmax}
+M1 dch gate source nch
+.model nch VDMOS(nchan vto={vthr-0.1*ln(exp(sqrt(5e-4/kpar)/0.1)-1)} kp={kpar} mtriode=2.5 lambda=0.005 ksubthres=0.1
++ rd=0.03 rs=0.02 rg=20 cgs=40p cgdmax=30p cgdmin=4p a=1 is=1e-30 cjo=1p)
+* The way to the drain takes no more than some 1.45 A however high the gate is (page 3, output characteristics: the curves for 6 to
+* 10 V lie on each other): a resistance that saturates. The 2 kohm beside it are chosen, for its slope.
+Bdr drain dch I=v(drain,dch)/{rdrift}/sqrt(1+(v(drain,dch)/{vsatd})^2)+v(drain,dch)/2k
+Dbody source drain dbody
+.model dbody D(is=7.4e-9 n={1.80+0.75*vsd_spread+0.2*abs(vsd_spread)} rs=0.1 bv={bvdss_v} ibv=250u
++ cjo=60p vj=0.7 m=0.33 tt=20n)
+Rds drain source {60/10^lg_idss}
+Rgs gate source {20/10^lg_igss}
+.ends

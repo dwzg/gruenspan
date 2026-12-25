@@ -94,7 +94,7 @@ impl Model {
                 let all: Vec<&str> = told.split_whitespace().collect();
                 let number = |w: &str| w.parse::<f64>().map_err(|_| wrong(line, "no number"));
                 match all[..] {
-                    ["plays", ref who @ ..] if who.len() > 1 => out.plays.push(who.join(" ")),
+                    ["plays", ref who @ ..] if !who.is_empty() => out.plays.push(who.join(" ")),
                     ["pick", name, lo, hi] => {
                         let (lo, hi) = (number(lo)?, number(hi)?);
                         if lo > hi {
@@ -127,6 +127,8 @@ impl Model {
                 return Err(wrong(line, "outside of .subckt"));
             }
         }
+        // ngspice takes a node called gnd for its own node 0, a pin of a .subckt too: a part whose ground is cut off would still have one
+        out.body = with_ground(&out.body);
         if inside != Some(false) || out.plays.is_empty() {
             return Err(format!("{file}: it needs `*! plays`, `.subckt` and `.ends`"));
         }
@@ -175,6 +177,19 @@ impl Model {
     }
 }
 
+/// With another name for `gnd`.
+fn with_ground(text: &str) -> String {
+    let mut out = String::new();
+    let (mut rest, mut word) = (text, words(text));
+    while let Some(w) = word.next() {
+        let at = rest.find(w).expect("a word of this text");
+        out += &rest[..at];
+        out += if w.eq_ignore_ascii_case("gnd") { "gnd_pin" } else { w };
+        rest = &rest[at + w.len()..];
+    }
+    out + rest
+}
+
 enum Stands {
     Rating(Rating),
     Limit(Limit),
@@ -208,14 +223,15 @@ impl Circuit {
             self.parts[id].modelled = true;
             self.parts[id].spice = Box::new(move |deck| {
                 // a pin that the model does not care for is not in the simulation, so that a break there is not taken for tried
-                let used: Vec<bool> = model.pins.iter().map(|p| words(&model.body).any(|w| w == p)).collect();
+                let used: Vec<bool> =
+                    model.pins.iter().map(|p| words(&model.body).any(|w| w == with_ground(p))).collect();
                 let all: Vec<String> = nets
                     .iter()
                     .zip(&model.pins)
                     .zip(used)
                     .map(|((net, name), used)| if used { deck.net(*net) } else { deck.inner(&format!("no_{name}")) })
                     .collect();
-                let mut text = format!(".subckt {} {}\n", deck.inner("x"), model.pins.join(" "));
+                let mut text = format!(".subckt {} {}\n", deck.inner("x"), with_ground(&model.pins.join(" ")));
                 for (name, lo, hi) in &model.picks {
                     let value = deck.pick(ratio(*lo).to(*hi));
                     let _ = writeln!(text, ".param {name}={value:e}");

@@ -1,0 +1,39 @@
+* PMEG10010ELR, 100 V 1 A Schottky diode (Nexperia, 1 January 2023). Leaves out: heating (hot, it drops 0.13 V less and
+* leaks a thousand times more, page 5), and reverse recovery (3.7 ns, page 5).
+*! plays SchottkyPmeg10010 PMEG10010ELR
+* Forward, typical: page 5: 0.505 V at 0.1 A, 0.64 V at 0.5 A, 0.675 V at 0.7 A, 0.71 V at 1 A; figure 4, page 6: 0.287 V at 0.1 mA,
+* 0.35 V at 1 mA, 0.416 V at 10 mA, 0.8 V at 3 A, 0.967 V at 10 A. Two diodes side by side run through all of them within 3 mV.
+* At most (page 5) 0.565, 0.71, 0.74, 0.77 V: 0.06 V to 0.07 V more. The least as far to the other side (chosen).
+*! pick vf_shift -0.06 0.06 | page 5, the most less the typical
+* Leakage, typical: 4 nA at 10 V, 12 nA at 60 V, 40 nA at 100 V, at most 150 nA at 100 V, page 5. As a factor on the typical, in
+* decades. (3 nA come from the forward diodes; with vf_shift at the least they are some 25 nA.)
+*! pick leak_dec -0.55 0.55 | page 5, the most over the typical; the least chosen
+* Breakdown at least 100 V at 1 mA, page 5; the most, and 2 ohm in it, are chosen.
+*! pick vbr_v 100 130 | the least from page 5, the most chosen
+* Capacitance 70 pF at 1 V, 42 pF at 4 V, 28 pF at 10 V, page 5; about 112 pF at 0 V, figure 6 on page 6.
+*
+* What it stands.
+*! rating cathode anode - 100 | page 2, reverse voltage
+* 1 A in the mean is for a square wave that is on half of the time (page 2). For an even direct current page 2 has 1.4 A;
+* the smaller one is taken, as the mean does not say which it is.
+*! steady anode - 1 | page 2, average forward current
+*! surge anode 50 8.3e-3 | page 2, non-repetitive peak forward current, half sine
+* From 25 to 175 degrees (page 2) through figure 2, page 3, on FR4 with 1 cm2 at the cathode (2.5 K/W at 10 ms, 11.5 K/W at
+* 0.1 s, 37 K/W at 1 s, 65 K/W at 10 s):
+*! pulse 60 1e-2 | 150 K over figure 2, page 3
+*! pulse 13 0.1 | 150 K over figure 2, page 3
+*! pulse 4 1 | 150 K over figure 2, page 3
+*! pulse 2.3 10 | 150 K over figure 2, page 3
+*! heat 1.15 | page 2, on FR4 with 1 cm2 at the cathode, my choice; 0.68 W without that copper, 2.14 W on ceramic
+.subckt pmeg10010 cathode anode
+Dlow anode cathode dlow temp=25
+Dhigh anode cathode dhigh temp=25
+Dsoft cathode anode dleakage temp=25
+Drev anode cathode dreverse temp=25
+Rleak cathode anode {20e9*exp(-2.302585*leak_dec)}
+.model dlow D(tnom=25 is={2.736e-9*exp(-vf_shift/0.02733)} n=1.0636 rs=0.275 cjo=112p vj=0.5 m=0.46)
+.model dhigh D(tnom=25 is={3.754e-10*exp(-vf_shift/0.03404)} n=1.3249 rs=0.0183)
+* the other way round, so that it leaks as is*(exp(v/20 V)-1)
+.model dleakage D(tnom=25 is={1.95e-10*exp(2.302585*leak_dec)} n=778 rs=1e5)
+.model dreverse D(tnom=25 is=1e-28 n=1 rs=2 bv={vbr_v} ibv=1m nbv=1)
+.ends
