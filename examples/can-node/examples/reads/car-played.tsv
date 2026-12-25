@@ -1,0 +1,30 @@
+id	harm	holds to	what
+E01	no	end	
+E02	no	4.9219	
+E03	no	end	
+E04	no	end	
+E05	no	end	
+E06	no	4.9219	
+E07	no	end	
+E08	no	37.9531	
+E09	no	end	
+E10	no	end	
+E11	no	end	
+E12	no	245.4375	
+E13	no	23.9766	
+E14	no	end	
+E15	no	36.0469	
+E16	no	end	
+E17	no	4.9219	
+E18	no	36.0781	
+E19	yes	36.0781	with everything at its lowest: input.reverse takes at anode for good: 0 to 3.93 A, allowed up to 1 A; input.surge turns into heat for good: 67 W, allowed 0 to 1 W; input.surge2 turns into heat for good: 67 W, allowed 0 to 1 W
+E20	no	end	
+E21	no	2.3516	
+E22	no	end	
+E23	yes	40.5469	input.surge turns into heat within 100 ms: 233 W, allowed 0 to 100 W; input.surge turns into heat within 400 ms: 208 W, allowed 0 to 39 W; input.surge2 turns into heat within 100 ms: 233 W, allowed 0 to 100 W; input.surge2 turns into heat within 400 ms: 208 W, allowed 0 to 39 W
+E24	no	end	
+E25	no	end	
+E26	no	-970.3125	
+E27	no	195.5625	
+E28	yes	23.9062	bus.guard sees from one to gnd for good: 31.8 V, allowed -24 to 24 V; bus.guard sees from two to gnd for good: 31.8 V, allowed -24 to 24 V; bus.guard2 sees from one to gnd for good: 31.8 V, allowed -24 to 24 V; bus.guard2 sees from two to gnd for good: 31.8 V, allowed -24 to 24 V
+E29	no	end	

@@ -1,0 +1,57 @@
+id	two faults at once
+P01	converter.ic.cb to gnd + converter.boot shorted
+P02	converter.coil shorted + bus.guard.one open
+P03	mcu.strap9 open + twin.divider.low open
+P04	converter.cin3 open + twin.filter open
+P05	converter.ic.cb open + ear.filter open
+P06	converter.cin open + twin.divider.low open
+P07	mcu.ic.io8 to io9 + bus.guard2.two open
+P08	converter.cin3 open + mcu.ic.io2 to io1
+P09	bus.guard.gnd open + bus.guard2.gnd open
+P10	converter.coil shorted + bus.guard.gnd open
+P11	bus.ends shorted + bus.guard2.two open
+P12	mcu.ic.io9 open + bus.guard.one open
+P13	converter.cin2 open + twin.filter open
+P14	input.bulk open + input.bulk2 open
+P15	input.surge open + converter.boot shorted
+P16	converter.ic.shutdown to vin + bus.ic.loopback to canl
+P17	mcu.bulk open + mcu.strap8 shorted
+P18	bus.guard.gnd open + bus.quiet open
+P19	mcu.strap9 open + bus.guard2.two open
+P20	bus.guard.one open + bus.guard2.gnd open
+P21	input.surge2 open + twin.filter open
+P22	input.surge open + converter.enable open
+P23	bus.ic.canh to slope + twin.filter open
+P24	input.surge open + bus.end open
+P25	mcu.ic.io2 to io1 + ear.filter open
+P26	converter.ic.shutdown open + converter.boot open
+P27	input.surge open + twin.divider.low open
+P28	bus.guard.gnd open + bus.guard2.two open
+P29	converter.enable open + twin.divider.low shorted
+P30	converter.enable open + converter.cout open
+P31	mcu.strap8 shorted + bus.guard2.two open
+P32	converter.cin2 open + mcu.strap2 shorted
+P33	converter.cin open + twin.divider.low shorted
+P34	bus.guard.one open + bus.guard2.one open
+P35	bus.guard.two open + bus.guard2.gnd open
+P36	mcu.ic.io1 open + bus.small open
+P37	converter.cin2 open + mcu.strap9 open
+P38	input.surge open + bus.guard.gnd open
+P39	converter.boot open + mcu.small open
+P40	mcu.ic.io2 to io1 + mcu.ic.io1 to io0
+P41	mcu.strap2 shorted + mcu.strap9 open
+P42	converter.boot shorted + mcu.ic.io8 to io9
+P43	converter.enable open + level.filter open
+P44	input.surge open + input.surge2 open
+P45	mcu.strap2 shorted + bus.guard.gnd open
+P46	converter.ic.cb open + bus.guard.gnd open
+P47	input.bulk2 open + mcu.bulk open
+P48	bus.ic.loopback to canl + bus.ends shorted
+P49	bus.guard.gnd open + bus.guard2.one open
+P50	bus.ic.canh to slope + bus.guard.two open
+P51	mcu.ic.io2 to io1 + twin.divider.low shorted
+P52	mcu.strap9 shorted + twin.divider.low shorted
+P53	converter.ic.cb to gnd + bus.guard2.one open
+P54	bus.guard.two open + bus.guard2.two open
+P55	mcu.strap9 open + ear.filter open
+P56	mcu.ic.io1 to io0 + twin.divider.low shorted

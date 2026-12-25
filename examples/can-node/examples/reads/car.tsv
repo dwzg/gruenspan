@@ -1,0 +1,30 @@
+id	place	what happens	as bad as	the scale goes to
+E01	a car with 12 V	an ordinary day	14 V	14.0000
+E02	a car with 12 V	the battery is low	6 V	0.0000
+E03	a car with 12 V	the battery is full	16 V	36.0000
+E04	a car with 12 V	the alternator's regulator is broken	18 V	36.0000
+E05	a car with 12 V	a fuse blows somewhere else	4.5 V	0.0000
+E06	a car with 12 V	the engine starts, warm	8 V	0.0000
+E07	a car with 12 V	the engine starts, ice-cold	3 V	0.0000
+E08	a car with 12 V	the battery comes off while it is charged	35 V	70.0000
+E09	a car with 12 V	the battery is the wrong way round	-14 V	-56.0000
+E10	a car with 12 V	a loose contact, for	200 ms	0.4000
+E11	a car with 12 V	the supply is cut off beside a motor	-150 V	-450.0000
+E12	a car with 12 V	somebody beside it is switched off	112 V	336.0000
+E13	a car with 12 V	a signal's line is chafed and touches the battery's	16 V	36.0000
+E14	a car with 12 V	a signal's line is chafed and touches ground	0 V	0.0000
+E15	a car with 12 V	somebody helps with a truck's battery	24 V	48.0000
+E16	a truck with 24 V	an ordinary day	28 V	28.0000
+E17	a truck with 24 V	the battery is low	10 V	0.0000
+E18	a truck with 24 V	the battery is full	32 V	72.0000
+E19	a truck with 24 V	the alternator's regulator is broken	36 V	72.0000
+E20	a truck with 24 V	a fuse blows somewhere else	9 V	0.0000
+E21	a truck with 24 V	the engine starts, warm	10 V	0.0000
+E22	a truck with 24 V	the engine starts, ice-cold	6 V	0.0000
+E23	a truck with 24 V	the battery comes off while it is charged	58 V	116.0000
+E24	a truck with 24 V	the battery is the wrong way round	-28 V	-112.0000
+E25	a truck with 24 V	a loose contact, for	200 ms	0.4000
+E26	a truck with 24 V	the supply is cut off beside a motor	-600 V	-1800.0000
+E27	a truck with 24 V	somebody beside it is switched off	112 V	336.0000
+E28	a truck with 24 V	a signal's line is chafed and touches the battery's	32 V	72.0000
+E29	a truck with 24 V	a signal's line is chafed and touches ground	0 V	0.0000

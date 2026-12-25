@@ -1,0 +1,57 @@
+id	harm	what
+P01	yes	works: the controller's supply: -149 to 78.7 mV, allowed 3 to 3.6 V; a word on the bus: 0 V, allowed 1.5 to 3 V; it hears silence: 0 V, allowed 2.5 to 3.6 V | starts: the controller's supply: 23.9 mV, allowed 3 to 3.6 V; IO2, IO8 and IO9 are high, so it starts its program: 23.9 mV, allowed 2.5 to 3.6 V; EN waits for the supply: never, allowed 0.05 to 20 ms | parked: the controller's supply: 23.9 mV, allowed 3 to 3.6 V | surge: the controller's supply: 24 mV, allowed 3 to 3.6 V | harness: the controller's supply: 24 mV, allowed 3 to 3.6 V | gap: the controller's supply: -149 to 83.1 mV, allowed 3 to 3.6 V
+P02	no	
+P03	no	
+P04	no	
+P05	no	
+P06	no	
+P07	no	
+P08	no	
+P09	yes	harness: bus.ic sees from canh to gnd: 0 to 60 V, allowed -36 to 36 V; bus.ic sees from canl to gnd: 0 to 60 V, allowed -36 to 36 V
+P10	no	
+P11	no	
+P12	no	
+P13	no	
+P14	yes	gap: the controller's supply: -0.261 to 3.3 V, allowed 3 to 3.6 V
+P15	no	
+P16	no	
+P17	no	
+P18	no	
+P19	no	
+P20	yes	harness: bus.ic sees from canh to gnd: 0 to 56.4 V, allowed -36 to 36 V
+P21	no	
+P22	no	
+P23	no	
+P24	no	
+P25	no	
+P26	no	
+P27	no	
+P28	yes	harness: bus.ic sees from canl to gnd: 0 to 56.4 V, allowed -36 to 36 V
+P29	no	
+P30	no	
+P31	no	
+P32	no	
+P33	no	
+P34	yes	harness: bus.ic sees from canh to gnd: 0 to 56.1 V, allowed -36 to 36 V
+P35	yes	harness: bus.ic sees from canl to gnd: 0 to 56.4 V, allowed -36 to 36 V
+P36	no	
+P37	no	
+P38	no	
+P39	no	
+P40	yes	parked: it knows that the ignition is off: 2.65 V, allowed -300 to 277 mV
+P41	no	
+P42	no	
+P43	no	
+P44	yes	surge: input.bulk sees from a to b: 0 to 97.9 V, allowed 0 to 63 V; input.bulk2 sees from a to b: 0 to 97.9 V, allowed 0 to 63 V; converter.ic sees from vin to gnd: 0 to 97.9 V, allowed -0.3 to 65 V
+P45	no	
+P46	no	
+P47	no	
+P48	yes	harness: bus.end turns into heat for good: 1.36 W, allowed 0 to 125 mW
+P49	yes	harness: bus.ic sees from canh to gnd: 0 to 56.4 V, allowed -36 to 36 V
+P50	no	
+P51	yes	starts: IO2, IO8 and IO9 are high, so it starts its program: 0 to 3.29 V, allowed 2.5 to 3.6 V
+P52	no	
+P53	no	
+P54	yes	harness: bus.ic sees from canl to gnd: 0 to 56.1 V, allowed -36 to 36 V
+P55	no	
+P56	yes	works: it knows that the ignition is on: 0 V, allowed 0.359 to 3.6 V

@@ -1,0 +1,117 @@
+id	fault
+S001	input.reverse open
+S002	input.reverse shorted
+S003	input.surge open
+S004	input.surge shorted, or the same: input.bulk shorted, or the same: input.surge2 shorted, or the same: input.bulk2 shorted, or the same: converter.cin shorted, or the same: converter.cin2 shorted, or the same: converter.cin3 shorted
+S005	input.bulk open
+S006	input.surge2 open
+S007	input.bulk2 open
+S008	converter.ic.cb open
+S009	converter.ic.fb open
+S010	converter.ic.shutdown open
+S011	converter.ic.vin open
+S012	converter.ic.sw open
+S013	converter.ic.cb to gnd
+S014	converter.ic.gnd to fb, or the same: converter.divider.low shorted
+S015	converter.ic.fb to shutdown
+S016	converter.ic.shutdown to vin, or the same: converter.enable shorted
+S017	converter.ic.vin to sw
+S018	converter.cin open
+S019	converter.cin2 open
+S020	converter.cin3 open
+S021	converter.boot open
+S022	converter.boot shorted
+S023	converter.enable open
+S024	converter.diode open
+S025	converter.diode shorted
+S026	converter.coil open
+S027	converter.coil shorted
+S028	converter.cout open
+S029	converter.cout shorted, or the same: converter.cout2 shorted, or the same: mcu.small shorted, or the same: mcu.bulk shorted, or the same: bus.ic.gnd to vcc, or the same: bus.small shorted
+S030	converter.cout2 open
+S031	converter.divider.high open
+S032	converter.divider.high shorted
+S033	converter.divider.low open
+S034	mcu.ic.v33 open
+S035	mcu.ic.en open
+S036	mcu.ic.io4 open
+S037	mcu.ic.io7 open
+S038	mcu.ic.io8 open
+S039	mcu.ic.io9 open
+S040	mcu.ic.gnd open
+S041	mcu.ic.io10 open
+S042	mcu.ic.io20 open
+S043	mcu.ic.io3 open
+S044	mcu.ic.io2 open
+S045	mcu.ic.io1 open
+S046	mcu.ic.io0 open
+S047	mcu.ic.v33 to en, or the same: mcu.pull_en shorted
+S048	mcu.ic.en to io4
+S049	mcu.ic.io7 to io8
+S050	mcu.ic.io8 to io9
+S051	mcu.ic.io9 to gnd
+S052	mcu.ic.gnd to io10, or the same: bus.ic.d to gnd
+S053	mcu.ic.io10 to io20
+S054	mcu.ic.io3 to io2
+S055	mcu.ic.io2 to io1
+S056	mcu.ic.io1 to io0
+S057	mcu.ic.io0 to gnd, or the same: ear.divider.low shorted, or the same: ear.filter shorted
+S058	mcu.small open
+S059	mcu.bulk open
+S060	mcu.wait open
+S061	mcu.wait shorted
+S062	mcu.pull_en open
+S063	mcu.strap2 open
+S064	mcu.strap2 shorted
+S065	mcu.strap8 open
+S066	mcu.strap8 shorted
+S067	mcu.strap9 open
+S068	mcu.strap9 shorted
+S069	mcu.led open
+S070	mcu.led shorted
+S071	mcu.led_r open
+S072	mcu.led_r shorted
+S073	bus.ic.d open
+S074	bus.ic.gnd open
+S075	bus.ic.vcc open
+S076	bus.ic.r open
+S077	bus.ic.canl open
+S078	bus.ic.canh open
+S079	bus.ic.vcc to r
+S080	bus.ic.r to loopback
+S081	bus.ic.loopback to canl, or the same: bus.guard.two to gnd, or the same: bus.guard2.two to gnd, or the same: plug.low to shield
+S082	bus.ic.canl to canh, or the same: bus.guard.one to two, or the same: bus.guard2.one to two, or the same: plug.high to low
+S083	bus.ic.canh to slope
+S084	bus.guard.one open
+S085	bus.guard.two open
+S086	bus.guard.gnd open
+S087	bus.guard.one to gnd, or the same: bus.guard2.one to gnd
+S088	bus.small open
+S089	bus.end open
+S090	bus.ends shorted
+S091	bus.quiet open
+S092	bus.quiet shorted
+S093	bus.guard2.one open
+S094	bus.guard2.two open
+S095	bus.guard2.gnd open
+S096	level.divider.high open
+S097	level.divider.high shorted
+S098	level.divider.low open
+S099	level.divider.low shorted, or the same: level.filter shorted
+S100	level.filter open
+S101	plug.battery open
+S102	plug.ignition open
+S103	plug.high open
+S104	plug.low open
+S105	plug.battery to gnd
+S106	plug.gnd to ignition
+S107	plug.ignition to high
+S108	ear.divider.high open
+S109	ear.divider.high shorted
+S110	ear.divider.low open
+S111	ear.filter open
+S112	twin.divider.high open
+S113	twin.divider.high shorted
+S114	twin.divider.low open
+S115	twin.divider.low shorted, or the same: twin.filter shorted
+S116	twin.filter open

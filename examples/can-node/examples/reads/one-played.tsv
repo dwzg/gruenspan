@@ -1,0 +1,117 @@
+id	middle	worst	what	at worst
+S001	yes	yes	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; it knows the battery; part mcu.ic; the controller's supply	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; it knows the battery; part mcu.ic; the controller's supply
+S002	yes	yes	part converter.ic; part input.bulk; part input.bulk2; part input.surge; part input.surge2; part mcu.ic; the controller's supply	it knows the battery; part converter.ic; part input.bulk; part input.bulk2; part input.surge; part input.surge2; part mcu.ic; the controller's supply
+S003	no	no		
+S004	yes	yes	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; it knows the battery; part input.reverse; part mcu.ic; the controller's supply	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; it knows the battery; part input.reverse; part mcu.ic; the controller's supply
+S005	no	no		
+S006	no	no		
+S007	no	no		
+S008	no	no		
+S009	yes	yes	IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part converter.cout; part converter.cout2; part mcu.bulk; part mcu.ic; the controller's supply	IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part converter.cout; part converter.cout2; part mcu.bulk; part mcu.ic; the controller's supply
+S010	no	no		
+S011	yes	yes	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part mcu.ic; the controller's supply	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part mcu.ic; the controller's supply
+S012	yes	yes	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part mcu.ic; the controller's supply	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part mcu.ic; the controller's supply
+S013	no	no		
+S014	yes	yes	IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part converter.cout; part converter.cout2; part mcu.bulk; part mcu.ic; the controller's supply	IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part converter.cout; part converter.cout2; part mcu.bulk; part mcu.ic; the controller's supply
+S015	yes	yes	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part mcu.ic; the controller's supply	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part mcu.ic; the controller's supply
+S016	no	no		
+S017	yes	yes	IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part converter.coil; part converter.cout; part converter.cout2; part mcu.bulk; part mcu.ic; the controller's supply	IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part converter.coil; part converter.cout; part converter.cout2; part mcu.bulk; part mcu.ic; the controller's supply
+S018	no	no		
+S019	no	no		
+S020	no	no		
+S021	no	no		
+S022	no	no		
+S023	no	no		
+S024	no	no		
+S025	yes	yes	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part converter.ic; the controller's supply	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part converter.ic; the controller's supply
+S026	yes	yes	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part mcu.ic; the controller's supply	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part mcu.ic; the controller's supply
+S027	no	no		
+S028	no	no		
+S029	yes	yes	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part converter.ic; the controller's supply	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part converter.ic; the controller's supply
+S030	no	no		
+S031	yes	yes	IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part converter.cout; part converter.cout2; part mcu.bulk; part mcu.ic; the controller's supply	IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; part converter.cout; part converter.cout2; part mcu.bulk; part mcu.ic; the controller's supply
+S032	yes	yes	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; the controller's supply	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; the controller's supply
+S033	yes	yes	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; the controller's supply	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; the controller's supply
+S034	yes	yes	EN waits for the supply; the controller's supply	EN waits for the supply; the controller's supply
+S035	yes	yes	EN waits for the supply	EN waits for the supply
+S036	no	no		
+S037	yes	yes	its light	its light
+S038	yes	yes	IO2, IO8 and IO9 are high, so it starts its program	IO2, IO8 and IO9 are high, so it starts its program
+S039	no	no		
+S040	yes	yes	the controller's supply	the controller's supply
+S041	yes	yes	a word on the bus; it hears a word	a word on the bus; it hears a word
+S042	yes	yes	it hears silence	it hears silence
+S043	yes	yes	it knows the battery	it knows the battery
+S044	yes	yes	IO2, IO8 and IO9 are high, so it starts its program	IO2, IO8 and IO9 are high, so it starts its program
+S045	no	no		
+S046	yes	yes	it knows that the ignition is on	it knows that the ignition is on
+S047	yes	yes	EN waits for the supply	EN waits for the supply
+S048	yes	yes	EN waits for the supply	EN waits for the supply
+S049	yes	yes	IO2, IO8 and IO9 are high, so it starts its program	IO2, IO8 and IO9 are high, so it starts its program
+S050	no	no		
+S051	yes	yes	IO2, IO8 and IO9 are high, so it starts its program	IO2, IO8 and IO9 are high, so it starts its program
+S052	yes	yes	it hears silence; it keeps off the bus; silence on the bus; the controller's supply	it hears silence; it keeps off the bus; silence on the bus; the controller's supply
+S053	yes	yes	a word on the bus; it hears a word	a word on the bus; it hears a word
+S054	yes	yes	it knows the battery	it knows the battery
+S055	no	no		
+S056	no	no		
+S057	yes	yes	it knows that the ignition is on	it knows that the ignition is on
+S058	no	no		
+S059	no	no		
+S060	yes	yes	EN waits for the supply	EN waits for the supply
+S061	yes	yes	EN waits for the supply	EN waits for the supply
+S062	yes	yes	EN waits for the supply	EN waits for the supply
+S063	yes	yes	IO2, IO8 and IO9 are high, so it starts its program	IO2, IO8 and IO9 are high, so it starts its program
+S064	no	no		
+S065	yes	yes	IO2, IO8 and IO9 are high, so it starts its program	IO2, IO8 and IO9 are high, so it starts its program
+S066	no	no		
+S067	no	no		
+S068	no	no		
+S069	yes	yes	its light	its light
+S070	yes	yes	its light	its light
+S071	yes	yes	its light	its light
+S072	yes	yes	its light; part mcu.led	its light; part mcu.led
+S073	yes	yes	a word on the bus; it hears a word	a word on the bus; it hears a word
+S074	yes	yes	a word on the bus; it hears silence	a word on the bus; it hears silence
+S075	yes	yes	a word on the bus; it hears silence	a word on the bus; it hears silence
+S076	yes	yes	it hears silence	it hears silence
+S077	yes	yes	a word on the bus	a word on the bus
+S078	yes	yes	a word on the bus	a word on the bus
+S079	yes	yes	it hears a word	it hears a word
+S080	yes	yes	it hears silence	it hears silence
+S081	no	no		
+S082	yes	yes	a word on the bus; it hears a word	a word on the bus; it hears a word
+S083	no	no		
+S084	no	no		
+S085	no	no		
+S086	no	no		
+S087	yes	yes	a word on the bus; it hears a word	a word on the bus; it hears a word
+S088	no	no		
+S089	no	no		
+S090	no	no		
+S091	no	no		
+S092	yes	yes	a word on the bus; it hears a word	a word on the bus; it hears a word
+S093	no	no		
+S094	no	no		
+S095	no	no		
+S096	yes	yes	it knows the battery	it knows the battery
+S097	yes	yes	it knows the battery	it knows the battery
+S098	yes	yes	it knows the battery	it knows the battery
+S099	yes	yes	it knows the battery	it knows the battery
+S100	no	no		
+S101	yes	yes	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; it knows the battery; part mcu.ic; the controller's supply	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; it knows the battery; part mcu.ic; the controller's supply
+S102	yes	yes	it knows that the ignition is on	it knows that the ignition is on
+S103	yes	yes	a word on the bus	a word on the bus
+S104	yes	yes	a word on the bus	a word on the bus
+S105	yes	yes	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; it knows the battery; part mcu.ic; the controller's supply	EN waits for the supply; IO2, IO8 and IO9 are high, so it starts its program; a word on the bus; it hears silence; it knows the battery; part mcu.ic; the controller's supply
+S106	yes	yes	it knows that the ignition is on	it knows that the ignition is on
+S107	yes	yes	part bus.ic	a word on the bus; part bus.ic
+S108	yes	yes	it knows that the ignition is on	it knows that the ignition is on
+S109	yes	yes	it knows that the ignition is off; it knows that the ignition is on; part ear.filter	it knows that the ignition is off; it knows that the ignition is on; part ear.filter
+S110	yes	yes	it knows that the ignition is off; it knows that the ignition is on	it knows that the ignition is off; it knows that the ignition is on
+S111	no	no		
+S112	no	no		
+S113	yes	yes	part twin.filter	part twin.filter
+S114	no	no		
+S115	no	no		
+S116	no	no		
