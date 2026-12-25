@@ -25,15 +25,88 @@
 //!
 //! Our guess: for the torch two tests, and the persons have the same two. For the lamp three, and one of its faults stays hidden, as nobody can say what a gate does that hangs in the air; the persons miss the transistor that never quite turns on. In can-node a dozen faults or more sleep, and half of them can be shown; the
 //! persons find a third. Of its guards that are there twice the capacitors can be told by the time that they take, and the surge stoppers cannot. So the idea lives, on can-node alone.
-use can_node::scenes::{guest, node};
-use gruenspan::page::asleep;
-use gruenspan_worlds::car_12v;
+use can_node::scenes::node;
+use gruenspan::fault::Fault;
+use gruenspan::proof::Bench;
+use gruenspan::{Block, Circuit};
+
+#[path = "../../../crates/gruenspan-parts/examples/hand/toys.rs"]
+mod toys;
+
+/// What sleeps, as `gruenspan::page` has found it: in the toys (`examples/page/*.md`), and in can-node with `page::asleep` in `car_12v`.
+const TORCH: &[&str] = &["guard.gate to drain", "guard.source to drain", "feeds shorted"];
+const LAMP: &[&str] = &[
+    "guard.gate open",
+    "guard.source to drain",
+    "guard.gate to source",
+    "guard_r open",
+    "guard.gate to drain",
+    "feeds shorted",
+];
+const CAN: &[&str] = &["input.reverse shorted", "ear.filter open", "twin.divider.high shorted"];
+/// Of these there are two, so that nobody ever notices that one is gone.
+const TWICE: &[&str] = &[
+    "input.surge open",
+    "input.surge2 open",
+    "input.bulk open",
+    "input.bulk2 open",
+    "bus.guard.one open",
+    "bus.guard.two open",
+    "bus.guard.gnd open",
+    "bus.guard2.one open",
+    "bus.guard2.two open",
+    "bus.guard2.gnd open",
+];
+
+/// The supply's knob, the resistors and the seconds.
+const VOLTS: [f64; 22] = [
+    1.0, -1.0, 2.0, -2.0, 3.0, -3.0, 4.5, -4.5, 6.0, -6.0, 9.0, -9.0, 12.0, -12.0, 16.0, -16.0, 20.0, -20.0, 25.0,
+    -25.0, 30.0, -30.0,
+];
+const OHMS: [f64; 3] = [1.0, 100.0, 10e3];
+const AFTER: f64 = 3.0;
+
+fn faults(c: &Circuit, names: &[&str]) -> Vec<Fault> {
+    let all = c.faults("");
+    let find = |name: &&str| *all.iter().find(|f| f.name(c) == **name).unwrap_or_else(|| panic!("no fault {name}"));
+    names.iter().map(find).collect()
+}
+
+fn search(what: &str, c: &Circuit, bench: &Bench, names: &[&str]) -> Result<(), String> {
+    let found = bench.search(&faults(c, names), (60, 10))?;
+    println!("## {what}\n\n{found}\n");
+    for (test, shows) in found.tests.iter().zip(&found.shows) {
+        let shows: Vec<_> = shows.iter().map(|n| names[*n]).collect();
+        println!("- {}\n  shows {}", bench.says(test), shows.join(", "));
+    }
+    let hidden: Vec<_> = found.hidden.iter().map(|n| names[*n]).collect();
+    println!("- hidden: {}\n", if hidden.is_empty() { "none".into() } else { hidden.join(", ") });
+    Ok(())
+}
 
 fn main() -> Result<(), String> {
-    let (c, p) = node();
-    for s in asleep(&car_12v(), &guest(&c, &p), &c.faults(""))? {
-        println!("{}", s.names.join(" | "));
-        s.wakes().for_each(|(when, what)| println!("    {when}: {what}"));
+    let which = std::env::args().nth(1).unwrap_or_default();
+    let (mut a, mut b) = (Circuit::new(), Circuit::new());
+    let torch = toys::Torch { guard: true }.build(&mut a);
+    let lamp = toys::Lamp { guard: true }.build(&mut b);
+    let toy = |c| Bench::new(c, &VOLTS, &OHMS, AFTER);
+    if which == "torch" {
+        let bench = toy(&a).reaches("plus", torch.plus).reaches("minus", torch.minus);
+        let bench = bench.reaches("contact A", torch.contacts[0]).reaches("contact B", torch.contacts[1]);
+        search("The torch", &a, &bench, TORCH)?;
+    }
+    if which == "lamp" {
+        let bench = toy(&b).reaches("plus", lamp.plus).reaches("minus", lamp.minus);
+        let bench = bench.reaches("dome A", lamp.domes[0]).reaches("dome B", lamp.domes[1]);
+        search("The lamp", &b, &bench, LAMP)?;
+    }
+    if which == "can" || which == "twice" {
+        let (c, p) = node();
+        let bench = toy(&c).reaches("BAT", p.plug.battery).reaches("GND", p.plug.gnd);
+        let bench = bench.reaches("IGN", p.plug.ignition).reaches("H", p.plug.high).reaches("L", p.plug.low);
+        let names = ["EN", "BOOT", "D-", "D+", "3V3"];
+        let bench = names.iter().zip(&p.pads).fold(bench, |b, (name, pad)| b.reaches(name, pad.pad));
+        search("can-node", &c, &bench, if which == "can" { CAN } else { TWICE })?;
     }
     Ok(())
 }

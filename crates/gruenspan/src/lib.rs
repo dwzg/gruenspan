@@ -74,6 +74,7 @@ mod names;
 pub mod page;
 pub mod pairs;
 mod part;
+pub mod proof;
 mod quantity;
 mod report;
 pub mod rule;
