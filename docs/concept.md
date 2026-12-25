@@ -47,7 +47,7 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Twenty-one ideas, tried
+## Twenty-two ideas, tried
 
 What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
@@ -572,6 +572,25 @@ Four sentences that stand only once in the order, and three new designers for ea
 
 **What it does not show:** three of a kind for each sentence are few, and the readers are of the same kind as the designers. They may know so well what these will do because they would do it, too.
 
+### 22. Guess first, then play
+
+Three times running somebody who only read had done as well as the simulation. So where is it worth its time? [Let a reader say](../crates/gruenspan-parts/examples/guess/main.rs) from the list of parts alone what a board will do, and how sure they are, and play it afterwards.
+*Dead if* the reader is right nearly everywhere, or if what they are sure of is wrong as often as the rest.
+
+24 boards of some 30 parts: twelve night lights as they were drawn, and twelve in which chance has made one mistake, a value ten times too large, two pins swapped, a part missing. Four readers with six boards each. They did not know what the boards are for, nor where a mistake is, and had no simulator. [Twelve numbers](../crates/gruenspan-parts/examples/guess/questions.md) for each board: how bright, how long, what it takes, with a stuck button, with empty cells.
+
+| | answers | the readers are right | who does not read, and always says what is usual |
+|---|---|---|---|
+| boards as drawn | 144 | 144 | 110 |
+| with a mistake that changes nothing here | 123 | 123 | 92 |
+| with a mistake that changes this number | 21 | 21 | 1 |
+
+**The idea is dead, and it is the simulation that has lost.** Not one of 288 is wrong. We had guessed 80 of 100, and less than half where a mistake has changed something. We did not believe it, counted again with a second program, and looked at what the readers had done: they read, and wrote. With a margin of a twentieth 270 would still be right.
+
+**What follows.** To know what a board of thirty parts does in the usual case nobody has to simulate it, if somebody can read it who reads like that. It is the same for finding a mistake in it. Each reader took four minutes for six boards, and the simulation a quarter of a minute for each.
+
+**What it does not say.** The readers gave one number each, for what is usual. Two of these boards stay dark with empty cells with some tolerances, and nobody was asked for that, nor said it. Our models are simple ones, close to what one calculates on paper, so the two agree more easily than either would with a real board. And that a thing is right today and after the next change, for nothing, only a program says.
+
 ### By-products
 
 - **A repair guide.** The same table read backwards leads from "it says nothing on the bus" with a voltmeter to 8 suspects on average, and says where one more test pad would help the most.
@@ -602,7 +621,7 @@ Nothing of this has been held against a real board. And the methods are not new:
 
 Each with the experiment that could kill it.
 
-- **Guess first, then play.** Three times running somebody who only read has done as well as the simulation. So where is it worth its time? Let a reader say from the list of parts alone what each board will do in each scene, and how sure they are, and play it afterwards. There are 17 boards for one order to try it with. *Dead if* the reader is right nearly everywhere, or if what they are sure of is wrong as often as the rest, so that all has to be played anyway.
+- **Where reading ends.** Somewhere a reader must fail: with a larger board, over all tolerances, or with one fault after the other. [can-node](../examples/can-node) has 161 faults, a car around it and a firmware that answers, and we know what each fault does. Ask readers for that, and for the worst case and not the usual one, and see what they miss first. *Dead if* they miss nothing there either, or if what they miss harms nobody.
 
 ## What is taken over from Leiterbahn
 
@@ -707,6 +726,8 @@ Each with the experiment that could kill it.
     *Done (2026-12-25):* no, see above. Whoever has an order lets somebody read it who may ask.
 23. **An order with a sentence less**: do the boards show which sentences carry weight? *Go on if* they do, and no reader knows it beforehand.
     *Done (2026-12-25):* they do, and both readers knew it, see above.
+24. **Guess first, then play**: where is a reader wrong about a board? *Go on if* they know themselves where they are not to be trusted.
+    *Done (2026-12-25):* nowhere, with thirty parts and the usual case, see above. It has to be a larger board, or the worst case.
 
 ## Risks
 

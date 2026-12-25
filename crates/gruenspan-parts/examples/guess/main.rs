@@ -23,6 +23,14 @@
 //! **Beside it** there is somebody who does not read at all, and says for each question what is in the middle of the 17 boards as drawn. Who is no better than that has read nothing.
 //!
 //! Our guess: of the boards as drawn 80 of 100 answers are right, of those with a mistake 65. Where the mistake has changed something, it is less than half. They are sure of half of all, and one in eight of these is wrong. So it is dead by the second rule, and the simulation is worth its time wherever a mistake may be. The one who does not read has 70 and 55.
+//!
+//! **What came of it.** It is dead, by the first rule, and [all of 288 answers are right](judged.md). We were wrong about everything but the one who does not read, who has 76 of 100 for the boards as drawn and 65 for the others.
+//!
+//! As that is too good to be believed, we looked twice. A second program, written anew, comes to the same count. The readers have opened their own files and written down their numbers, and started nothing else. With a margin of 5 percent and not 25 it is still 270 of 288. 72 of the answers are "nothing" or "no light". For 7 the board itself does so many different things over its tolerances that nearly any number is right.
+//!
+//! [Chance](mistakes.tsv) has made mild mistakes: 7 of 12 have changed one of the twelve numbers, 21 numbers in all. The readers have all 21, the one who does not read has one.
+//!
+//! They were sure of 205, and of the other 83 with no reason not to be.
 #[path = "../order/board.rs"]
 mod board;
 #[path = "../order/play.rs"]
