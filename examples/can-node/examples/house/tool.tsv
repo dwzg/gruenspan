@@ -1,0 +1,11 @@
+board	point	volts	ohm	joined	shows	why
+# torch: 1 tests, from 360 things to do of which a good board stands 331
+# hidden: none
+torch	plus	-1	10000	plus+contact A	guard.gate to drain; guard.source to drain; feeds shorted	-1 V behind 10 kohm at plus, with plus and contact A joined: it gives -3.73 to -1.64 uA; plus -984 to -962 mV, contact A -984 to -962 mV, contact B -362 to -352 mV
+# lamp: 2 tests, from 384 things to do of which a good board stands 372
+# hidden: guard.gate open
+lamp	plus	-4.5	10000		guard.source to drain; guard.gate to drain	-4.5 V behind 10 kohm at plus: it gives -1.46 to 0.554 uA; plus -4.54 to -4.45 V, dome A -1 to 1 mV, dome B -1 to 1 mV
+lamp	plus	2	1	dome A+dome B	guard.gate to source; guard_r open; guard.gate to drain; feeds shorted	2 V behind 1 ohm at plus, with dome A and dome B joined: it gives 40.3 to 41.5 mA; plus 1.93 to 1.98 V, dome A 1.54 to 1.6 V, dome B 1.54 to 1.6 V
+# node: 1 tests, from 1314 things to do of which a good board stands 1254
+# hidden: ear.filter open
+node	12V	-1	10000	12V+IGN	input.reverse shorted; twin.divider.high shorted	-1 V behind 10 kohm at 12V, with 12V and IGN joined: it gives -3.02 to -0.939 uA; 12V -991 to -969 mV, IGN -991 to -969 mV, H -1 to 1 mV, L -1 to 1 mV, EN -1 to 1 mV, BOOT -1 to 1 mV, D- -1 to 1 mV, D+ -1 to 1 mV, 3V3 -1 to 1 mV

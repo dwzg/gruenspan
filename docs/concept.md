@@ -47,7 +47,7 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Eighteen ideas, tried
+## Nineteen ideas, tried
 
 What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
@@ -504,6 +504,31 @@ We had guessed twice as many sentences, and for the rest right: a third on the p
 
 **What went wrong on the way.** A sentence about several faults had the numbers of the first one and not of the worst, so one of the six looked harmless to those who judged it, and another half as bad as it is. And where the equations had no solution it said that nothing happens. We found both by reading it, and put them right. Nobody has judged the pages since ([torch](../crates/gruenspan-parts/examples/page/torch.md), [lamp](../crates/gruenspan-parts/examples/page/lamp.md)). The lamp's takes twelve minutes.
 
+### 19. The test before it leaves the house
+
+Which guards break unnoticed the page says now. So how does one find them on a finished board? [Somebody at a table](../crates/gruenspan/src/proof.rs) has a supply that can be clipped on either way round, three resistors, a wire and a meter, and reaches what the board shows. The tool goes through all that they can do, leaves out what a good board does not stand, and keeps the fewest tests that show the most.
+*Dead if* a person with the page in hand finds as few tests that show as much, or if they cannot be done from outside.
+
+Twelve faults sleep in the torch, the lamp and can-node. Two persons who knew nothing of each other got [the same order](../examples/can-node/examples/house/main.rs), and the same judge played all tests, on boards that nobody had seen: 300 good ones, and 30 with each fault.
+
+| | shown | tests | good boards called broken |
+|---|---|---|---|
+| [the first person](../examples/can-node/examples/house/person1.tsv) | 10 of 12 | 4 | 0 of 300 for each |
+| [the second person](../examples/can-node/examples/house/person2.tsv) | 10 of 12 | 4 | 0 of 300 for each |
+| the tool at first | 8 of 9 in the toys | 5 for the toys alone | not judged |
+| [the tool now](../examples/can-node/examples/house/tool.tsv) | 10 of 12 | 4 | 0 of 300 for each |
+
+**The idea is dead.** Each person needed three minutes, and at first the tool was worse than both: it took a wire only for what nothing else shows. They had joined the first contact with the supply, and saw all three faults of the torch in one test. Now it adds a wire to what is promising already, and comes to the same four tests, down to which points are joined. It cannot do better: the two faults that are left are a filter's capacitor that no
+reading after three seconds sees, and a gate that hangs in the air.
+
+**What it leaves us are the tests, and they are good ones.** One for the torch: the cells' clips the wrong way round at 1 V behind 10 kohm, the first contact joined to plus. 1.6 to 3.7 uA is a good one. Two for the lamp, one for can-node, and none of them has more than 5 V.
+
+**And it leaves a judge.** The persons gave no limits, and one of their claims was wrong: both said that the open gate shows in one of two tests, and it did in none of 30 boards. Nobody can say from a datasheet what such a gate does, and what our model says of it proves as little. The tool stays for that: it plays tests that somebody else has thought of, and says between what each reading has to lie.
+
+**What went wrong on the way.** Its very first answer was one test for all of the torch, that told a broken transistor from a good one by some millivolts at 60 nA. No datasheet speaks of that, only our model. Now a reading has to be clearly beyond its limit, by a quarter of a volt or half as much current again. The persons were told so as well.
+
+**Of the guards that are there twice nothing shows whether both are there,** neither after three seconds nor after one, and we had guessed that the capacitors would. Whoever wants to know has to look at the board, or to measure the capacitors before anything else is on it. For a second guard that is the price: [nobody will ever know](#12-wake-what-sleeps) that it is gone, not even in the house.
+
 ### By-products
 
 - **A repair guide.** The same table read backwards leads from "it says nothing on the bus" with a voltmeter to 8 suspects on average, and says where one more test pad would help the most.
@@ -523,7 +548,7 @@ proves nothing.
 What can-node knows of itself comes from the same models that judge it: other tolerances, but no other mistakes. That its internal resistors keep within 30 % is a guess, as the datasheet gives only a typical value, and the ADC is taken to need no time.
 No false alarm with 300 boards still allows for one in a hundred. What it makes of two faults at once was looked at only in the middle of all tolerances. A loose contact, and a value that is off, are not tried. The code for the chip's pins is compiled, and no chip has run it.
 
-That the readers of idea 18 would do what they said is their word, and neither has built or bought anything. The page of the toys was written by one designer and played by us, and what counts as right we had written down before; which way a sentence is meant is still ours to say, and of two it was hard to tell. How strong the hum is that a finger brings (1 uA) is a guess.
+The two persons of ideas 18 and 19 are of one kind, so that they agree says less than it would of two people. That the readers of idea 18 would do what they said is their word, and neither has built or bought anything. The page of the toys was written by one designer and played by us, and what counts as right we had written down before; which way a sentence is meant is still ours to say, and of two it was hard to tell. How strong the hum is that a finger brings (1 uA) is a guess.
 
 Nothing of this has been held against a real board. And the methods are not new:
 [for chips](https://iris.univr.it/bitstream/11562/1100426/1/Analog_Defect_Injection_and_Fault_Simulation_Techniques_A_Systematic_Literature_Review.pdf),
@@ -535,7 +560,6 @@ Nothing of this has been held against a real board. And the methods are not new:
 Each with the experiment that could kill it.
 
 - **An order is as clear as its answers are alike.** Give the same order to several designers who know nothing of each other, and let the worlds say where the boards that they draw behave differently. Each such place is a sentence missing in the order. *Dead if* the differences are taste only, or if reading the order finds the same.
-- **The test before it leaves the house.** Whoever builds the toys thought of two tests at once when they read which guards break unnoticed. Let gruenspan look for them: the fewest things to do to a finished board from outside, with a supply and a meter, that show every fault which sleeps, and that a good board stands. *Dead if* a person with the page in hand finds as few tests that show as much, or if what they need cannot be reached from outside.
 
 ## What is taken over from Leiterbahn
 
@@ -634,6 +658,8 @@ Each with the experiment that could kill it.
     *Done (2026-12-24):* none does, see above. But a page is a good test for our models.
 20. **What the page does not say**: has the circuit anything to say that its designer had not written? *Go on if* somebody would do something differently for one sentence in ten.
     *Done (2026-12-25):* three sentences, about guards that break unnoticed, see above. They come first on the page now.
+21. **The test before it leaves the house**: does it find better tests than a person? *Go on if* it needs fewer, or shows more.
+    *Done (2026-12-25):* it finds the same, see above. It stays as the judge of tests, whoever has thought of them.
 
 ## Risks
 

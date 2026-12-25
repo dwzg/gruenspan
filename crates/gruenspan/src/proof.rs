@@ -36,7 +36,7 @@ pub struct Doing {
 #[derive(Clone, Debug)]
 pub struct Test {
     pub doing: Doing,
-    pub allowed: Vec<(f64, f64)>,
+    pub allowed: Vec<Between>,
 }
 
 /// How a board does in a test.
@@ -103,23 +103,23 @@ impl<'a> Bench<'a> {
         self.circuit.joined(self.points[a].1, self.points[b].1)
     }
 
-    /// All that can be done, each once, with nothing joined or with two points joined.
-    pub fn doings(&self, joined: bool) -> Vec<Doing> {
-        let first = |i: &usize| (0..*i).all(|j| !self.same(*i, j));
-        let points: Vec<usize> = (0..self.points.len()).filter(first).collect();
+    /// Each point once, whatever it is called.
+    fn distinct(&self) -> Vec<usize> {
+        (0..self.points.len()).filter(|i| (0..*i).all(|j| !self.same(*i, j))).collect()
+    }
+
+    /// Each two of them.
+    fn pairs(&self) -> impl Iterator<Item = (usize, usize)> {
+        let points = self.distinct();
+        (1..points.len()).flat_map(move |b| (0..b).map(|a| (points[a], points[b])).collect::<Vec<_>>())
+    }
+
+    /// All that can be done with nothing joined.
+    pub fn doings(&self) -> Vec<Doing> {
         let mut out = vec![];
-        for &at in points.iter().filter(|p| !self.grounded(**p)) {
-            let mut pairs = vec![None];
-            if joined {
-                pairs.clear();
-                for (i, &a) in points.iter().enumerate() {
-                    pairs.extend(points[i + 1..].iter().map(|&b| Some((a, b))));
-                }
-            }
-            for pair in pairs {
-                for &volts in &self.volts {
-                    out.extend(self.behind.iter().map(|&behind| Doing { at, volts, behind, joined: pair }));
-                }
+        for at in self.distinct().into_iter().filter(|p| !self.grounded(*p)) {
+            for &volts in &self.volts {
+                out.extend(self.behind.iter().map(|&behind| Doing { at, volts, behind, joined: None }));
             }
         }
         out
@@ -152,7 +152,7 @@ impl<'a> Bench<'a> {
     }
 
     /// What they read: the lowest and the highest while the time is about right.
-    fn read(&self, doing: &Doing, t: &Traces) -> Vec<(f64, f64)> {
+    fn read(&self, doing: &Doing, t: &Traces) -> Vec<Between> {
         let (from, till) = (0.9 * self.after, 1.1 * self.after);
         let (lo, hi) = t.of(self.points[doing.at].1).between(from, till).range();
         let ohm = doing.behind + WIRE;
@@ -230,7 +230,7 @@ impl<'a> Bench<'a> {
             let (b, n) = whose[i];
             out[b][n] = t.ok().map(|t| {
                 let read = self.read(&tests[n].doing, &t);
-                let far = |(i, (r, a)): (usize, (&(f64, f64), &(f64, f64)))| {
+                let far = |(i, (r, a)): (usize, (&Between, &Between))| {
                     let beyond = (a.0 - r.1).max(r.0 - a.1);
                     let clear = if i == 0 { CLEAR.1.max(CLEAR.2 * a.0.abs().max(a.1.abs())) } else { CLEAR.0 };
                     if beyond > clear { 2 } else { u8::from(beyond > 0.0) }
@@ -245,59 +245,64 @@ impl<'a> Bench<'a> {
         Ok(out)
     }
 
-    /// The fewest tests that show the most of these faults. What a good board does not stand is out. First with nothing joined, and for what nothing shows then with two points joined.
+    /// The fewest tests that show the most of these faults. What a good board does not stand is out.
+    ///
+    /// First all that can be done without a wire. Then each two points are joined in what has shown something: that brings two tests into one, or shows what was hidden. All that can be done with a wire would be too much on a board with ten points.
     ///
     /// `boards`: so many good ones make the limits, and so many with each fault have to be found, all of them and clearly.
     pub fn search(&self, faults: &[Fault], boards: (u32, u32)) -> Result<Found, String> {
-        let few = Corner::all(4);
-        let (mut candidates, mut tried, mut left): (Vec<(Test, BTreeSet<usize>)>, _, BTreeSet<usize>) =
-            (vec![], (0, 0), (0..faults.len()).collect());
-        for joined in [false, true] {
-            if left.is_empty() || (joined && self.points.len() < 2) {
-                break;
+        let all = self.doings();
+        let (stood, first) = self.hopeful(faults, &all)?;
+        let mut bases: Vec<Doing> = vec![];
+        for (n, (_, shows)) in first.iter().enumerate() {
+            if first[..n].iter().all(|f| f.1 != *shows) {
+                bases.extend(spread(first.iter().filter(|f| f.1 == *shows).map(|f| f.0).collect()));
             }
-            let all = self.doings(joined);
-            tried.0 += all.len();
-            let hurts = self.hurts(&all)?;
-            let stood: Vec<_> = all.into_iter().zip(hurts).filter(|(_, h)| h.is_none()).map(|d| d.0).collect();
-            tried.1 += stood.len();
-            // (with a few boards one sees what is hopeless)
-            let tests: Vec<_> = self.limits(&stood, &few)?.into_iter().flatten().collect();
-            let asked: Vec<_> = left.iter().copied().collect();
-            let fail =
-                self.reads(&tests, &asked.iter().map(|f| (Some(faults[*f]), Corner::Middle)).collect::<Vec<_>>())?;
-            let shows = |n: usize| -> BTreeSet<usize> {
-                asked.iter().zip(&fail).filter(|(_, fail)| fail[n] == Some(Reads::FarOff)).map(|(f, _)| *f).collect()
-            };
-            let hopeful: Vec<_> =
-                (0..tests.len()).map(|n| (tests[n].doing, shows(n))).filter(|t| !t.1.is_empty()).collect();
-            let hopeful = self.sure(faults, hopeful, boards)?;
-            for (_, shows) in &hopeful {
-                left.retain(|f| !shows.contains(f));
-            }
-            candidates.extend(hopeful);
         }
+        if bases.is_empty() {
+            bases = spread(all.clone());
+        }
+        let wired: Vec<_> = bases.iter().flat_map(|d| self.pairs().map(|p| Doing { joined: Some(p), ..*d })).collect();
+        let (stood_wired, second) = self.hopeful(faults, &wired)?;
+        let candidates = self.sure(faults, [first, second].concat(), boards)?;
+        let shown: BTreeSet<usize> = candidates.iter().flat_map(|c| &c.1).copied().collect();
         let chosen = fewest(&candidates.iter().map(|c| c.1.clone()).collect::<Vec<_>>());
         let (tests, shows) = chosen.into_iter().map(|n| candidates[n].clone()).unzip();
-        Ok(Found { tests, shows, hidden: left.into_iter().collect(), tried })
+        let hidden = (0..faults.len()).filter(|f| !shown.contains(f)).collect();
+        Ok(Found { tests, shows, hidden, tried: (all.len() + wired.len(), stood + stood_wired) })
+    }
+
+    /// How many of these a good board stands, and those that seem to show something, by a look at a few boards.
+    fn hopeful(&self, faults: &[Fault], all: &[Doing]) -> Result<(usize, Vec<Shows>), String> {
+        let stood = all.iter().zip(self.hurts(all)?).filter(|(_, hurts)| hurts.is_none());
+        let stood: Vec<_> = stood.map(|d| *d.0).collect();
+        let tests: Vec<_> = self.limits(&stood, &Corner::all(4))?.into_iter().flatten().collect();
+        let broken: Vec<_> = faults.iter().map(|f| (Some(*f), Corner::Middle)).collect();
+        let read = self.reads(&tests, &broken)?;
+        let shows = |n: usize| (0..faults.len()).filter(|f| read[*f][n] == Some(Reads::FarOff)).collect();
+        let out = (0..tests.len()).map(|n| (tests[n].doing, shows(n))).filter(|t: &Shows| !t.1.is_empty());
+        Ok((stood.len(), out.collect()))
     }
 
     /// Of these the ones that are worth it, with limits from many good boards, and only what they show of each broken one.
     fn sure(
         &self,
         faults: &[Fault],
-        mut hopeful: Vec<(Doing, BTreeSet<usize>)>,
+        mut hopeful: Vec<Shows>,
         boards: (u32, u32),
     ) -> Result<Vec<(Test, BTreeSet<usize>)>, String> {
-        // the gentlest come first, and of those that promise the same a few are enough
-        let hard = |d: &Doing| (d.volts / (d.behind + 100.0)).abs();
-        hopeful.sort_by(|a, b| hard(&a.0).total_cmp(&hard(&b.0)));
-        let mut kept: Vec<(Doing, BTreeSet<usize>)> = vec![];
-        for (doing, shows) in hopeful {
-            if kept.iter().filter(|k| k.1.is_superset(&shows)).count() < 6 {
-                kept.push((doing, shows));
+        // of those that promise the same a few are enough, from the gentlest to the roughest. In the end the gentlest stays
+        let mut kept: Vec<Shows> = vec![];
+        while let Some((_, set)) = hopeful.first().cloned() {
+            let (mut same, rest) = hopeful.into_iter().partition::<Vec<_>, _>(|h| h.1 == set);
+            // (no wire where it does nothing)
+            if same.iter().any(|h| h.0.joined.is_none()) {
+                same.retain(|h| h.0.joined.is_none());
             }
+            kept.extend(spread(same.into_iter().map(|h| h.0).collect()).into_iter().map(|d| (d, set.clone())));
+            hopeful = rest;
         }
+        kept.sort_by(|a, b| hard(&a.0).total_cmp(&hard(&b.0)));
         let doings: Vec<_> = kept.iter().map(|k| k.0).collect();
         let tests = self.limits(&doings, &Corner::all(boards.0))?;
         let mut out = vec![];
@@ -334,6 +339,26 @@ impl<'a> Bench<'a> {
         let read: Vec<_> = read.map(|(_, ((what, _), (lo, hi)))| format!("{what} {}", volts(*lo).to(*hi))).collect();
         format!("{}: it gives {gives}; {}", self.tell(&test.doing), read.join(", "))
     }
+}
+
+/// The lowest and the highest.
+pub type Between = (f64, f64);
+
+/// What is done, and the numbers of the faults that it shows.
+type Shows = (Doing, BTreeSet<usize>);
+
+/// How rough it is.
+fn hard(d: &Doing) -> f64 {
+    (d.volts / (d.behind + 100.0)).abs()
+}
+
+/// Eight of them, from the gentlest to the roughest.
+fn spread(mut all: Vec<Doing>) -> Vec<Doing> {
+    all.sort_by(|a, b| hard(a).total_cmp(&hard(b)));
+    let step = (all.len().max(1) - 1) as f64 / 7.0;
+    let mut at: Vec<_> = (0..8).map(|i| (f64::from(i) * step).round() as usize).collect();
+    at.dedup();
+    at.into_iter().filter_map(|i| all.get(i).copied()).collect()
 }
 
 /// The smallest choice of sets that has all that is in any of them. Up to four are tried in every way, and beyond that the largest first.

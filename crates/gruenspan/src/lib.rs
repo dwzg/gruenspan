@@ -11,6 +11,7 @@
 //! - [`edge::World`]: how far its surroundings may go before it fails;
 //! - [`guest::Surroundings`]: whether it would live there, with surroundings that somebody else has written;
 //! - [`page::Page`]: all of that as sentences, for whoever builds, buys or repairs it;
+//! - [`proof::Bench`]: what to do to a finished board from outside, so that a fault shows that nobody would notice;
 //! - [`lesson`]: what the chip on it could learn from what happens there anyway of parts that nobody misses until a bad day;
 //! - [`grow::Grower`]: which of its parts have to be there at all, and what for, found by playing against an enemy;
 //! - [`know::Insider`]: what the chip on it can find out about the board with its own pins, as a table for its firmware;

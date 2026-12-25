@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `gruenspan`: `proof::Bench` finds the fewest tests that show, from outside and with a supply and a meter, what breaks unnoticed. It also gives the limits for tests that somebody else has thought of (`limits`), and plays them (`reads`, `hurts`). `page::asleep` lists what breaks unnoticed. The example `house` of can-node has tests for three boards.
 - `gruenspan`: `page::Page::of` writes a page about a guest in a place: how far its supply goes, what each fault does, what breaks unnoticed and shows later, what it draws. The example `page` has the toys' own pages.
 - `gruenspan`: `Circuit::pin` finds a pin by its name in the program: `converter.ic.enable`.
 - `gruenspan-parts`: the model of the 5.6 V zener is as soft as its datasheet says. The example `word` plays 134 sentences that a designer has written about two toys.

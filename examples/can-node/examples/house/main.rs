@@ -28,6 +28,13 @@
 //!
 //! Our guess: for the torch two tests, and the persons have the same two. For the lamp three, and one of its faults stays hidden, as nobody can say what a gate does that hangs in the air; the persons miss the transistor that never quite turns on. In can-node a dozen faults or more sleep, and half of them can be shown; the
 //! persons find a third. Of its guards that are there twice the capacitors can be told by the time that they take, and the surge stoppers cannot. So the idea lives, on can-node alone.
+//!
+//! **What came of it.** In can-node three faults sleep and not a dozen, as its guards are there twice, so there are twelve on the three boards. Both persons ([one](person1.tsv), [two](person2.tsv)) have the same four tests, which show ten of them. The tool needed five for the toys alone. It has lost on both, and even the best tool could do no more than draw:
+//! what is left is a filter's capacitor, which no reading after three seconds sees, and a gate that hangs in the air. So the idea is dead, by the third rule. We stopped its search on can-node before it had ended: with a wire there were some 27000 things to do.
+//!
+//! Then it was given what the persons do: first without a wire, and then one more wire in what is promising. [Now it has](tool.tsv) the same four tests as they, and can-node takes it eight minutes on four cores. No good board of 300 is called broken by any of the three. Of the guards that are there twice it shows none, neither after three seconds nor after one.
+//!
+//! `house` looks for tests for all three boards, `house torch lamp node` for some of them, `house twice` for the guards that are there twice, and `house judge person1.tsv` plays those of a table.
 use can_node::scenes::node;
 use gruenspan::fault::Fault;
 use gruenspan::proof::{Bench, Doing, Reads};
@@ -176,6 +183,12 @@ fn main() -> Result<(), String> {
     ];
     match &args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["twice"] => search(&boards[2], TWICE),
+        // (after another time)
+        ["twice", after] => {
+            let [.., mut node] = boards;
+            node.bench.after = after.parse().map_err(|e| format!("{after}: {e}"))?;
+            search(&node, TWICE)
+        }
         ["judge", files @ ..] => files.iter().try_for_each(|file| {
             println!("# {file}\n");
             let table = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
