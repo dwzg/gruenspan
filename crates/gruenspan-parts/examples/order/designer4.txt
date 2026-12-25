@@ -1,0 +1,31 @@
+# Supply: three AA cells, Q1 blocks when they are the wrong way round
+BAT cells batp gnd
+Q1 ao3401a gnd vp batp
+C1 c 10u vp gnd
+# Button: each press gives one short charging pulse, also when held
+S1 button btn gnd
+R1 r 470k vp btn
+C2 c 100n vp btn
+C3 c 100n btn trig
+R2 r 1M vp trig
+Q2 ao3401a trig vp chg
+R3 r 22 chg tim
+# Timer: C4 runs down through R4, and faster through R5 while still high
+C4 cp 470u tim gnd
+R4 r 360k tim gnd
+R5 r 360k tim x1
+D1 1n4148 x1 x2
+D2 1n4148 x2 x3
+D3 1n4148 x3 gnd
+# LED driver: Q3 and Q4 make the drop across D4 follow the timer voltage
+R6 r 1M tim b
+Q3 mmbta06 b sen g
+R7 r 1M vp g
+Q4 ao3401a g vp led
+R8 r 560 led a1
+R9 r 560 led a2
+R10 r 560 led a3
+D5 led a1 sen
+D6 led a2 sen
+D7 led a3 sen
+D4 ss34 sen gnd

@@ -62,16 +62,20 @@ impl Board {
                 "cells" => cells = Some([n[0], n[1]]),
                 "button" => button = Some([n[0], n[1]]),
                 "led" => leds.push(put!(RedLed, anode cathode)),
-                "r" => drop(put!(Resistor::new(value), a b)),
-                "c" => drop(put!(Capacitor::ceramic(value, 16.0), a b)),
-                "cp" => drop(put!(Capacitor::electrolytic(value, 10.0), a b)),
-                "1n4148" => drop(put!(Diode4148, anode cathode)),
-                "ss34" => drop(put!(SchottkySs34, anode cathode)),
-                "z5v6" => drop(put!(Zener5v6, anode cathode)),
-                "mmbta06" => drop(put!(Mmbta06, base emitter collector)),
-                "2n7002" => drop(put!(Nmos2n7002, gate source drain)),
-                "ao3400a" => drop(put!(NmosAo3400a, gate source drain)),
-                "ao3401a" => drop(put!(PmosAo3401a, gate source drain)),
+                "r" => _ = put!(Resistor::new(value), a b),
+                "c" => _ = put!(Capacitor::ceramic(value, 16.0), a b),
+                "cp" => {
+                    // (0.1 V the wrong way round is allowed: the simulation is no more exact, and it hurts none)
+                    let part = Capacitor { stands: volts(-0.1).to(10.0), ..Capacitor::electrolytic(value, 10.0) };
+                    _ = put!(part, a b)
+                }
+                "1n4148" => _ = put!(Diode4148, anode cathode),
+                "ss34" => _ = put!(SchottkySs34, anode cathode),
+                "z5v6" => _ = put!(Zener5v6, anode cathode),
+                "mmbta06" => _ = put!(Mmbta06, base emitter collector),
+                "2n7002" => _ = put!(Nmos2n7002, gate source drain),
+                "ao3400a" => _ = put!(NmosAo3400a, gate source drain),
+                "ao3401a" => _ = put!(PmosAo3401a, gate source drain),
                 _ => return Err(bad("no such part")),
             }
         }

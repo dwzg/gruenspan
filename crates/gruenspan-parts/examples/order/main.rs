@@ -111,7 +111,8 @@ fn play(board: &Board, scene: &Scene) -> Result<(Vec<Range>, Vec<String>), Strin
         ohms(0.1),
         Wave::Points(on),
     );
-    let runs = sim.corners(6, seconds(END), seconds(0.25))?;
+    // (with steps of 0.25 s the equations gave 33 V once where 2.4 V go in, with 0.1 s and 0.05 s they do not)
+    let runs = sim.corners(6, seconds(END), seconds(0.1))?;
     let all: Vec<_> = runs.iter().map(|t| seen(board, scene, t)).collect();
     let range = |n: usize| {
         let one: Vec<f64> = all.iter().filter_map(|s| s[n]).collect();

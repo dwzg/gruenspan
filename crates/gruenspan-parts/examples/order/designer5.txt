@@ -1,0 +1,43 @@
+# Red night light: 3 AA cells, one button, about 3 min on, soft fade
+# --- battery, reverse polarity protection, buffer
+BAT cells plus gnd
+Q1 ao3401a gnd vp plus
+C1 c 10u vp gnd
+# --- button: one pulse per press, also when it is held down
+S1 button vp sw
+R1 r 1k sw b
+R2 r 470k b gnd
+C2 c 100n b gnd
+C3 c 100n b trig
+R3 r 1M trig gnd
+Q2 ao3400a trig gnd chg
+R4 r 47 chg n
+# --- timer: C4..C6 are charged by the pulse (n goes to 0 V), R5 lets n rise to vp
+C4 c 22u vp n
+C5 c 22u vp n
+C6 c 22u vp n
+R5 r 4.3M vp n
+# --- supply of reference and comparator, only while the timer runs
+Q3 ao3401a n s rail
+R6 r 100k rail ref
+R7 r 30k ref bias
+R15 r 68k bias gnd
+Q4 mmbta06 bias q4e e
+R8 r 820k q4e gnd
+# --- differential pair: n against half the supply
+Q5 mmbta06 n e vp
+Q6 mmbta06 ref e g
+R9 r 4.7M s g
+C7 c 10n s g
+# --- LED driver; D1 and R14 sense the LED current (D1 logarithmic, R14 linear)
+D1 ss34 vp m
+R14 r 10 m s
+Q7 ao3401a g s led
+R10 r 680 led a1
+R11 r 680 led a2
+R12 r 680 led a3
+R13 r 680 led a4
+D2 led a1 gnd
+D3 led a2 gnd
+D4 led a3 gnd
+D5 led a4 gnd

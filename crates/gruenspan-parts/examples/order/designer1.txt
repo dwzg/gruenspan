@@ -1,0 +1,36 @@
+# Red night light, 3 x AA, 3 minutes, soft fade
+# Supply and protection against reversed batteries
+BAT cells bat gnd
+Q1 ao3401a gnd vb bat
+C1 c 10u vb gnd
+# Push button: only the moment of pressing counts, not the holding
+S1 button vb btn
+R1 r 1M btn gnd
+C2 c 100n btn trg
+R2 r 1M trg gnd
+C3 c 22n trg gnd
+Q2 ao3400a trg gnd dis
+R3 r 47 tim dis
+# Timer: 44 uF charged at each press, runs down through 6.2 M
+C4 c 22u vb tim
+C5 c 22u vb tim
+R4 r 6.2M vb tim
+# Reference: half the supply, taken behind R14 (this makes the fade)
+R5 r 2.2M sns ref
+R6 r 2.2M ref gnd
+# Comparator with a soft transition
+Q3 mmbta06 tim e3 vb
+Q4 mmbta06 ref e4 drv
+R7 r 100k e3 tail
+R8 r 100k e4 tail
+R9 r 1.2M tail gnd
+R10 r 2.2M vb drv
+# LED driver
+R14 r 18 vb sns
+Q5 ao3401a drv sns led
+R11 r 680 led a1
+R12 r 680 led a2
+R13 r 680 led a3
+D1 led a1 gnd
+D2 led a2 gnd
+D3 led a3 gnd

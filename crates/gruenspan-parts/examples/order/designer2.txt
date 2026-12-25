@@ -1,0 +1,40 @@
+# Red night light, 3 x AA: press = 3 minutes of light, then a gentle fade
+# --- battery and reverse-battery protection
+BAT cells batp gnd
+Q1 ao3401a gnd vdd batp
+C1 c 10u vdd gnd
+# --- button: each press gives one pulse, also when it is held down
+R1 r 470k vdd btn
+R2 r 1k btn sw
+S1 button sw gnd
+C2 c 100n btn gnd
+C3 c 100n btn pls
+R3 r 1M vdd pls
+D1 1n4148 pls vdd
+# --- the pulse fills the timing capacitor to a level set by three diodes
+Q2 ao3401a pls vdd chg
+R4 r 100 chg tim
+D2 led tim ref1
+D3 1n4148 ref1 ref2
+D4 1n4148 ref2 gnd
+C4 cp 220u tim gnd
+R5 r 1.1M tim gnd
+# --- comparator and LED driver; the LED current is fed back through D9
+R6 r 1M tim bas
+C5 c 10n bas gnd
+Q3 mmbta06 bas sen drv
+R7 r 1M vdd drv
+Q4 ao3401a drv vdd ledp
+D9 ss34 sen gnd
+# --- faster discharge once the fade has begun
+Q5 ao3400a drv gnd dis
+R8 r 1.5M tim dis
+# --- the light
+R9 r 390 ledp a1
+D5 led a1 sen
+R10 r 390 ledp a2
+D6 led a2 sen
+R11 r 390 ledp a3
+D7 led a3 sen
+R12 r 390 ledp a4
+D8 led a4 sen
