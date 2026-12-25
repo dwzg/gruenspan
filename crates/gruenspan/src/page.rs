@@ -7,7 +7,7 @@ use crate::guest::{Asks, Event, Guest, Happens, Surroundings};
 use crate::quantity::{amps, volts};
 use crate::scene::{PATIENCE, Scene, Verdict};
 use crate::sim::{Corner, Sim, each};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 /// One thing that the circuit has to say.
@@ -24,6 +24,9 @@ pub struct Page {
 
 /// Who has less than this left to what they stand is close to it.
 const CLOSE: f64 = 0.2;
+
+/// What a designer is the least likely to have written.
+const LATER: &str = "What breaks unnoticed, and shows later";
 
 const CORNERS: [Corner; 3] = [Corner::Middle, Corner::Lows, Corner::Highs];
 
@@ -55,16 +58,32 @@ fn way(scene: &Scene, v: &Verdict) -> Way {
     (missed.collect(), dead)
 }
 
-/// The same thing said of several, in the order in which they came.
-struct Said<K>(Vec<(K, Vec<String>, String)>);
+/// The least that is left to any limit, but for those of the parts that are broken themselves.
+fn left(v: &Verdict, broken: &BTreeSet<String>) -> f64 {
+    let own = |what: &str| what.split_once(": ").is_some_and(|(who, _)| broken.contains(who));
+    v.room.iter().filter(|(what, _)| !own(what)).map(|r| *r.1).fold(f64::INFINITY, f64::min)
+}
+
+/// The same thing said of several, in the order in which they came: by what they have in common, their names, and how it was with the one where the least was left.
+struct Said<K>(Vec<(K, Vec<String>, f64, String)>);
 
 impl<K: PartialEq> Said<K> {
-    fn add(&mut self, key: K, names: Vec<String>, what: String) {
+    fn add(&mut self, key: K, names: Vec<String>, left: f64, what: String) {
         match self.0.iter_mut().find(|s| s.0 == key) {
-            Some(s) => s.1.extend(names),
-            None => self.0.push((key, names, what)),
+            Some(s) => {
+                s.1.extend(names);
+                if left < s.2 {
+                    (s.2, s.3) = (left, what);
+                }
+            }
+            None => self.0.push((key, names, left, what)),
         }
     }
+}
+
+/// Before what is said of the worst of several.
+fn worst(names: &[String]) -> &'static str {
+    if names.len() > 1 { "at worst " } else { "" }
 }
 
 impl Page {
@@ -76,6 +95,8 @@ impl Page {
         page.draws(place, guest)?;
         page.broken(place, guest, faults, &stood)?;
         page.harm(place, guest, faults)?;
+        // (two readers were asked what of such a page changes what they do. What does, and what no designer had written, stood here)
+        page.sentences.sort_by_key(|s| s.on != LATER);
         Ok(page)
     }
 
@@ -123,7 +144,7 @@ impl Page {
                         good.push(between);
                         stood.push(h.name.clone());
                     }
-                    Some(what) => bad.add(what.clone(), vec![between], what.clone()),
+                    Some(what) => bad.add(what.clone(), vec![between], 0.0, what.clone()),
                 }
             }
             let joins = |names: &[String]| match names.iter().all(String::is_empty) {
@@ -138,7 +159,7 @@ impl Page {
                 };
                 self.say(on, format!("{} ({level}){}: {then}.", event.name, joins(&good)));
             }
-            for (what, names, _) in bad.0 {
+            for (what, names, ..) in bad.0 {
                 self.say(on, format!("{} ({level}){}: this goes wrong: {what}.", event.name, joins(&names)));
             }
         }
@@ -208,22 +229,28 @@ impl Page {
     ) -> Result<(), String> {
         let c = guest.circuit();
         let day = guest.day(place.at_rest());
-        let (mut untold, mut plays, mut whose) = (vec![], vec![], vec![]);
+        let all = place.applies(guest);
+        let scenes: Vec<(&str, Scene)> = all
+            .iter()
+            .filter(|h| stood.contains(&h.name))
+            .map(|h| (h.name.as_str(), guest.meets(place.at_rest(), h, h.event.asked, Corner::Middle)))
+            .collect();
+        let (mut untold, mut silent, mut plays, mut whose) = (vec![], vec![], vec![], vec![]);
         for (fault, names, parts) in distinct(c, faults) {
-            let fault = day.sim.beyond_the_bench(fault);
-            match tells(c, &day.sim, fault) {
-                false => untold.extend(names),
-                true => {
-                    plays.push((&day, day.sim.clone().broken(fault)));
-                    whose.push((fault, names, parts));
-                }
+            let shows = |scene: &Scene| tells(c, &scene.sim, scene.sim.beyond_the_bench(fault));
+            if shows(&day) {
+                plays.push((&day, day.sim.clone().broken(day.sim.beyond_the_bench(fault))));
+                whose.push((fault, names, parts));
+            } else if scenes.iter().any(|s| shows(&s.1)) {
+                // (what nothing else is connected to does nothing by itself, but a hand may come)
+                silent.push((fault, names, parts));
+            } else {
+                untold.extend(names);
             }
         }
         // (that a part suffers from its own fault is no news)
-        let others =
-            |v: &mut Verdict, parts: &std::collections::BTreeSet<String>| v.dead.retain(|d| !parts.contains(&d.0));
+        let others = |v: &mut Verdict, parts: &BTreeSet<String>| v.dead.retain(|d| !parts.contains(&d.0));
         let mut said = Said(vec![]);
-        let mut silent = vec![];
         for ((fault, names, parts), verdict) in whose.into_iter().zip(play(&plays)?) {
             match verdict {
                 Err(_) => untold.extend(names),
@@ -231,35 +258,37 @@ impl Page {
                     others(&mut v, &parts);
                     match v.held() {
                         true => silent.push((fault, names, parts)),
-                        false => said.add(way(&day, &v), names, day.tell(&v)),
+                        false => said.add(way(&day, &v), names, left(&v, &parts), day.tell(&v)),
                     }
                 }
             }
         }
-        for (_, names, what) in said.0 {
-            let such = if names.len() > 1 { "such as " } else { "" };
-            self.say("What is seen at once when something breaks", format!("{}: {such}{what}.", any(&names, "or")));
+        for (_, names, _, what) in said.0 {
+            let text = format!("{}: {}{what}.", any(&names, "or"), worst(&names));
+            self.say("What is seen at once when something breaks", text);
         }
 
-        let all = place.applies(guest);
-        let scenes: Vec<(&str, Scene)> = all
-            .iter()
-            .filter(|h| stood.contains(&h.name))
-            .map(|h| (h.name.as_str(), guest.meets(place.at_rest(), h, h.event.asked, Corner::Middle)))
-            .collect();
         let (mut plays, mut whose) = (vec![], vec![]);
         for (n, (fault, ..)) in silent.iter().enumerate() {
             for (when, scene) in &scenes {
-                plays.push((scene, scene.sim.clone().broken(scene.sim.beyond_the_bench(*fault))));
+                let fault = scene.sim.beyond_the_bench(*fault);
+                if !tells(c, &scene.sim, fault) {
+                    continue;
+                }
+                plays.push((scene, scene.sim.clone().broken(fault)));
                 whose.push((n, *when));
             }
         }
-        let mut later: Vec<Vec<(&str, Way, String)>> = vec![vec![]; silent.len()];
+        let mut later: Vec<Vec<(&str, Way, f64, String)>> = vec![vec![]; silent.len()];
         for (((n, when), (scene, _)), verdict) in whose.iter().zip(&plays).zip(play(&plays)?) {
-            if let Ok(mut v) = verdict {
-                others(&mut v, &silent[*n].2);
-                if !v.held() {
-                    later[*n].push((when, way(scene, &v), scene.tell(&v)));
+            let (_, names, parts) = &silent[*n];
+            match verdict {
+                Err(_) => untold.extend(names.iter().map(|name| format!("{name} when {when}"))),
+                Ok(mut v) => {
+                    others(&mut v, parts);
+                    if !v.held() {
+                        later[*n].push((when, way(scene, &v), left(&v, parts), scene.tell(&v)));
+                    }
                 }
             }
         }
@@ -270,23 +299,26 @@ impl Page {
                 continue;
             }
             let mut by = Said(vec![]);
-            for (when, way, what) in &later {
-                by.add(way.clone(), vec![when.to_string()], what.clone());
+            for (when, way, left, what) in &later {
+                by.add(way.clone(), vec![when.to_string()], *left, what.clone());
             }
-            let text: Vec<_> = by.0.iter().map(|(_, when, what)| format!("when {}: {what}", any(when, "or"))).collect();
-            let key: Vec<_> = later.iter().map(|(when, way, _)| (when.to_string(), way.clone())).collect();
-            said.add(key, names, text.join("; and "));
+            let text = by.0.iter().map(|(_, when, _, what)| format!("when {}: {}{what}", any(when, "or"), worst(when)));
+            let key: Vec<_> = later.iter().map(|(when, way, ..)| (when.to_string(), way.clone())).collect();
+            let least = later.iter().map(|l| l.2).fold(f64::INFINITY, f64::min);
+            said.add(key, names, least, text.collect::<Vec<_>>().join("; and "));
         }
-        for (_, names, what) in said.0 {
-            self.say(
-                "What breaks unnoticed, and shows later",
-                format!("{}: on an ordinary day nobody notices. But {what}.", any(&names, "or")),
-            );
+        for (_, names, _, what) in said.0 {
+            let worst = if names.len() > 1 { ", and this is the worst of them" } else { "" };
+            let text = format!("{}: on an ordinary day nobody notices. But {what}{worst}.", any(&names, "or"));
+            self.say(LATER, text);
         }
         if !never.is_empty() {
             self.say(
                 "What nobody ever notices",
-                format!("Whatever happens there, it goes on as before with each of these: {}.", never.join(", ")),
+                format!(
+                    "Whatever happens there, as far as anybody can tell it goes on as before with each of these: {}.",
+                    never.join(", ")
+                ),
             );
         }
         if !untold.is_empty() {

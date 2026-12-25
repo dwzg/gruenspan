@@ -1,0 +1,64 @@
+id	page	missing on the page	builder	what they do then	buyer	what they do then
+L1	SAID		ACT	Write into the lamp's instructions: alkaline or lithium cells only, no rechargeable ones, and change them when it plays up.	ACT	I use ordinary alkaline batteries in the lamp, not my rechargeable ones.
+L2	OTHERWISE	the page ends the range at 5.5 V, U1's operating limit, not at 6.54 V; it agrees that 6.5 V is the absolute maximum of U1	KNOW		KNOW	
+L3	SAID		NOISE		NOISE	
+L4	SAID		KNOW		NOISE	
+L5	SAID		KNOW		KNOW	
+L6	SAID		ACT	Have the program cut transmit power and stop the radio when the supply sags, and run a lamp at 3.5 V on the bench before release.	KNOW	
+L7	SAID		KNOW		KNOW	
+L8	SAID		KNOW		KNOW	
+L9	SAID		KNOW		KNOW	
+L10	PARTLY	an interruption as long as 200 ms, and that it starts again by itself afterwards	KNOW		KNOW	
+L11	PARTLY	a dome touching the cells' plus or minus, and a wet finger across the cells themselves	KNOW		KNOW	
+L12	PARTLY	a dome touching the cells' plus or minus, and a mouth across the cells themselves	KNOW		KNOW	
+L13	PARTLY	a dome touching the cells' plus or minus, and salt water across the cells themselves	KNOW		KNOW	
+L14	PARTLY	a dome touching the cells' plus or minus	KNOW		KNOW	
+L15	PARTLY	the surge of about 40 A backwards through Q1, above its limit; the page speaks only of the cells	KNOW		KNOW	
+L16	NOT		KNOW		NOISE	
+L17	NOT		KNOW		NOISE	
+L18	PARTLY	that the enable pin sees the battery voltage too and has this same limit; the page speaks of the regulator as a whole	KNOW		NOISE	
+L19	SAID		KNOW		NOISE	
+L20	OTHERWISE	the page gives a mean of 0.2 to 0.4 mA with sleep, not 71 mA; the peak of about 0.35 A agrees	ACT	Write the program with the radio off by default and sleep between dome checks, instead of leaving the chip running.	ACT	I do not buy the lamp as it is, or only if I am ready to take the batteries out after every play.
+L21	OTHERWISE	the page gives 0.2 to 0.4 mA with sleep, not 69.8 mA	ACT	Write the program so that the lamp sleeps deeply and only wakes briefly to check the domes, and measure the idle current before shipping.	ACT	I do not buy the lamp unless it gets a switch or learns to sleep.
+L22	PARTLY	open Q1 and U1 follow; a shorted C3, C4 or C5 and U1 NC touching the output are not there	KNOW		NOISE	
+L23	PARTLY	that Q1 is overloaded (current and heat above its limits), and that the controller has no supply and feels nothing	ACT	Add a resettable fuse in the lamp's battery plus lead so that a shorted input capacitor cannot cook Q1.	ACT	If the lamp goes dead with good batteries in it, I take them out straight away instead of leaving it lying about.
+L24	PARTLY	that the pin at the domes then lies up to 1.33 V above the supply of the controller, over its limit	KNOW		NOISE	
+L25	SAID		NOISE		NOISE	
+L26	PARTLY	only the open parts (R6, R7, R9, IO3) follow from the page; that a shorted C7, C8, C9, D2 or R8 makes it miss the hands is not there	KNOW		NOISE	
+L27	PARTLY	only R8 open follows; a shorted D1 and IO3 touching IO2 are not there	KNOW		NOISE	
+L28	OTHERWISE	the page says a shorted Q1 shorts the cells, not that nobody notices; that C1 and U1 then see about -0.6 V with reversed cells is not there either	KNOW		NOISE	
+L29	NOT		KNOW		NOISE	
+L30	PARTLY	that the failure goes unnoticed, that the supply is too low with one empty cell, and that C1 and U1 see about -3.9 V with reversed cells	ACT	Test every lamp once with a reversed, current-limited supply before shipping and reject any that draws current.	NOISE	
+L31	PARTLY	that a shorted R6 goes unnoticed, and what a coin then does: dome to the cells' plus puts 4.43 V on U2, dome to the cells' minus overheats U1	KNOW		NOISE	
+L32	OTHERWISE	the page contradicts it for LED1, R10 and IO10 open or LED1 shorted (no light) and for C4 and C5 (required); for the others, that a failure goes unnoticed is not on the page	KNOW		NOISE	
+L33	NOT		NOISE		NOISE	
+L34	OTHERWISE	the page gives 0.2 to 0.4 mA with nothing broken (peaks 0.35 A), not 87.5 mA; the limit for the cells (3.37 A) is not there	NOISE		NOISE	
+L35	PARTLY	how much it goes on drawing from empty cells (about 52 mA) and that this is too much for the cells (limit 100 uA)	ACT	Make the program go to deep sleep for good when the cells are low, and tell buyers to take empty cells out.	ACT	I take the batteries out as soon as they are empty instead of leaving them in.
+L36	SAID		ACT	Add a resettable fuse in the lamp's battery plus lead, before Q1, while the board can still be changed.	ACT	If the lamp gets warm or suddenly goes dead, I take the batteries out at once, and I do not let the child take it to bed.
+L37	SAID		ACT	Close the lamp's battery compartment with a screw and warn in the instructions against metal across the cells.	ACT	I check that the battery lid needs a screwdriver, keep it screwed shut, and do not buy the lamp if it opens by hand.
+T1	PARTLY	how far below 2.7 V it still works (2.13 V, 2.33 V with unlucky parts)	KNOW		KNOW	
+T2	PARTLY	that it works far above 5.5 V (to about 8.5 V), and that the LED current over 20 mA is what goes wrong first	KNOW		KNOW	
+T3	SAID		NOISE		NOISE	
+T4	SAID		KNOW		NOISE	
+T5	SAID		KNOW		KNOW	
+T6	SAID		KNOW		KNOW	
+T7	SAID		KNOW		KNOW	
+T8	SAID		KNOW		KNOW	
+T9	SAID		KNOW		KNOW	
+T10	NOT		KNOW		KNOW	
+T11	PARTLY	a contact touching the cells' plus, contact B touching the cells' minus, and a wet finger across the cells themselves	KNOW		KNOW	
+T12	PARTLY	a contact touching the cells' plus, contact B touching the cells' minus, and a mouth across the cells themselves	KNOW		KNOW	
+T13	PARTLY	a contact touching the cells' plus, contact B touching the cells' minus, and salt water across the cells themselves	KNOW		KNOW	
+T14	PARTLY	a contact touching the cells' plus, contact B touching the cells' minus, and a coin across the cells themselves (the page names a short across the battery contacts only as a remaining danger, not as something the torch stands)	KNOW		KNOW	
+T15	PARTLY	the mean over an ordinary day (3.9 mA); only the current while touched is there	KNOW		KNOW	
+T16	SAID		KNOW		KNOW	
+T17	PARTLY	open parts in the path follow; that a shorted C1, C2, D2 or R5, or Q2 gate to source, keeps the LED dark is not there	KNOW		NOISE	
+T18	PARTLY	what a shorted R2 does: about 0.85 A through the LED; the paragraph on single faults says only that no single part shorts the battery and that every path runs through 330 ohm or 100 k	KNOW		KNOW	
+T19	PARTLY	R5 open and Q2 source to drain follow; a shorted D1 and Q2 gate to drain are not there	KNOW		KNOW	
+T20	PARTLY	that the failure of Q1 goes unnoticed, and that reversed cells then drive about 2.5 A through D1 and D2; the page names only the LED	ACT	Test every torch once with a reversed, current-limited supply before shipping and reject any that draws current.	NOISE	
+T21	PARTLY	that a shorted R3 goes unnoticed, and that contact A touching the cells' minus then draws about 5 A through Q1, above its limits	ACT	Before shipping, measure the current from the torch's supplied contact to minus with a meter (about 45 uA) and reject any that gives more.	NOISE	
+T22	OTHERWISE	the page gives C2 (flicker), C1, D1 and D2 (discharge) a job that would be missed; that a failed Q1 gate, R1 or R4 goes unnoticed is not on the page	KNOW		NOISE	
+T23	NOT		NOISE		NOISE	
+T24	PARTLY	the limit for the cells (3.37 A) and that the normal current is far from heating them	NOISE		NOISE	
+T25	PARTLY	that going on to draw from empty cells is too much for them (limit 100 uA)	KNOW		ACT	I take the batteries out of the torch when they are empty instead of leaving them in.
+T26	SAID		ACT	Close the torch's battery compartment with a screw and warn in the instructions against metal across the cells.	ACT	I check that the battery lid needs a screwdriver, keep it screwed shut, and do not buy the torch if it opens by hand.

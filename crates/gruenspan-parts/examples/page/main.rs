@@ -1,4 +1,4 @@
-//! What the page does not say.
+//! What the page does not say. `page torch` or `page lamp`, or both.
 //!
 //! Of what the toys' designer has written of them 93 % is right (see the example `word`). That the torch goes on shining with empty cells they have not written. So the circuit writes a page of its own: a sentence for each end of its range,
 //! each fault, each thing that happens to it, what it draws, and which part is close to what it stands. What [the designer's page](../hand/page.md) says as well is struck out. *Dead if* nothing is left that somebody who builds it or buys it would want to know.
@@ -21,6 +21,22 @@
 //!
 //! Our guess: 120 sentences for both toys, a third of them on the page. Fifteen in a hundred of what is left change something, and half of those rest on our models or on the program that is not there. It lives, narrowly, by two to four sentences, and they are about guards that break without anybody noticing: with the
 //! transistor against reversed cells shorted the toy goes on as before, until somebody puts the cells in the wrong way round.
+//!
+//! **What came of it.** 63 sentences ([as they were judged](sentences.tsv), and [who said what](judged.tsv)). The page says 21 of them, a third. Of 29 it says a part, of 7 something else, and of 6 nothing. That a sentence may be there in part we had not thought of: it counts as not said if what is missing is what the reader acts on. We decided that when we had seen the verdicts.
+//! Taken by the letter, only the 6 are not said, nobody does anything because of them, and the idea would be dead.
+//!
+//! Of the 42 that the page does not say, or not all of it, 8 change what somebody does (19 %). Five of these do not count: three are so only because the program is not there (what the lamp takes at rest, in the mean, and from empty cells), one we knew (the torch on empty cells), and for one the reader wants the fuse that the page asks for. Three are left:
+//! - the torch's transistor may be shorted, and nobody notices until all cells are the wrong way round. Then up to 4.9 A go through two small diodes that stand 1 A for a millisecond. The page says that the LED would get 5 V backwards, and nothing of the diodes;
+//! - the lamp's transistor may be broken from gate to drain, with the same end for its capacitor and its regulator;
+//! - the torch's resistor before the first contact may be shorted, and then a coin from there to the cells' minus lets 5 A through the transistor.
+//!
+//! Who builds the toys does two things because of them that the page does not ask for: hold each toy once against a supply the wrong way round, with its current limited, and measure what comes out of the contact. So it lives, narrowly, as we had guessed. That a transistor which is left out has the first of these ends we knew from the hand; that nobody notices when it is shorted, we did not.
+//!
+//! The lamp's sentence 32 is nonsense: without its LED it does not go on as before. No scene of ours asks it to shine, as its program is not there.
+//!
+//! What went wrong: a sentence about several faults had the numbers of the first and not of the worst, so the lamp's sentence 28 looked harmless when it was judged (0.6 V backwards, and it is 4.8), and the torch's 20 half as bad as it is. And where nobody could tell, it said that nothing happens. Both are put right, and what nobody notices now comes first. Nobody has judged the pages as they are now ([torch](torch.md), [lamp](lamp.md)).
+//!
+//! On four cores the torch takes a minute and a half, the lamp twelve.
 #[path = "../hand/toys.rs"]
 mod toys;
 use gruenspan::page::Page;

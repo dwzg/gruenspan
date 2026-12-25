@@ -47,7 +47,7 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Seventeen ideas, tried
+## Eighteen ideas, tried
 
 What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
@@ -477,6 +477,33 @@ Somebody who did not know what for has numbered [all that could be true or false
 **The page has tested us.** At first 20 were wrong, and we looked at each with the datasheet. Of the ten that were not, six were mistakes of ours: five of the bench, and a zener of 5.6 V that was too hard in our model. Three nobody can tell, and one we had taken by the letter.
 So 124 sentences that somebody else has worked out by hand agree with our models. Where both have the same number from the same datasheet that proves little, but the bench, the times and the limits are ours alone, and nobody had checked those. For that a page is worth playing.
 
+### 18. What the page does not say
+
+Then the other way round. [The circuit writes its own page](../crates/gruenspan/src/page.rs): a sentence for each end of its range, each thing that happens to it, each fault, what it draws, and who is close to what they stand. It knows neither toy nor hand.
+*Dead if* nothing is left, beside what the designer's page says, that changes what somebody does, or if that is less than one sentence in ten.
+
+It has [63 sentences](../crates/gruenspan-parts/examples/page/sentences.tsv) about the two toys. Two readers did not know where they came from: one is to build a hundred of the toys, the other to buy one for a child. For each sentence they said [what they would do differently](../crates/gruenspan-parts/examples/page/judged.tsv), if anything. A third one struck out what the designer's page says.
+
+| 63 sentences | |
+|---|---|
+| on the page | 21 |
+| not on the page, or not all of it | 42 |
+| of these change what somebody does | 8 |
+| of these are true, new, and not only so because the lamp has no program yet | 3 |
+
+**All three are about guards that break without anybody noticing.** The transistor against reversed cells may be shorted, in either toy, and it works as before. When the cells go in the wrong way round, up to 4.9 A flow through two small diodes in the torch that stand 1 A for a millisecond, and in the lamp the capacitor and the regulator get up to 4.8 V backwards. The designer had
+thought of the LED only. And the resistor before the torch's first contact may be shorted, until a coin joins that to the cells' minus.
+So who builds them does two things that no page had asked for: hold each toy once against a supply the wrong way round, with little current, and measure what comes out of its contact.
+
+**The idea lives, narrowly, and by a rule that we had to complete.** We had not thought of sentences that the page says in part, and there are 29. They count as not said if what is missing is what the reader acts on: we decided that after we had seen the verdicts. By the letter only 6 sentences are not on the page at all, and nobody cares for them.
+We had guessed twice as many sentences, and for the rest right: a third on the page, and two to four that count, about guards.
+
+**A reader has to go through 42 sentences for three.** All three stand under one heading, "what breaks unnoticed, and shows later", which has six. That one comes first now. The rest is what a designer writes anyway.
+
+**One sentence is nonsense, and that is ours.** The lamp says that it goes on as before without its LED. Nobody had told it that it has to shine: its program is not there, so no scene asks for light. A page written by a circuit is as good as what somebody has said is expected of it, and reading it shows what nobody has said.
+
+**What went wrong on the way.** A sentence about several faults had the numbers of the first one and not of the worst, so one of the six looked harmless to those who judged it, and another half as bad as it is. And where the equations had no solution it said that nothing happens. We found both by reading it, and put them right. Nobody has judged the pages since ([torch](../crates/gruenspan-parts/examples/page/torch.md), [lamp](../crates/gruenspan-parts/examples/page/lamp.md)). The lamp's takes twelve minutes.
+
 ### By-products
 
 - **A repair guide.** The same table read backwards leads from "it says nothing on the bus" with a voltmeter to 8 suspects on average, and says where one more test pad would help the most.
@@ -496,7 +523,7 @@ proves nothing.
 What can-node knows of itself comes from the same models that judge it: other tolerances, but no other mistakes. That its internal resistors keep within 30 % is a guess, as the datasheet gives only a typical value, and the ADC is taken to need no time.
 No false alarm with 300 boards still allows for one in a hundred. What it makes of two faults at once was looked at only in the middle of all tolerances. A loose contact, and a value that is off, are not tried. The code for the chip's pins is compiled, and no chip has run it.
 
-The page of the toys was written by one designer and played by us, and what counts as right we had written down before; which way a sentence is meant is still ours to say, and of two it was hard to tell. How strong the hum is that a finger brings (1 uA) is a guess.
+That the readers of idea 18 would do what they said is their word, and neither has built or bought anything. The page of the toys was written by one designer and played by us, and what counts as right we had written down before; which way a sentence is meant is still ours to say, and of two it was hard to tell. How strong the hum is that a finger brings (1 uA) is a guess.
 
 Nothing of this has been held against a real board. And the methods are not new:
 [for chips](https://iris.univr.it/bitstream/11562/1100426/1/Analog_Defect_Injection_and_Fault_Simulation_Techniques_A_Systematic_Literature_Review.pdf),
@@ -508,7 +535,7 @@ Nothing of this has been held against a real board. And the methods are not new:
 Each with the experiment that could kill it.
 
 - **An order is as clear as its answers are alike.** Give the same order to several designers who know nothing of each other, and let the worlds say where the boards that they draw behave differently. Each such place is a sentence missing in the order. *Dead if* the differences are taste only, or if reading the order finds the same.
-- **What the page does not say.** Of what the toys' designer wrote 93 % is right, and that the torch goes on shining with empty cells they did not write. Let the circuit write its own page, a sentence for each part, fault and end of a range, and strike out what the designer's page says as well. *Dead if* nothing is left that somebody who builds it or buys it would want to know.
+- **The test before it leaves the house.** Whoever builds the toys thought of two tests at once when they read which guards break unnoticed. Let gruenspan look for them: the fewest things to do to a finished board from outside, with a supply and a meter, that show every fault which sleeps, and that a good board stands. *Dead if* a person with the page in hand finds as few tests that show as much, or if what they need cannot be reached from outside.
 
 ## What is taken over from Leiterbahn
 
@@ -605,6 +632,8 @@ Each with the experiment that could kill it.
     *Done (2026-12-24):* it does not, see above. A place may ask something for itself now, and a regulator looks after itself.
 19. **The designer at their word**: is what they write about it true? *Go on if* one wrong sentence changes the board.
     *Done (2026-12-24):* none does, see above. But a page is a good test for our models.
+20. **What the page does not say**: has the circuit anything to say that its designer had not written? *Go on if* somebody would do something differently for one sentence in ten.
+    *Done (2026-12-25):* three sentences, about guards that break unnoticed, see above. They come first on the page now.
 
 ## Risks
 
