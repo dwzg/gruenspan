@@ -47,7 +47,7 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Nineteen ideas, tried
+## Twenty ideas, tried
 
 What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
@@ -529,6 +529,27 @@ reading after three seconds sees, and a gate that hangs in the air.
 
 **Of the guards that are there twice nothing shows whether both are there,** neither after three seconds nor after one, and we had guessed that the capacitors would. Whoever wants to know has to look at the board, or to measure the capacitors before anything else is on it. For a second guard that is the price: [nobody will ever know](#12-wake-what-sleeps) that it is gone, not even in the house.
 
+### 20. An order is as clear as its answers are alike
+
+Give [the same order](../crates/gruenspan-parts/examples/order/order.md) to several designers who know nothing of each other, and play what they draw. Where the boards behave differently, a sentence is missing in the order.
+*Dead if* the differences are taste only, or if reading the order finds the same.
+
+Somebody who did not know what for has ordered a night light with three AA cells, one button and red LEDs. Five have drawn it, and two have only read the order and written down what they would ask. [One judge](../crates/gruenspan-parts/examples/order/main.rs), finished before the first board came, has played all five in nine scenes, over all tolerances.
+
+**The idea is dead.** Between five boards there are two differences, and the one who ordered cares about neither:
+
+| | boards | the one who ordered | the readers |
+|---|---|---|---|
+| shines when the cells are put in | 1 of 5 | either is fine | both have asked |
+| takes 3 uA at rest, the others nothing | 1 of 5 | "practically nothing" is what they wrote | not asked |
+
+**Alike does not mean clear.** Afterwards we had the one who ordered answer all 83 questions of the readers. 17 are about something that they care about and had not written: that no glow stays in the end, that the cells last rather than that it shines brightly, that one cell the wrong way round breaks nothing. No board gives a hint of these, for all five do the same there, and mostly what is wanted. Designers share their habits, and what all of them take for granted no difference shows.
+A reader needs less than a minute to ask about it, and a board takes five to eight.
+
+**What this does not show.** The five are of one kind, as were the persons of ideas 18 and 19, and may be more alike than five people would be. The order was a good one, too. We have not tried a bad one, so we do not know whether the judge would have found a gap in that.
+
+**What it leaves** is a judge for boards that somebody has only written down as a list of parts. It has caught one promise: a designer says of their light that it only gets dimmer down to 2.4 V, and with some tolerances it stays dark there.
+
 ### By-products
 
 - **A repair guide.** The same table read backwards leads from "it says nothing on the bus" with a voltmeter to 8 suspects on average, and says where one more test pad would help the most.
@@ -559,7 +580,7 @@ Nothing of this has been held against a real board. And the methods are not new:
 
 Each with the experiment that could kill it.
 
-- **An order is as clear as its answers are alike.** Give the same order to several designers who know nothing of each other, and let the worlds say where the boards that they draw behave differently. Each such place is a sentence missing in the order. *Dead if* the differences are taste only, or if reading the order finds the same.
+- **Strike out a sentence.** Take an order, leave out one sentence at a time, and have it drawn again. Where the boards stay as they are, nobody needed the sentence, and where they fall apart it carried weight. It would also show whether such boards can fall apart at all. *Dead if* they stay alike whichever sentence goes, or if a reader of the order names the same ones.
 
 ## What is taken over from Leiterbahn
 
@@ -660,6 +681,8 @@ Each with the experiment that could kill it.
     *Done (2026-12-25):* three sentences, about guards that break unnoticed, see above. They come first on the page now.
 21. **The test before it leaves the house**: does it find better tests than a person? *Go on if* it needs fewer, or shows more.
     *Done (2026-12-25):* it finds the same, see above. It stays as the judge of tests, whoever has thought of them.
+22. **An order and its answers**: do five boards for one order show what it does not say? *Go on if* a difference is a sentence that is missing, and no reader asks for it.
+    *Done (2026-12-25):* no, see above. Whoever has an order lets somebody read it who may ask.
 
 ## Risks
 

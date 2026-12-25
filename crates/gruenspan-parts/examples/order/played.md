@@ -89,4 +89,14 @@
 - what it takes while it shines, mA: - | - | - | - | -
 - what it takes in the end, uA: 0 to 0 | 0 to 0 | 0 to 0 | 0 to 0 | 0 to 0
 
-13 differences
+## one cell the wrong way round
+
+- how much it shines a second later, mA: 0 to 0.0609 | 0.0206 to 0.0209 | 0.0455 to 0.0456 | 0.0165 to 0.0167 | 0 to 0.0187
+- how long until half of that is left, s: 135 to 135 | 43.4 to 184 | 88.0 to 119 | 115 to 151 | 117 to 130
+- how long until a tenth of that is left, s: 135 to 135 | 57.8 to 198 | 93.6 to 128 | 124 to 159 | 124 to 134
+- how much it shines in the end, mA: 0 to 0 | 0 to 0 | 0 to 0 | 0 to 0 | 0 to 0
+- what it takes from the cells before, uA: 1.19 to 1.20 | 0 to 0 | 0 to 0 | 0 to 0 | 0 to 0
+- what it takes while it shines, mA: 0.0615 to 0.0615 | 0.0212 to 0.0221 | 0.134 to 0.137 | 0.0180 to 0.0181 | 0.0261 to 0.0264 **14: [[4, 2, 5], [1], [3]]**
+- what it takes in the end, uA: 1.15 to 1.20 | 0 to 0 | 0 to 0 | 0 to 0 | 0 to 0
+
+14 differences

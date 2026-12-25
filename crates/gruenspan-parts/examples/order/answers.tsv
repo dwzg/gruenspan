@@ -1,0 +1,83 @@
+1	1	DONTCARE	may stay on while pressed, or go out
+1	2	DONTCARE	batteries may run down; the light is visibly on and somebody will notice
+1	3	DONTCARE	from pressing or from letting go, both fine
+1	4	DONTCARE	nothing, or another three minutes, both fine
+1	5	DONTCARE	at once or gently, both fine
+1	6	DONTCARE	a soft rise over a fraction of a second is fine if it reacts at once
+1	7	WRITTEN	a short tap is enough: 'comes on at once', 'works every time you press it'
+1	8	DONTCARE	with or without the fade
+1	9	WRITTEN	two to four minutes normally; with weak batteries 'the time may change somewhat'
+1	10	DONTCARE	not firm; 5 to 30 seconds is fine
+1	11	DONTCARE	a long faint tail is fine, as long as it looks smooth
+1	12	CARE	it must end completely dark, no glow that stays
+1	13	DONTCARE	may sink a little
+1	14	CARE	no lamp to name; slippers and door handle two to three metres away, an ordinary bedroom
+1	15	DONTCARE	any direction, with or without a diffuser
+1	16	CARE	one fixed brightness, no extra control
+1	17	DONTCARE	any red
+1	18	WRITTEN	'a few' means two or three, not five or ten
+1	19	CARE	battery life; rather a dimmer light
+1	20	DONTCARE	half is fine, less too towards the very end
+1	21	DONTCARE	either, as long as it doesn't flicker
+1	22	CARE	no sign; the dimming is enough
+1	23	DONTCARE	ordinary ones are what it is for; rechargeables are a bonus
+1	24	WRITTEN	staying off undamaged is enough: 'must not break it'
+1	25	CARE	the light must survive one wrong cell too; the cells may suffer
+1	26	DONTCARE	may come on once or stay dark
+1	27	WRITTEN	yes: 'no way to switch it off by hand and nobody needs one'
+1	28	CARE	no permanent glow; its size is enough
+1	29	DONTCARE	you choose; an ordinary button, click or not
+1	30	DONTCARE	common chips from several makers are fine
+1	31	DONTCARE	either, if a repair shop can do it
+1	32	CARE	a few euros, about five, with board, button, holder and assembly
+1	33	DONTCARE	about three hundred; who assembles is open
+1	34	DONTCARE	no housing yet; it will follow the electronics
+1	35	DONTCARE	either
+1	36	WRITTEN	indoors, 'on the bedside table, or on a shelf in the hallway'
+1	37	CARE	sold to the public in the EU; it must be allowed to be sold there
+1	38	DONTCARE	circuit diagram and parts list are enough; more is welcome
+2	1	DONTCARE	may go out or stay on
+2	2	DONTCARE	batteries may run down; the light is visibly on and somebody will notice
+2	3	DONTCARE	from pressing or from letting go, both fine
+2	4	DONTCARE	both fine
+2	5	WRITTEN	a short tap is enough: 'comes on at once', 'works every time you press it'
+2	6	DONTCARE	a soft rise is fine if it reacts at once
+2	7	DONTCARE	straight back or gently, both fine
+2	8	DONTCARE	with or without the fade
+2	9	WRITTEN	two to four minutes normally; with weak batteries 'the time may change somewhat', shorter or longer
+2	10	WRITTEN	yes: 'no way to switch it off by hand and nobody needs one'
+2	11	DONTCARE	may sink slightly
+2	12	DONTCARE	not firm; 5 to 30 seconds is fine
+2	13	DONTCARE	enough that it goes down without steps
+2	14	DONTCARE	a last step that is hardly noticeable is fine, if it is dark afterwards
+2	15	CARE	they should fade together; one going out early looks like a fault
+2	16	CARE	two to three metres, an ordinary bedroom; not down a long hallway
+2	17	DONTCARE	no lamp to name; a sample is welcome but not needed
+2	18	DONTCARE	no figure, as long as it doesn't wake the sleeper
+2	19	DONTCARE	any direction
+2	20	DONTCARE	either; not decided
+2	21	DONTCARE	any red
+2	22	CARE	by feel only; no permanent glow
+2	23	WRITTEN	'a few' means two or three, not ten
+2	24	CARE	the full year; rather a dimmer light
+2	25	DONTCARE	ordinary ones are what it is for; with others it may last less long
+2	26	DONTCARE	half is fine, a quarter too towards the very end
+2	27	DONTCARE	either, as long as it doesn't flicker
+2	28	CARE	no sign; the dimmer light is enough
+2	29	WRITTEN	staying dark and working again afterwards is enough: 'must not break it'
+2	30	CARE	the light must survive one wrong cell too; the cells need no protection
+2	31	DONTCARE	may come on once or stay dark
+2	32	WRITTEN	batteries only: 'runs on three ordinary AA cells'
+2	33	DONTCARE	common chips from many makers are fine
+2	34	DONTCARE	either, if a repair shop can do it
+2	35	DONTCARE	either, if they can be bought and replaced
+2	36	CARE	a few euros, about five, with button, battery holder and assembly
+2	37	DONTCARE	about three hundred; who assembles is open
+2	38	DONTCARE	no housing yet; it will follow the electronics
+2	39	DONTCARE	you choose; click or not
+2	40	DONTCARE	either
+2	41	DONTCARE	needs no protection from water; indoors only
+2	42	DONTCARE	ordinary house temperatures; nothing special
+2	43	CARE	in the EU; it must be allowed to be sold there, we handle the paperwork
+2	44	DONTCARE	a matter for the housing, not for this order
+2	45	DONTCARE	circuit diagram and parts list are enough; more is welcome

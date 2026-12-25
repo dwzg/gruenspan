@@ -24,6 +24,15 @@
 //! If fewer than three boards do what the order plainly says, the experiment has failed, and not the idea.
 //!
 //! Our guess: four or five of five boards do it. There are some twelve differences, five of them are missing sentences, and the readers have asked four of these: how long, how bright, what a second push does, what it takes at rest. One is left, and it is about weak cells or about a button that is stuck. So it lives, by one sentence.
+//!
+//! **What came of it.** It is dead, by the first rule. [The order](order.md) is for a night light: three minutes, then it fades. All five boards do what it says ([1](designer1.txt), [2](designer2.txt), [3](designer3.txt), [4](designer4.txt), [5](designer5.txt), [as played](played.md)), and they are alike far beyond that. Of 13 marks in the nine scenes one is that a board shines when the cells are put in, and the other twelve are all that another one takes 3 uA at rest.
+//! The one who ordered cares about neither. The readers have asked [38](reader1.md) and [45](reader2.md) questions, and both have asked about the first of the two.
+//!
+//! Added when we had seen that, and no part of the verdict: the one who ordered [has answered all 83 questions](answers.tsv). 17 of them are about something that they care about and have not written. No board gives any of these away, as all five do the same there. One of the 17 has got a scene of its own, one cell the wrong way round: it breaks no board.
+//!
+//! What we changed after the first boards had come: steps of 0.1 s and not 0.25 s, as the equations gave 33 V where 2.4 V go in, and 0.1 V the wrong way round for electrolytic capacitors.
+//!
+//! `cargo run --release -p gruenspan-parts --example order -- designer1.txt …` plays boards that are written down as in [parts.md](parts.md).
 mod board;
 
 use board::Board;
@@ -47,7 +56,7 @@ struct Scene {
 
 const ORDINARY: (f64, f64) = (3.9, 0.6);
 
-const SCENES: [Scene; 9] = [
+const SCENES: [Scene; 10] = [
     Scene { name: "the cells are put in", cells: ORDINARY, pushes: &[] },
     Scene { name: "a short push", cells: ORDINARY, pushes: &[(PUSH, 0.2)] },
     Scene { name: "a long push", cells: ORDINARY, pushes: &[(PUSH, 5.0)] },
@@ -57,6 +66,8 @@ const SCENES: [Scene; 9] = [
     Scene { name: "a short push, a fifth left", cells: (3.3, 0.9), pushes: &[(PUSH, 0.2)] },
     Scene { name: "a short push, empty cells", cells: (2.4, 3.0), pushes: &[(PUSH, 0.2)] },
     Scene { name: "the cells the wrong way round", cells: (-4.8, 0.45), pushes: &[(PUSH, 0.2)] },
+    // added once the customer had said that they care
+    Scene { name: "one cell the wrong way round", cells: (1.6, 0.45), pushes: &[(PUSH, 0.2)] },
 ];
 
 /// What is looked at, its unit, and below what it is nothing.
@@ -120,6 +131,10 @@ fn play(board: &Board, scene: &Scene) -> Result<(Vec<Range>, Vec<String>), Strin
         (!one.is_empty()).then_some(ends)
     };
     let from = scene.pushes.last().map_or(1.0, |p| p.0 + 1.0);
+    if range(0).is_some_and(|(lo, hi)| lo < DARK * 1e3 && hi > DARK * 1e3) {
+        let dark = runs.iter().zip(&all).filter(|(_, s)| s[0] < Some(DARK * 1e3)).map(|(t, _)| t.corner.to_string());
+        eprintln!("{}: dark with {}", scene.name, dark.collect::<Vec<_>>().join(", "));
+    }
     let hurt = stands(&runs, (from, from + 60.0)).failed().map(|c| format!("{} {}", c.path, c.text)).collect();
     Ok(((0..LOOKS.len()).map(range).collect(), hurt))
 }
