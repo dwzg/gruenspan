@@ -1,0 +1,71 @@
+id	part	who	what they say of the model	is	why
+F01	LMR16006XDDCR	A01 B01	works without the capacitor at CB, and with CB on ground	known	the model says that it knows no switching, `needs()` asks for the capacitor, and can-node gives the reason
+F02	LMR16006XDDCR	A02 B05	comes at 3.48 V and goes at 3.17 V	error	figure 6 shows it. The model stops at 3.55 V, and so did our comment, which names that same figure
+F03	LMR16006XDDCR	A03 B03 B07	no limits for FB, CB, SW and SHDN	error	table 7.1 has all four
+F04	LMR16006XDDCR	A04 B04	stops at 1.2 A of mean current, where 1.2 to 1.7 A of peak current are said	error	table 7.5
+F05	LMR16006XDDCR	A05	loses too little from a low input	no error	3.98 V instead of 3.72 V: a quarter of what it loses, and only typical
+F06	LMR16006XDDCR	A06	no limit for its heat, and it does not turn itself off	error	table 7.4: 102 K/W
+F07	LMR16006XDDCR	A07 B08	starts and comes back from a short too fast	error	figures 14 and 17: 5 V after some 6 ms, and 4 ms after a short. The model: 2 ms and 0.04 ms
+F08	LMR16006XDDCR	A08 B06	SHDN has one threshold, and no hysteresis	error	table 7.5: 1.05 to 1.38 V, and 4.2 uA at 2.3 V, where the model has 1
+F09	LMR16006XDDCR	B02	SW does not switch, so the diode carries nothing	known	the model says so
+F10	SWPA5040S220MT	A13 B09	does not saturate	error	page 12: 30 % less at 1.6 to 1.8 A
+F11	SWPA5040S220MT	A14 B10	no limit for a lasting current	error	page 12: 1.5 A
+F12	SMCJ30A	A09 B11	the resistance that belongs to the breakdown works forwards as well	error	page 1: 3.5 V at 100 A at most. The model: 38.6 V
+F13	SMCJ30A	A10 B14	31 A at any moment, however short	error	figure 2: 4 kW for 0.1 ms, 11 kW for 0.01 ms
+F14	SMCJ30A	A11 B12	does not break later when it is hot	error	page 1: 0.1 % for each kelvin
+F15	SMCJ30A	A12 B13	100 W for 100 ms are too much	no error	85 W by figure 6, which is typical. Our 100 W are ST's
+F16	SMCJ30A	B15	1 W for good is too little at 25 degrees	known	the model says how it comes to 1 W: 75 K/W, where it is warm
+F17	ESP32-C3-WROOM-02-N4	A15 B16	no limit for any pin but the supply	error	table 6-3: 0.3 V over its supply, 0.3 V below ground
+F18	ESP32-C3-WROOM-02-N4	A16 B17	takes 70 mA, never 345	known	the model says so, and leaves the radio to the test bench
+F19	ESP32-C3-WROOM-02-N4	A17 B20	nothing asks what is at IO9, IO8 and IO2 when it starts	error	tables 4-1 to 4-3. Both boards' scenes ask it, and the model does not
+F20	ESP32-C3-WROOM-02-N4	A18 B19 B22	EN does nothing	error	table 6-3 and 6-6: off below a quarter of its supply
+F21	ESP32-C3-WROOM-02-N4	A19 B18	nothing says that it needs 3 V	known	the part says it (`TAKES`), and each scene asks for it
+F22	ESP32-C3-WROOM-02-N4	A20 B21	its outputs do nothing	known	the model says so
+F23	ESP32-C3-WROOM-02-N4	A21	has no capacitor at its supply	error	figure 8-1: 11.2 uF
+F24	ESP32-C3-WROOM-02-N4	A22	takes 70 mA asleep as well	known	the model says that it takes 70 mA
+F25	M7	A23	each of many surges may be as large as a single one	error	figure 5: 16 A for ten of them, 9 A for 100. The model looks at 8.3 ms at the most, and allows 30 A each time
+F26	1N4148W	A25 B23	drops too little with much current	error	page 1: up to 1.25 V at 150 mA. The model: 0.88 V
+F27	1N4148W	A24 A26 B24	1 A at any moment, however short or long	error	page 1: 4 A for 1 us, 0.5 A for 1 s
+F28	1N4148W	A27 B25	100 V at any moment, 75 V for good	error	page 1. The model: 75 V at any moment
+F29	NCD0805R1	A28 B27	always drops the same	error	page 1: 1.5 to 2.6 V. The model: 1.98 V
+F30	NCD0805R1	A29 B26	no limit for a pulse	error	page 1: 50 mA for 0.1 ms
+F31	0805W8F1002T5E	A30 B28	no limit for its voltage	known	on our list
+F32	SN65HVD233DR	A31 B29	no limit for its supply	error	table 8.1: 7 V
+F33	SN65HVD233DR	A32 B30	no limit for D, RS, LBK and R	error	table 8.1: 7 V
+F34	SN65HVD233DR	A33 B31	no limit for its heat, and it does not turn itself off	error	table 8.5: 0.6 W. The model may turn 3 W into heat
+F35	SN65HVD233DR	A34 B35	no limit for the current of R	error	table 8.1: 10 mA. The model gives 66
+F36	SN65HVD233DR	A35 B33	RS does nothing	known	the model says so of the slope, and `needs()` of the standby
+F37	SN65HVD233DR	A36 B32	LBK does nothing	error	tables 2 and 3: from 2 V on it is off the bus. LBK is beside CANL, which rests at 2.3 V
+F38	SN65HVD233DR	A37 B36	hears at one voltage, always the same	error	table 8.7: 0.5 to 0.9 V. The model: 0.75 V
+F39	SN65HVD233DR	A38 B34	stands 100 V behind 100 ohm for a moment, and stops at 40 V itself	error	table 8.1 and figure 28
+F40	NUP2105LT1G	A39 B37	its resistance counts twice	error	page 2: 37 V at 8 A, 44 at most. The model: 45.5 V
+F41	NUP2105LT1G	A40 B38	8 A for as long as one likes	error	page 1: for 8/20 us
+F42	NUP2105LT1G	A41 B39	always begins at the same voltage	error	page 2: 26.2 to 32 V
+F43	NUP2105LT1G	A42 B40	stands 9.5 A for 50 us and 50 A for 0.1 us	error	page 6, table 2. The model: 8 A
+F44	2N7002	A43 B42	has more resistance in the middle than typical	no error	1.1 is typical and 7 the most, and the model has just that range
+F45	2N7002	A44 B41	gives other currents than the curve where it saturates	error	page 3: 1.2 A at 5 V, where the model has 0.8 in the middle
+F46	2N7002	B43	does not break through	no error	60 V are the least. Where it does nobody says, and what is over 60 V is told
+F47	2N7002	B44	its body diode always drops the same	error	page 2: 0.55 to 1.2 V
+F48	IM06GR	A45 B46	no limit for its contacts	known	on our list
+F49	IM06GR	A46 B47	no limit for its coil	known	on our list
+F50	IM06GR	A47 B45	lets go as soon as it would not pull in	error	page 1: for certain only below 1.2 V. The model: 7.7 V
+F51	IM06GR	A48 B50	pulls in below 9 V, whatever the tolerances	error	page 1: 9 V. The model: 7 to 8.5 V
+F52	IM06GR	A49 B48	switches off any current at any voltage	known	on our list: nobody has entered what it stands
+F53	IM06GR	A50 B49	lets go too fast with a diode at its coil	error	page 1: 3 to 5 ms. The model: 0.8 ms
+F54	IM06GR	A51 B51	does not bounce	error	page 1: 1 to 5 ms
+F55	IM06GR	A52	always takes the same time to pull in	error	page 1: 1 to 3 ms. The model: 1.6 ms
+F56	MMBTA06LT1G	A53 B52	no limit from emitter to base	error	page 1: 4 V
+F57	MMBTA06LT1G	A54 B53	amplifies as much at 500 mA as at 1	error	figure 5: 27 times. The model: 100
+F58	MMBTA06LT1G	A55 B55	always amplifies as little as it may	error	figure 5: 250 times. The model: 100
+F59	MMBTA06LT1G	A56 B54	no limit for a pulse	error	figure 11
+F60	MMBTA06LT1G	B56	turns off at once	error	figure 4: 1 us at 15 mA
+F61	PMEG10010ELRX	A57 B57	drops 0.25 V too little	error	table 7: 0.71 V at 1 A. The model: 0.455 V
+F62	PMEG10010ELRX	A58 B60	leaks too much	error	table 7: 0.04 uA. The model: 1
+F63	PMEG10010ELRX	A59 B59	no limit for its heat	error	table 5: 0.68 W
+F64	PMEG10010ELRX	B58	drops too much with 10 A	no error	1.24 instead of 0.96 V, 29 % more, and only typical. It goes with the mended curve
+F65	PMEG10010ELRX	B61	1.4 A for good, where it is direct current	error	table 5. The model: 1 A
+F66	BZT52C12S	A60 B62	does not break later when it is hot	error	page 2: 6 to 10 mV for each kelvin, and 625 K/W
+F67	CC0805KRX7R9BB104	A61 B64	is given with 20 %, where 10 are printed on it	known	on our list: the rest is for what it loses under voltage
+F68	CC0805KRX7R9BB104	A62 B63	stands 125 V for some seconds	no error	page 26: that is how it is tested once, and nobody says that it may be used so
+F69	RVT63V22M6X5	A63 B65	no limit for its ripple	error	page 6: 28 mA
+F70	RVT63V22M6X5	A64 B66	does not leak	error	page 1: 14 uA
