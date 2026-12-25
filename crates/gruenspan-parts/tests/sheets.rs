@@ -393,6 +393,6 @@ fn what_is_too_much_is_told() {
         |v| Wave::pulse(0.0, v, 1e-3, 2e-3, 1e-6),
         35.0,
         95.0,
-        "turns into heat within"
+        "turns into heat from one to gnd within"
     );
 }

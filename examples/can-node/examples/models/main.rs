@@ -16,7 +16,25 @@
 //!
 //! Our guess: some 60 findings for 15 models, a quarter of them no error, a fifth known. The most are about what a part stands: of the pins of the controller, the converter and the transceiver we say next to nothing. So it is these that change verdicts, and all from "nothing happens" to "it breaks": some ten of the faults. No mended current or voltage in a model changes one. It is not dead.
 //!
-//! `cargo run --release -p can-node --example models -- parts`, `-- play` (minutes)
+//! **What came of it.** It is not dead, by either rule. [130 findings, 70 of them different](judged.tsv): 51 errors, 13 known and 6 that are none, 9 of 100. Of 1726 verdicts 205 have changed, from [before](played-before.tsv) to [after](played.tsv): 204 from no to yes, and one back.
+//!
+//! | why a verdict changed | how many |
+//! |---|---|
+//! | the controller's pins stand 0.3 V below ground, and can-node gave them 1.1 with the battery the wrong way round | 132 |
+//! | without its boot capacitor the converter does not run | 41 |
+//! | behind a broken divider or filter a pin sees up to 39 V | 24 |
+//! | the transceiver: what R gives, RS open, its heat | 7 |
+//! | the surge stopper takes more in a short pulse than we had said (the one that went back) | 1 |
+//!
+//! So the guess was right in what it said of limits and of the direction, and wrong in size: not ten verdicts but 205, and a tenth no error, not a quarter. And it was wrong that no mended behaviour changes one: the capacitor and RS do.
+//!
+//! **The first line is a mistake of can-node itself**, with nothing broken: the dividers that listen to the ignition are before the diode that guards the rest. It has two more diodes now. [Played with them](played-now.tsv), 134 of the verdicts go back to no.
+//!
+//! What we did after we had seen the first result: a limit for each line of the bus guard, since its datasheet says "per line" and ours was for both together. That took back two verdicts, and the table is without them. And the scene `gap` goes on for 6 ms more in what is here now, as an old capacitor was still being filled at its end.
+//!
+//! What it does not say: both readers of each part and who wrote the models are one kind of AI, and who judged the findings wrote the models. That the mended models are right only their datasheets say. The relay does not bounce, nothing turns itself off when it is too hot, and the 2N7002 follows its curve no better.
+//!
+//! `cargo run --release -p can-node --example models -- parts`, `-- play` and `-- now` (minutes each)
 use can_node::scenes::{guest, scenes};
 use can_node::{CanNode, circuit};
 use gruenspan::fault::Fault;

@@ -108,9 +108,11 @@ fn loose_ends_are_mistakes_unless_somebody_says_so() {
     c.volts(r.a, volts(1.0));
     let loose: Vec<_> = c.check().failed().map(|x| x.path.clone()).collect();
     assert_eq!(loose, ["r.b", "s.b"]);
+    assert!(c.check().count(State::NotChecked) > 0); // nobody says what is on them
     c.open([r.b, s.b, r.a]);
     let wrong: Vec<_> = c.check().failed().map(|x| x.path.clone()).collect();
     assert_eq!(wrong, ["r.a"]); // to be left open, and joined
+    assert_eq!(c.check().count(State::NotChecked), 0); // nothing is
 }
 
 #[test]

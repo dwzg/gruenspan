@@ -488,9 +488,10 @@ impl<'a> Sim<'a> {
         }
         let (time, step) = (time.mid(), step.mid());
         out += &self.watch(time);
+        // (trtol: with the usual 7 a voltage goes on by itself for some steps where a regulator shuts, and a pin seems to get 0.2 V too much)
         let _ = write!(
             out,
-            ".options reltol=0.003 gmin=1e-11 minbreak=1e-11 rshunt=1e12\n.tran {step:e} {time:e} 0 {step:e} uic\n"
+            ".options reltol=0.003 trtol=2 gmin=1e-11 minbreak=1e-11 rshunt=1e12\n.tran {step:e} {time:e} 0 {step:e} uic\n"
         );
         Ok(out)
     }

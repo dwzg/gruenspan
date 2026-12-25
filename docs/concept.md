@@ -47,9 +47,9 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Twenty-three ideas, tried
+## Twenty-four ideas, tried
 
-What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
+What `cargo run --release -p can-node --example papers` finds in some six minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
 ### 1. A scene is said once and played a thousand times
 
@@ -618,6 +618,31 @@ It took somebody who does not play but asks what would happen if.
 
 **What it does not say.** The readers judged our models and not a real board. They are all one kind of AI, and so is who wrote the models. Of the parts that a fault takes with it they named about a quarter, but nobody had asked them for a list.
 
+### 24. Readers at the models
+
+Two readers had found an error in our simulation without looking for one. So [we let them look](../examples/can-node/examples/models/main.rs): one model and its maker's datasheet, and the question what the datasheet says and the model denies. Seventeen parts, two readers for each, no word of what we know already.
+*Dead if* no finding changes a verdict, or if more than half of what they find is no error.
+
+| | |
+|---|---|
+| different findings | 70 |
+| errors | 51 |
+| known, and written down somewhere | 13 |
+| no error | 6 |
+| verdicts that changed with the models mended, of 1726 | 205 |
+
+**It is not dead, and nothing before has found so much.** We had guessed ten verdicts. All but one went the same way: we had said that nothing happens, and something breaks.
+
+- **can-node had a mistake that no simulation of ours could see.** With the battery the wrong way round, the two pins that listen to the ignition get 1.1 V below ground, and they stand 0.3. The board had passed that scene from the first day, as the model knew no limit for any pin but the supply. Nothing had to be broken for it. It has two more diodes now.
+- **A converter without its boot capacitor ran.** Nobody had missed the part, as the model knows no switching, and we had written that down as a reason. Now the model asks whether the capacitor is there and charged.
+- **Behind a broken divider** a pin sees up to 39 V. That changed 24 verdicts.
+
+**The device that knows itself knew our mistake as well.** Taught with the old models, can-node called each of 15 whole boards broken when the mended ones played them: our LED had always dropped 1.98 V, where the datasheet says 1.5 to 2.6. In our own test it had not raised one false alarm in 450, because teacher and examiner had the same model. It has learned again.
+
+**What follows for gruenspan.** A model needs a second pair of eyes with the datasheet in hand, before anybody believes what it says. That is cheap, and worth more here than most of what we do with the models afterwards. And the worst error is not a wrong number but a missing one: of a limit that nobody has entered a simulation says "fine".
+
+**What it does not say.** Readers, judge and author are one kind of AI. The [mended models](datasheets.md) agree with their datasheets in 18 more tests, and with no real part.
+
 ### By-products
 
 - **A repair guide.** The same table read backwards leads from "it says nothing on the bus" with a voltmeter to 8 suspects on average, and says where one more test pad would help the most.
@@ -634,7 +659,7 @@ static discharge are left out, and each world says so. How long the surge stoppe
 What a part needs is said of three chips and of the ADC, so whatever else a model does not know can still be taken from it. The predictions for the game were ours, and so were the needs, written after we had seen what went wrong on the supply. The enemy knows two events in a row and not three, and that it finds nothing
 proves nothing.
 
-What can-node knows of itself comes from the same models that judge it: other tolerances, but no other mistakes. That its internal resistors keep within 30 % is a guess, as the datasheet gives only a typical value, and the ADC is taken to need no time.
+What can-node knows of itself comes from the same models that judge it: other tolerances, but no other mistakes. Idea 24 has shown what that hides. That its internal resistors keep within 30 % is a guess, as the datasheet gives only a typical value, and the ADC is taken to need no time.
 No false alarm with 300 boards still allows for one in a hundred. What it makes of two faults at once was looked at only in the middle of all tolerances. A loose contact, and a value that is off, are not tried. The code for the chip's pins is compiled, and no chip has run it.
 
 The two persons of ideas 18 and 19 are of one kind, so that they agree says less than it would of two people. That the readers of idea 18 would do what they said is their word, and neither has built or bought anything. The page of the toys was written by one designer and played by us, and what counts as right we had written down before; which way a sentence is meant is still ours to say, and of two it was hard to tell. How strong the hum is that a finger brings (1 uA) is a guess.
@@ -648,7 +673,7 @@ Nothing of this has been held against a real board. And the methods are not new:
 
 Each with the experiment that could kill it.
 
-- **Let readers at the models.** Four readers without a simulator missed nothing that ours finds, and two of them found an error in it without looking for one. So turn it round: give a reader one model and its datasheet, and ask what the datasheet says and the model denies. Then play every scene of both boards with each model mended. *Dead if* no finding changes a verdict, or if more than half of what they find is no error.
+- **A teacher that is not the examiner.** What can-node knows of itself it learned from the models that also examine it, so an error in them cannot show. Let somebody else write a second set of models, from the same datasheets and without seeing ours, and examine the device with those. Where the two sets disagree about a verdict, one of them is wrong, and the datasheet says which. *Dead if* the device does as well with the strange models as with ours, and no verdict differs.
 
 ## What is taken over from Leiterbahn
 
@@ -757,6 +782,8 @@ Each with the experiment that could kill it.
     *Done (2026-12-25):* nowhere, with thirty parts and the usual case, see above. It has to be a larger board, or the worst case.
 25. **Where reading ends**: what does a reader miss first on a larger board? *Go on if* they miss something that does harm.
     *Done (2026-12-25):* nothing, and they have found two mistakes of ours, see above.
+26. **Readers at the models**: does a reader with a datasheet find what is wrong with a model? *Go on if* it changes a verdict.
+    *Done (2026-12-25):* it changes 205 of 1726, see above. can-node has two more diodes now.
 
 ## Risks
 

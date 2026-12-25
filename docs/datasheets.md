@@ -68,7 +68,10 @@ most: there the coil may be past its limit for a moment. TI itself recommends a 
 - **The voltage of resistors** is not checked: 150 V for UNI-ROYAL's 0805 (page 5 of its datasheet). Their heat is, in the simulation.
 - **How long a surge stopper takes how much**: ST's curve ends at 100 ms. For the 400 ms of a battery that comes off it is drawn on, to 39 W.
 - **Numbers for ordering** (LCSC) are missing for most surge stoppers, the 5.6 V zener, the IRLML0060 and the DMP6023LE.
-- **What the relay stands** in currents and heat nobody has entered yet; the simulation says so.
+- **What the relay stands** in currents and heat nobody has entered yet; the simulation says so. It does not bounce either (1 to 5 ms, says page 1).
+- **Turning off when too hot**: the LMR16006 and the SN65HVD233 do it, and their models do not. The simulation reports the heat before.
+- **The slopes and delays of the SN65HVD233**, and what its RS pin makes of them. The 2N7002 gives less in the middle than the curve on page 3 once it saturates.
+- **What the ESP32-C3 finds at IO2, IO8 and IO9 when it starts** its model does not ask. The scenes of both boards do.
 - **How a linear regulator limits its current**, and how fast it follows a load: the model gives up to twice what it carries for good, at once, and less into a short (typical values only). It turns itself off a tenth of a second after it got too hot; a real one takes longer.
 - **How much heat a cell bears**: 1.7 W for 45 K is worked out from one figure for a lithium cell alone in the air. For alkaline cells, and for three side by side in a box, nobody says it.
 - **How much an AA cell holds**: 3 Ah at 25 mA, by eye from figure 6 of Energizer's Alkaline Handbook. Only the example `word` uses it.
@@ -76,10 +79,9 @@ most: there the coil may be past its limit for a moment. TI itself recommends a 
 - **How much an empty cell may still give**: its maker names 0.8 V, and no current. The 0.1 mA are ours.
 - **The gate threshold of the 2N7002** is given at 25 degrees only.
 - **The inductance of the relay's coil** (0.5 H) is a guess: the datasheet has none. The simulation uses it, the numbers do not.
-- **The models for the simulation** are our own. MOSFETs, zeners, surge stoppers and regulators are held against single numbers of their datasheets
-  (`gruenspan-parts/tests/models.rs`), diodes, NPN and LED against nothing. None is held against the curves.
-- **The LMR16006 in the simulation:** its soft start of 2 ms is read off a figure (page 15, figure 12), and it stops below 4 V, where the real one
-  goes on until about 3.5 V. How long the ESP32-C3 takes to boot (30 ms) is a guess in can-node's tests.
+- **The models for the simulation** are our own. MOSFETs, zeners, surge stoppers, regulators, diodes, NPN, LED, relay,
+  coil and the two chips at the bus are held against single numbers of their datasheets (`gruenspan-parts/tests/models.rs` and `sheets.rs`), few of them read off curves.
+- **The LMR16006 in the simulation:** its soft start is read off figures (12, 14 and 17). It starts at 3.48 V and stops at 3.17, by figure 6. After a short it is back somewhat sooner than the 4 ms of figure 17. How long the ESP32-C3 takes to boot (30 ms) is a guess in can-node's tests.
 - **Rules of thumb:** 0.8 as the converter's efficiency, half the gain of a transistor that is cold and saturated.
 - **The heat of a linear regulator** in SOT-223 is marked as unchecked. No product stands behind it: it is there to be compared with.
 - **Skin, a mouth, salt water** between two contacts: 7.1 kohm is what a review for NASA has measured on fingers in salt water. 170 and 60 ohm are worked out from how well saliva and water with 1 % salt conduct,

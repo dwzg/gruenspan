@@ -1,7 +1,7 @@
 [package]
 name = "gruenspan-parts"
 description = "Parts and circuits for gruenspan: converters, drivers, senses"
-version.workspace = true
+version = "0.1.1"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true

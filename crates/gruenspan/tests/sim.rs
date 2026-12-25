@@ -191,3 +191,46 @@ fn a_complaint_of_ngspice_names_the_net() {
     let said = Sim::new(&c).run(seconds(1e-3), seconds(1e-5)).err().unwrap();
     assert!(said.contains("lost"), "{said}");
 }
+
+pins! { pub struct Pair { one: Passive "" [1], two: Passive "" [2], gnd: Passive "" [3] } }
+
+/// Two resistors to one ground, and each stands so much by itself, for 1 ms.
+struct TwoWays(f64);
+impl Part for TwoWays {
+    type Pins = Pair;
+    fn prefix(&self) -> &str {
+        "R"
+    }
+    fn footprint(&self) -> &str {
+        "lib:R3"
+    }
+    fn limits(&self, p: &Pair) -> Vec<Limit> {
+        [p.one, p.two].map(|way| Limit::PulseAt(way, p.gnd, watts(self.0), seconds(1e-3))).to_vec()
+    }
+    fn spice(&self) -> Option<&dyn Spice<Pair>> {
+        Some(self)
+    }
+}
+impl Spice<Pair> for TwoWays {
+    fn spice(&self, p: &Pair, deck: &mut Deck) {
+        let gnd = deck.net(p.gnd);
+        deck.resistor(&deck.net(p.one), &gnd, ohms(100.0));
+        deck.resistor(&deck.net(p.two), &gnd, ohms(100.0));
+    }
+}
+
+#[test]
+fn each_way_through_a_part_has_its_own_limit() {
+    // 1 W in each, from either side of ground
+    let report = |stands_so_much| {
+        let mut c = Circuit::new();
+        let x = c.part("x", TwoWays(stands_so_much));
+        c.ground(x.gnd);
+        let sim = Sim::new(&c).drive(x.one, Wave::Steady(10.0)).drive(x.two, Wave::Steady(-10.0)).metered();
+        stands(&[sim.run(seconds(5e-3), seconds(1e-5)).unwrap()], (1e-3, 5e-3))
+    };
+    let (enough, weak) = (report(1.2), failed(&report(0.8)));
+    assert!(enough.ok(), "{enough}"); // both together are 2 W, and nobody asks for that
+    assert_eq!(weak.len(), 2, "{weak:?}");
+    assert!(weak[0].contains("from one to gnd") && weak[1].contains("from two to gnd"), "{weak:?}");
+}

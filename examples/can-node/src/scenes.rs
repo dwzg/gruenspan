@@ -205,7 +205,8 @@ pub fn car<'a>(c: &'a Circuit, p: &'a Ports) -> World<'a> {
             .draw(ic.v33, Wave::step(0.0, (takes - 0.07).max(0.0), 12e-3, 1e-5)) // its model takes 70 mA
             .across(p.plug.high, p.plug.low, ohms(bus));
         let word = move |t: &Traces| t.across(p.plug.high, p.plug.low).between(15.5e-3, 16.9e-3).range();
-        scene("car", sim, 36.0, p).expect("a word on the bus", volts(1.5).to(3.0), word)
+        // (behind a bad contact the capacitors take their time, and what flows then does not go on for ever)
+        scene("car", sim, 60.0, p).expect("a word on the bus", volts(1.5).to(3.0), word)
     };
     World::new(with)
         .knob("the battery at", volts(12.6), volts(60.0))

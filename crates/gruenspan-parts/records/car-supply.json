@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.1.1",
   "place": "a car with 12 V",
   "goes": {
     "a fuse blows somewhere else": {
@@ -23,7 +23,7 @@
     "somebody beside it is switched off": {
       "stood": true,
       "calm": 0.0,
-      "to": 220.0,
+      "to": 263.0,
       "end": false
     },
     "somebody helps with a truck's battery": {
@@ -41,7 +41,7 @@
     "the battery comes off while it is charged": {
       "stood": true,
       "calm": 14.0,
-      "to": 37.3,
+      "to": 41.3,
       "end": false
     },
     "the battery is full": {
@@ -53,7 +53,7 @@
     "the battery is low": {
       "stood": true,
       "calm": 14.0,
-      "to": 4.98,
+      "to": 4.79,
       "end": false
     },
     "the battery is the wrong way round": {
@@ -71,7 +71,7 @@
     "the engine starts, warm": {
       "stood": true,
       "calm": 14.0,
-      "to": 4.98,
+      "to": 4.65,
       "end": false
     },
     "the supply is cut off beside a motor": {
