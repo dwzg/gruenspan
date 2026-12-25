@@ -121,7 +121,10 @@ impl Model {
             } else if lower.starts_with(".ends") {
                 inside = Some(false);
             } else if inside == Some(true) {
-                out.body += line.split(';').next().unwrap_or("").trim_end();
+                let line = line.split(';').next().unwrap_or("").trim_end();
+                // in the expression of a source ngspice forgets the brackets: `{a-b}*c` is a-b*c to it
+                let source = lower.starts_with('b');
+                out.body += &if source { line.replace('{', "({").replace('}', "})") } else { line.to_string() };
                 out.body.push('\n');
             } else {
                 return Err(wrong(line, "outside of .subckt"));

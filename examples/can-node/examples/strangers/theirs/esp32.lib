@@ -1,0 +1,192 @@
+* ESP32-C3-WROOM-02-N4, module with controller, radio and flash. M = datasheet of the module v1.7, C = of the chip v2.5.
+* Left out: whatever the program does with a pin (it is played from outside), so also the pulls and glitches of the
+* pins at reset (C page 16 to 18: io9, io20, io21, io19 pulled up, io18 high for 50 us), the time the program takes to
+* start, light and deep sleep (M page 23: 130 uA and 5 uA; here `en` high always means radio on), the bursts of sending,
+* and any damage: above its breakdown the module goes on conducting as if nothing had happened.
+*! plays Esp32C3 ESP32-C3-WROOM-02-N4
+*
+* --- values with a tolerance
+* Running: the radio receives at 82 to 84 mA with the processor idle and the peripherals off (M page 22, table 6-4), 84 to
+* 87 mA for the chip (C page 57, table 5-7). A running program takes 7 mA more (23 against 16 mA at 160 MHz) and
+* the clocks of the peripherals 5 mA more (M page 22, table 6-5). Least: 82. Most: 87 + 7 + 5.
+*! pick irun_v 0.082 0.099 | M page 22 and C page 57, sum as above
+* While the supply is too low for the program but not for the chip (it starts again and again): processor only.
+*! pick iboot_v 0.013 0.028 | M page 22, table 6-5, idle at 80 MHz to running at 160 MHz; that it is this current here is chosen
+*! pick ioff_v 0.5e-6 1.5e-6 | M page 23, table 6-6: typically 1 uA with EN low; the spread is chosen
+* Threshold of `en` as a part of the supply: surely off below 0.25, surely on above 0.75 (M page 21/22, table 6-3).
+*! pick venth_v 0.31 0.69 | M page 21/22: between 0.25 and 0.75 with the width of the change taken off
+* Below this supply the brown-out detector stops the program. There is one (C page 2 and 39), its threshold is not given.
+* The flash works from 2.7 V (M page 23), the timing figure takes 2.8 V as good (M page 15), 3.0 V is recommended (M page 21).
+*! pick vbrown_v 2.45 2.95 | chosen around those three
+* Current of a listening pin: 50 nA at most, in or out (M page 21, IIH and IIL). -1: 50 nA out of each pin when low
+* (an open pin drifts up), 1: 50 nA into each pin when high (it drifts down), 0: nearly nothing.
+*! pick leakpin_v -1 1 | M page 21, table 6-3
+* Capacitors in the module, from 3V3 to ground: 10u + 1u + 10n + 3 * 0.1u = 11.3 uF (M page 31), less with a voltage on them.
+*! pick cmod_v 8.5e-6 12.4e-6 | M page 31; from -25 % (chosen, ceramic at 3.3 V) to +10 % (chosen)
+* D1 "ESD" across the supply (M page 31, two-sided, type not given), and the chip itself. The chip was tested for latch-up at
+* 1.5 * VDDmax = 5.4 V (C page 59), so it does not break down below that.
+*! pick vclamp_v 5.6 8 | lower end C page 59, upper end chosen
+*
+* --- what it stands
+*! rating v33 gnd -0.3 3.6 | M page 21, table 6-1, absolute maximum
+* For the pins no absolute maximum is given. What is given is the range of input voltage, -0.3 V to VDD + 0.3 V, at most
+* 3.6 + 0.3 = 3.9 V (M page 21, table 6-3; `en`: M page 21/22). It is taken in the mean, and not at any moment, because the
+* recommended circuit itself (M page 33: 10 k and 1 uF at EN) has EN above a supply that falls quickly.
+* At any moment: 200 mA into or out of a pin, the current at which the chip was tested for latch-up (C page 59, table 5-11).
+*! across en gnd -0.3 3.9 | M page 21, table 6-3, VIL least, VIH most at 3.6 V
+*! across en v33 - 0.3 | M page 21, table 6-3, VIH most: VDD + 0.3 V
+*! peak en -0.2 0.2 | C page 59, table 5-11, latch-up, current trigger
+*! across io4 gnd -0.3 3.9 | M page 21, table 6-3, VIL least, VIH most at 3.6 V
+*! across io4 v33 - 0.3 | M page 21, table 6-3, VIH most: VDD + 0.3 V
+*! peak io4 -0.2 0.2 | C page 59, table 5-11, latch-up, current trigger
+*! across io5 gnd -0.3 3.9 | M page 21, table 6-3, VIL least, VIH most at 3.6 V
+*! across io5 v33 - 0.3 | M page 21, table 6-3, VIH most: VDD + 0.3 V
+*! peak io5 -0.2 0.2 | C page 59, table 5-11, latch-up, current trigger
+*! across io6 gnd -0.3 3.9 | M page 21, table 6-3, VIL least, VIH most at 3.6 V
+*! across io6 v33 - 0.3 | M page 21, table 6-3, VIH most: VDD + 0.3 V
+*! peak io6 -0.2 0.2 | C page 59, table 5-11, latch-up, current trigger
+*! across io7 gnd -0.3 3.9 | M page 21, table 6-3, VIL least, VIH most at 3.6 V
+*! across io7 v33 - 0.3 | M page 21, table 6-3, VIH most: VDD + 0.3 V
+*! peak io7 -0.2 0.2 | C page 59, table 5-11, latch-up, current trigger
+*! across io8 gnd -0.3 3.9 | M page 21, table 6-3, VIL least, VIH most at 3.6 V
+*! across io8 v33 - 0.3 | M page 21, table 6-3, VIH most: VDD + 0.3 V
+*! peak io8 -0.2 0.2 | C page 59, table 5-11, latch-up, current trigger
+*! across io9 gnd -0.3 3.9 | M page 21, table 6-3, VIL least, VIH most at 3.6 V
+*! across io9 v33 - 0.3 | M page 21, table 6-3, VIH most: VDD + 0.3 V
+*! peak io9 -0.2 0.2 | C page 59, table 5-11, latch-up, current trigger
+*! across io10 gnd -0.3 3.9 | M page 21, table 6-3, VIL least, VIH most at 3.6 V
+*! across io10 v33 - 0.3 | M page 21, table 6-3, VIH most: VDD + 0.3 V
+*! peak io10 -0.2 0.2 | C page 59, table 5-11, latch-up, current trigger
+*! across io20 gnd -0.3 3.9 | M page 21, table 6-3, VIL least, VIH most at 3.6 V
+*! across io20 v33 - 0.3 | M page 21, table 6-3, VIH most: VDD + 0.3 V
+*! peak io20 -0.2 0.2 | C page 59, table 5-11, latch-up, current trigger
+*! across io21 gnd -0.3 3.9 | M page 21, table 6-3, VIL least, VIH most at 3.6 V
+*! across io21 v33 - 0.3 | M page 21, table 6-3, VIH most: VDD + 0.3 V
+*! peak io21 -0.2 0.2 | C page 59, table 5-11, latch-up, current trigger
+*! across io18 gnd -0.3 3.9 | M page 21, table 6-3, VIL least, VIH most at 3.6 V
+*! across io18 v33 - 0.3 | M page 21, table 6-3, VIH most: VDD + 0.3 V
+*! peak io18 -0.2 0.2 | C page 59, table 5-11, latch-up, current trigger
+*! across io19 gnd -0.3 3.9 | M page 21, table 6-3, VIL least, VIH most at 3.6 V
+*! across io19 v33 - 0.3 | M page 21, table 6-3, VIH most: VDD + 0.3 V
+*! peak io19 -0.2 0.2 | C page 59, table 5-11, latch-up, current trigger
+*! across io3 gnd -0.3 3.9 | M page 21, table 6-3, VIL least, VIH most at 3.6 V
+*! across io3 v33 - 0.3 | M page 21, table 6-3, VIH most: VDD + 0.3 V
+*! peak io3 -0.2 0.2 | C page 59, table 5-11, latch-up, current trigger
+*! across io2 gnd -0.3 3.9 | M page 21, table 6-3, VIL least, VIH most at 3.6 V
+*! across io2 v33 - 0.3 | M page 21, table 6-3, VIH most: VDD + 0.3 V
+*! peak io2 -0.2 0.2 | C page 59, table 5-11, latch-up, current trigger
+*! across io1 gnd -0.3 3.9 | M page 21, table 6-3, VIL least, VIH most at 3.6 V
+*! across io1 v33 - 0.3 | M page 21, table 6-3, VIH most: VDD + 0.3 V
+*! peak io1 -0.2 0.2 | C page 59, table 5-11, latch-up, current trigger
+*! across io0 gnd -0.3 3.9 | M page 21, table 6-3, VIL least, VIH most at 3.6 V
+*! across io0 v33 - 0.3 | M page 21, table 6-3, VIH most: VDD + 0.3 V
+*! peak io0 -0.2 0.2 | C page 59, table 5-11, latch-up, current trigger
+* Not a limit that can be written here: "Do not leave the EN pin floating" (M page 11); 1000 mA for all outputs together
+* (C page 55); 0.5 A that the supply must be able to give (M page 21). No limit of the power is given.
+*
+.subckt esp32 v33 en io4 io5 io6 io7 io8 io9 gnd io10 io20 io21 io18 io19 io3 io2 io1 io0
+* a {difference} in an expression loses its brackets, so it is made here
+.param irise_v={irun_v - iboot_v}
+* --- supply: capacitors (M page 31), the flash's one behind the 7.5 ohm of VDD_SPI (C page 56)
+Resr v33 cx 5m
+Cmod cx gnd {cmod_v}
+Rspi v33 vspi 7.5
+Cspi vspi gnd {cmod_v*1/11.3}
+* the chip is on: `en` above its part of the supply. 20 us: a low of 50 us has to reset it (M page 15, tRST)
+Bon ont 0 V=max(0, min(1, 0.5 + (v(en,gnd) - {venth_v}*v(v33,gnd))/(0.1*max(v(v33,gnd),1))))
+Ron ont on 1k
+Con on 0 20n
+* what it takes. Its regulators are linear (C page 26), so the current hardly depends on the voltage.
+* The chip wakes at 1.6 to 2 V (chosen). Below the brown-out it takes iboot_v, above it irun_v
+Bcc v33 gnd I={ioff_v}*max(0, min(1, v(v33,gnd))) + v(on)*({iboot_v}*max(0, min(1, (v(v33,gnd) - 1.6)/0.4)) + {irise_v}*max(0, min(1, 0.5 + (v(v33,gnd) - {vbrown_v})/0.2)))
+* backwards: the chip's substrate and the other side of D1 (chosen: a diode with 0.1 ohm)
+Drev gnd v33 dsup
+* above the breakdown: D1 and the chip (chosen: 0.3 ohm)
+Dbr gnd v33 dclamp
+* --- pins: diodes to both supplies (chosen; the datasheet only says VDD + 0.3 V and -0.3 V), leakage, 2 pF (M page 21)
+Du_en en v33 dpin
+Dd_en gnd en dpin
+Ru_en v33 en {66meg/max(1e-3,-leakpin_v)}
+Rd_en en gnd {66meg/max(1e-3,leakpin_v)}
+C_en en gnd 2p
+Du_io4 io4 v33 dpin
+Dd_io4 gnd io4 dpin
+Ru_io4 v33 io4 {66meg/max(1e-3,-leakpin_v)}
+Rd_io4 io4 gnd {66meg/max(1e-3,leakpin_v)}
+C_io4 io4 gnd 2p
+Du_io5 io5 v33 dpin
+Dd_io5 gnd io5 dpin
+Ru_io5 v33 io5 {66meg/max(1e-3,-leakpin_v)}
+Rd_io5 io5 gnd {66meg/max(1e-3,leakpin_v)}
+C_io5 io5 gnd 2p
+Du_io6 io6 v33 dpin
+Dd_io6 gnd io6 dpin
+Ru_io6 v33 io6 {66meg/max(1e-3,-leakpin_v)}
+Rd_io6 io6 gnd {66meg/max(1e-3,leakpin_v)}
+C_io6 io6 gnd 2p
+Du_io7 io7 v33 dpin
+Dd_io7 gnd io7 dpin
+Ru_io7 v33 io7 {66meg/max(1e-3,-leakpin_v)}
+Rd_io7 io7 gnd {66meg/max(1e-3,leakpin_v)}
+C_io7 io7 gnd 2p
+Du_io8 io8 v33 dpin
+Dd_io8 gnd io8 dpin
+Ru_io8 v33 io8 {66meg/max(1e-3,-leakpin_v)}
+Rd_io8 io8 gnd {66meg/max(1e-3,leakpin_v)}
+C_io8 io8 gnd 2p
+Du_io9 io9 v33 dpin
+Dd_io9 gnd io9 dpin
+Ru_io9 v33 io9 {66meg/max(1e-3,-leakpin_v)}
+Rd_io9 io9 gnd {66meg/max(1e-3,leakpin_v)}
+C_io9 io9 gnd 2p
+Du_io10 io10 v33 dpin
+Dd_io10 gnd io10 dpin
+Ru_io10 v33 io10 {66meg/max(1e-3,-leakpin_v)}
+Rd_io10 io10 gnd {66meg/max(1e-3,leakpin_v)}
+C_io10 io10 gnd 2p
+Du_io20 io20 v33 dpin
+Dd_io20 gnd io20 dpin
+Ru_io20 v33 io20 {66meg/max(1e-3,-leakpin_v)}
+Rd_io20 io20 gnd {66meg/max(1e-3,leakpin_v)}
+C_io20 io20 gnd 2p
+* TXD has 499 ohm in the module (M page 31, R2)
+Rtxd io21 txd 499
+Du_io21 txd v33 dpin
+Dd_io21 gnd txd dpin
+Ru_io21 v33 txd {66meg/max(1e-3,-leakpin_v)}
+Rd_io21 txd gnd {66meg/max(1e-3,leakpin_v)}
+C_io21 txd gnd 2p
+Du_io18 io18 v33 dpin
+Dd_io18 gnd io18 dpin
+Ru_io18 v33 io18 {66meg/max(1e-3,-leakpin_v)}
+Rd_io18 io18 gnd {66meg/max(1e-3,leakpin_v)}
+C_io18 io18 gnd 2p
+Du_io19 io19 v33 dpin
+Dd_io19 gnd io19 dpin
+Ru_io19 v33 io19 {66meg/max(1e-3,-leakpin_v)}
+Rd_io19 io19 gnd {66meg/max(1e-3,leakpin_v)}
+C_io19 io19 gnd 2p
+Du_io3 io3 v33 dpin
+Dd_io3 gnd io3 dpin
+Ru_io3 v33 io3 {66meg/max(1e-3,-leakpin_v)}
+Rd_io3 io3 gnd {66meg/max(1e-3,leakpin_v)}
+C_io3 io3 gnd 2p
+Du_io2 io2 v33 dpin
+Dd_io2 gnd io2 dpin
+Ru_io2 v33 io2 {66meg/max(1e-3,-leakpin_v)}
+Rd_io2 io2 gnd {66meg/max(1e-3,leakpin_v)}
+C_io2 io2 gnd 2p
+Du_io1 io1 v33 dpin
+Dd_io1 gnd io1 dpin
+Ru_io1 v33 io1 {66meg/max(1e-3,-leakpin_v)}
+Rd_io1 io1 gnd {66meg/max(1e-3,leakpin_v)}
+C_io1 io1 gnd 2p
+Du_io0 io0 v33 dpin
+Dd_io0 gnd io0 dpin
+Ru_io0 v33 io0 {66meg/max(1e-3,-leakpin_v)}
+Rd_io0 io0 gnd {66meg/max(1e-3,leakpin_v)}
+C_io0 io0 gnd 2p
+.model dpin D(is=1e-15 n=1 rs=3)
+.model dsup D(is=1e-13 n=1 rs=0.1)
+.model dclamp D(is=1e-15 n=1 rs=0.3 bv={vclamp_v} ibv=1m)
+.ends

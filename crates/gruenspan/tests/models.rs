@@ -138,7 +138,7 @@ impl Part for Grounded {
 /// To ngspice a node of that name is node 0, wherever it stands.
 #[test]
 fn a_ground_pin_that_is_cut_off_is_no_ground() {
-    let text = "*! plays Grounded\n.subckt x a gnd\nR1 a gnd 1k\nB1 a GND I=v(a,gnd)*1m\n.ends";
+    let text = "*! plays Grounded\n.subckt x a gnd\nR1 a gnd 1k\n.param three=3m two=2m\nB1 a GND I=v(a,gnd)*{three-two}\n.ends";
     let mut c = Circuit::new();
     let x = c.part("x", Grounded);
     let y = c.part("y", Hundred);

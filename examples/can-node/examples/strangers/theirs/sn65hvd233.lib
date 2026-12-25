@@ -1,0 +1,130 @@
+* SN65HVD233, CAN transceiver for 3.3 V. Pages are those of SLLS557H.
+* Left out: delays and edges below some 0.2 us (page 8/9: 35 to 130 ns, here 0.15 to 0.2 us), what the receiver does outside of
+* -7 V to 12 V, and damage: above a breakdown it goes on conducting. The part has no time limit for a dominant bus, and none is here.
+*! plays Sn65hvd233 SN65HVD233
+*
+* --- values with a tolerance
+* Strength of both drivers. 1.0: figures 4 and 5 (page 10). The differential voltage at 60 ohm is 1.5 to 3 V, short circuits
+* give at most 250 mA (page 7) over all temperatures and supplies; the ends here are chosen to stay within that.
+*! pick drive_v 0.75 1.35 | page 7 and 10; ends chosen
+* Supply current, -1 to 1: standby 130/200/600 uA, active without load 1.2/1.8/6 mA. Page 7: standby typically 200, at most
+* 600 uA; active at most 6 mA. Typically 1.8 mA: 17.3 mA at 60 ohm and half the time dominant (page 10, figure 3)
+* less half of 1.86 V / 60 ohm (figure 6). The least ones are chosen.
+*! pick iccx_v -1 1 | page 7 and 10, as above
+* Middle of the receiver's threshold: rising at most 0.9 (typically 0.75), falling at least 0.5 (0.65), 0.1 V apart
+*! pick vrec_v 0.55 0.85 | page 8, table 8.7
+* Resistance of the bus pins, 1.0: 30 k each, which gives 2.3 V (page 7) and typical currents of figure 28 (page 18)
+*! pick rbus_v 0.7 1.45 | page 8: 20 to 50 k to ground, 40 to 100 k between them, 150 to 500 uA at 12 V
+*! pick vlogic_v 0.95 1.85 | page 6: D and LBK, low up to 0.8 V, high from 2 V, less the width of the change
+* RS: active up to 0.33 VCC, standby from 0.75 VCC
+*! pick vstby_v 0.38 0.70 | page 21, table 2, less the width of the change
+* What flows out of RS besides the slope current, at most 10 uA at 0.75 VCC. An open RS drifts to standby with it; without
+* it (0) RS stays at 1 V and the bus changes very slowly (some 35 us).
+*! pick irsl_v 0 1e-5 | page 7, IIRs
+* Output R: 0.4 V at 4 mA and VCC - 0.6 V at 4 mA at the worst
+*! pick rout_v 25 95 | upper end page 8, VOL; lower end chosen
+*! pick vbusc_v 38 44 | page 18, figure 28: 40 V clamps at CANH and CANL; spread chosen
+*! pick vpinc_v 8.3 9.8 | page 18, figure 28: 9 V clamps at D, LBK, R; spread chosen, and the same for RS and VCC (chosen)
+* From the chip to the air: 101 K/W on a board with planes, 185 K/W on one without
+*! pick rthja_v 101 185 | page 6, table 8.4
+*
+* --- what it stands
+*! rating vcc gnd -0.3 7 | page 5, absolute maximum
+*! rating canh gnd -36 36 | page 5, absolute maximum
+*! rating canl gnd -36 36 | page 5, absolute maximum
+*! rating d gnd -0.5 7 | page 5, absolute maximum, VI
+*! rating slope gnd -0.5 7 | page 5, absolute maximum, VI
+*! rating loopback gnd -0.5 7 | page 5, absolute maximum, VI
+*! rating r gnd -0.5 7 | page 5, absolute maximum, VO
+*! peak r -0.01 0.01 | page 5, absolute maximum, receiver output current
+* Pulses of +-100 V through 100 ohm for 15 us are allowed at the bus pins (page 5 and figure 18, page 13): with the 40 V clamps
+* that is (100 - 40)/100 = 0.6 A. While the clamps conduct, the 36 V of above are exceeded; for these 15 us that is allowed.
+*! surge canh 0.6 15e-6 | page 5 and 13, as above
+*! surge canl 0.6 15e-6 | page 5 and 13, as above
+* 1.077 W on a board with planes, 0.597 W on one without; the board is not known, so the lower one
+*! heat 0.597 | page 6, table 8.5, low-K board, 25 degrees
+* Recommended only, and no limit here: VCC 3 to 3.6 V, bus -7 to 12 V, 6 V between CANH and CANL, 50 mA from the drivers,
+* up to 5.5 V at the inputs (page 6). Short circuits of the bus are survived (page 1), the chip switches off when hot.
+*
+.subckt sn65hvd233 d gnd vcc r loopback canl canh slope
+* a {sum or quotient} in an expression loses its brackets, so these are made here
+.param kstby={iccx_v < 0 ? 200e-6 + 70e-6*iccx_v : 200e-6 + 400e-6*iccx_v}
+.param kact={iccx_v < 0 ? 1.8e-3 + 0.6e-3*iccx_v : 1.8e-3 + 4.2e-3*iccx_v}
+.param krest={kstby - 46e-6/rbus_v}
+.param kmore={kact - kstby}
+.param kroute={0.06*rout_v}
+* --- supply. There is enough of it for the logic from 1.6 to 2 V (chosen; the driver starts at 2.1 V, page 11, figure 11)
+Bok ok 0 V=max(0, min(1, (v(vcc,gnd) - 1.6)/0.4))
+* the bus bias below takes its part of the standby current: vcc/142k for each pin
+Bicc vcc gnd I={krest}*max(0, min(1, v(vcc,gnd)/2)) + {kmore}*v(ok)*(1 - v(stby))
+Dvcc gnd vcc dpow
+Cvcc vcc gnd 20p
+* --- inputs (page 18, figure 28): D pulled up with 100 k, LBK pulled down with 100 k, 1 k in series, 9 V clamps
+Rd d di 1k
+Rdu di vcc 100k
+Cd di gnd 5p
+Dd gnd d dpinc
+Rl loopback li 1k
+Rld li gnd 100k
+Cl li gnd 5p
+Dl gnd loopback dpinc
+* thresholds fall with the supply below 3 V (chosen). 1: D is low; 1: loopback is high
+Bdl dlow 0 V=max(0, min(1, 0.5 - (v(di,gnd) - {vlogic_v}*max(0.2, min(1, v(vcc,gnd)/3)))/0.2))
+Blb lbk 0 V=max(0, min(1, 0.5 + (v(li,gnd) - {vlogic_v}*max(0.2, min(1, v(vcc,gnd)/3)))/0.2))
+* --- RS: a source follower out of VCC (page 18). 1 V behind 3.85 k (chosen) gives the slopes of 15 and 2 V/us at 10 k and
+* 100 k (page 4), and 100 k still is below 0.33 VCC. irs: microamperes out of the pin
+Birs irs 0 V=1e6*(max(0, (min(1, v(vcc,gnd)/2) - v(slope,gnd))/3850) + {irsl_v}*max(0, min(1, v(vcc,slope)/0.3)))*v(ok)
+Brs vcc slope I=v(irs)*1e-6
+Crs slope gnd 5p
+Drs gnd slope dpinc
+* standby above vstby_v * VCC, in and out in about a microsecond (page 8, ten(s): 0.6 to 1.5 us)
+Bst stt 0 V=max(0, min(1, 0.5 + (v(slope,gnd)/max(v(vcc,gnd),1) - {vstby_v})/0.08))
+Rst stt stby 1k
+Cst stby 0 0.4n
+* --- driver. Its speed is proportional to the current out of RS (page 4 and 20): 2 V/us at 9.6 uA is a time constant of 0.36 us
+Bdr 0 drv I=(v(dlow)*(1 - v(lbk))*v(ok) - v(drv))*min(6.7e-3, 290e-6*(v(irs) + 0.1))
+Cdr drv 0 1n
+Rdr drv 0 1g
+* strength: rises with VCC from 2.1 V (page 11, figure 11, and page 10, figure 6), off in standby and above 170 degrees (page 6)
+Bstr str 0 V={drive_v}*max(0, min(1, v(drv)))*(1 - v(stby))*max(0, min(1.8, (v(vcc,gnd) - 2.1)/1.2))*max(0, min(1, (175 - v(tj))/10))
+* CANH out of VCC as page 10, figure 5, CANL to ground as figure 4, both with a diode in series, so nothing flows backwards
+* ich, icl: milliamperes, also for the heat
+Bich ich 0 V=v(str)*101*(1 - exp(-pow(max(0, min(60, v(vcc,canh) - 0.05))/0.898, 1.18)))
+Bicl icl 0 V=v(str)*145*(1 - exp(-pow(max(0, min(60, v(canl,gnd) - 0.3))/1.54, 1.7)))
+Bch vcc canh I=1e-3*v(ich)
+Bcl canl gnd I=1e-3*v(icl)
+* --- bus pins: 30 k to 0.7 VCC (page 7 and 8), also without a supply; 40 pF (page 8); 40 V clamps both ways
+Rhu vcc canh {43k*rbus_v}
+Rhd canh gnd {99k*rbus_v}
+Rlu vcc canl {43k*rbus_v}
+Rld2 canl gnd {99k*rbus_v}
+Ch canh gnd 40p
+Clo canl gnd 40p
+Dh1 xh canh dbus
+Dh2 xh gnd dbus
+Dl1 xl canl dbus
+Dl2 xl gnd dbus
+* --- receiver, 0.1 V hysteresis (page 8). rx = 1: recessive, R high. Loopback: R follows D, whatever the bus does (page 22)
+Brx rxt 0 V=max(0, min(1, 0.5 - (v(lbk)*(v(dlow) - 0.5)*2 + (1 - v(lbk))*(v(canh,canl) - {vrec_v} + 0.05*(1 - 2*v(rx)))/0.05)))
+Rrx rxt rx 1k
+Crx rx 0 0.2n
+* output R: about 60 mA at the most (chosen), none without supply; diode to VCC and 9 V clamp (page 18, figure 28)
+Brh vcc r I=v(ok)*max(0, 2*v(rx) - 1)*0.06*tanh(v(vcc,r)/{kroute})
+Brl r gnd I=v(ok)*max(0, 1 - 2*v(rx))*0.06*tanh(v(r,gnd)/{kroute})
+Rrd r rr 5
+Drd rr vcc dbody
+Dr gnd r dpinc
+Cr r gnd 5p
+* --- heat: 26.5 K/W from the chip to the case (page 6); 1.5 mJ/K for the chip and 0.07 J/K for the case are chosen
+* only what the supply and the drivers bring, not what the clamps take
+Bh 0 tj I=max(0, v(vcc,gnd))*{kact}*v(ok)*(1 - v(stby)) + 1e-3*(v(vcc,canh)*v(ich) + v(canl,gnd)*v(icl))
+Ctj tj 0 1.5m ic=25
+Rjc tj tc 26.5
+Ctc tc 0 0.07 ic=25
+Rca tc ta {rthja_v - 26.5}
+Vta ta 0 25
+.model dpinc D(is=1e-14 n=1 rs=2 bv={vpinc_v} ibv=1m)
+.model dpow D(is=1e-13 n=1 rs=0.5 bv={vpinc_v} ibv=1m)
+.model dbody D(is=1e-14 n=1 rs=1)
+.model dbus D(is=1e-14 n=1 rs=2 bv={vbusc_v - 0.7} ibv=1m)
+.ends
