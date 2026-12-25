@@ -1,0 +1,64 @@
+id	toy	on	sentence
+L1	lamp	How far its supply may go	With a supply down to 3.45 V it does all that it should; with the most unlucky parts down to 3.52 V, and at 3.51 V this goes wrong: the controller's supply: 3 to 3.36 V, allowed 3 to 3.6 V.
+L2	lamp	How far its supply may go	With a supply up to 6.54 V it does all that it should; with the most unlucky parts up to 6.54 V, and at 6.56 V this goes wrong: U1 sees from input to gnd: 0 to 6.51 V, allowed -0.3 to 6.5 V; U1 sees from enable to gnd: 0 to 6.51 V, allowed -0.3 to 6.5 V.
+L3	lamp	What happens to it	an ordinary day (4.5 V): it goes on as if nothing was.
+L4	lamp	What happens to it	the cells are fresh (4.8 V): it goes on as if nothing was.
+L5	lamp	What happens to it	the cells are lithium cells (5.49 V): it goes on as if nothing was.
+L6	lamp	What happens to it	a fifth is left in the cells (3.51 V): this goes wrong: the controller's supply: 2.75 to 3.28 V, allowed 3 to 3.6 V.
+L7	lamp	What happens to it	one empty cell among fresh ones (4.05 V): it goes on as if nothing was.
+L8	lamp	What happens to it	one cell is the wrong way round (1.6 V): it stands that, and works again by itself when it is over.
+L9	lamp	What happens to it	all cells are the wrong way round (-4.8 V): it stands that, and works again by itself when it is over.
+L10	lamp	What happens to it	it falls, and the cells jump off their contacts for (200 ms): it stands that, and works again by itself when it is over.
+L11	lamp	What happens to it	a wet finger (7.1 kohm) between one dome and the other dome, one dome and the cells' plus, one dome and the cells' minus, the other dome and the cells' plus, the other dome and the cells' minus or between the cells' plus and the cells' minus: it stands that, and works again by itself when it is over.
+L12	lamp	What happens to it	a mouth (170 ohm) between one dome and the other dome, one dome and the cells' plus, one dome and the cells' minus, the other dome and the cells' plus, the other dome and the cells' minus or between the cells' plus and the cells' minus: it stands that, and works again by itself when it is over.
+L13	lamp	What happens to it	salt water (60 ohm) between one dome and the other dome, one dome and the cells' plus, one dome and the cells' minus, the other dome and the cells' plus, the other dome and the cells' minus or between the cells' plus and the cells' minus: it stands that, and works again by itself when it is over.
+L14	lamp	What happens to it	a pin or a coin (10 mohm) between one dome and the other dome, one dome and the cells' plus, one dome and the cells' minus, the other dome and the cells' plus or between the other dome and the cells' minus: it stands that, and works again by itself when it is over.
+L15	lamp	What happens to it	a pin or a coin (10 mohm) between the cells' plus and the cells' minus: this goes wrong: with everything at its lowest: Q1 takes at drain at any moment: -40.4 to 5.09 A, allowed -27 to 27 A.
+L16	lamp	Who is close to what they stand	Q1: sees from source to drain: 10 % are left to its limit when it falls, and the cells jump off their contacts for 200 ms.
+L17	lamp	Who is close to what they stand	U2: sees from v33 to gnd: 5 % are left to its limit when it falls, and the cells jump off their contacts for 200 ms.
+L18	lamp	Who is close to what they stand	U1: sees from enable to gnd: 16 % are left to its limit when the cells are lithium cells 5.49 V.
+L19	lamp	Who is close to what they stand	U1: sees from input to gnd: 16 % are left to its limit when the cells are lithium cells 5.49 V.
+L20	lamp	What it draws	On an ordinary day it takes 71 mA from its supply in the mean, and up to 345 mA.
+L21	lamp	What it draws	While nobody does anything with it, it takes 69.8 mA.
+L22	lamp	What is seen at once when something breaks	Q1.source open, Q1.drain open, U1.input open, U1.gnd open, U1.enable open, U1.out open, U1.nc to out, C3 shorted, C4 shorted or C5 shorted: such as the controller's supply: 0 V, allowed 3 to 3.6 V; it feels the hands: 0 V, allowed 0.8 to 2.5 V.
+L23	lamp	What is seen at once when something breaks	C1 shorted, C2 shorted or U1.input to gnd: such as the controller's supply: 0 V, allowed 3 to 3.6 V; it feels the hands: 0 V, allowed 0.8 to 2.5 V; Q1 takes at drain for good: 0 to 5.23 A, allowed -3.2 to 3.2 A; Q1 turns into heat for good: 4.8 W, allowed 0 to 900 mW.
+L24	lamp	What is seen at once when something breaks	U2.v33 open: the controller's supply: 0.571 to 2.8 mV, allowed 3 to 3.6 V; the pin at the domes, over the supply: -0.00217 to 1.33 V, allowed -3.9 to 0.3 V.
+L25	lamp	What is seen at once when something breaks	U2.gnd open: the controller's supply: 0 V, allowed 3 to 3.6 V.
+L26	lamp	What is seen at once when something breaks	U2.io3 open, R6 open, R7 open, C7 shorted, C8 shorted, D2 shorted, R8 shorted, R9 open or C9 shorted: such as it feels the hands: 0 V, allowed 0.8 to 2.5 V.
+L27	lamp	What is seen at once when something breaks	U2.io3 to io2, D1 shorted or R8 open: such as it feels the hands: 3.25 V, allowed 0.8 to 2.5 V; it feels that they are gone: 3.25 V, allowed -100 to 500 mV.
+L28	lamp	What breaks unnoticed, and shows later	Q1.gate open or Q1.source to drain: on an ordinary day nobody notices. But when all cells are the wrong way round: C1 sees from a to b: -0.571 to 4.45 V, allowed 0 to 10 V; U1 sees from input to gnd: -0.571 to 4.45 V, allowed -0.3 to 6.5 V; U1 sees from enable to gnd: -0.571 to 4.45 V, allowed -0.3 to 6.5 V.
+L29	lamp	What breaks unnoticed, and shows later	Q1.gate to source or R1 open: on an ordinary day nobody notices. But when one empty cell among fresh ones: the controller's supply: 2.81 to 3.28 V, allowed 3 to 3.6 V.
+L30	lamp	What breaks unnoticed, and shows later	Q1.gate to drain: on an ordinary day nobody notices. But when one empty cell among fresh ones: the controller's supply: 2.81 to 3.28 V, allowed 3 to 3.6 V; and when all cells are the wrong way round: C1 sees from a to b: -3.9 to 3.76 V, allowed 0 to 10 V; U1 sees from input to gnd: -3.9 to 3.76 V, allowed -0.3 to 6.5 V; U1 sees from enable to gnd: -3.9 to 3.76 V, allowed -0.3 to 6.5 V.
+L31	lamp	What breaks unnoticed, and shows later	R6 shorted: on an ordinary day nobody notices. But when a pin or a coin, one dome and the cells' plus: U2 sees from v33 to gnd: 0 to 4.43 V, allowed -0.3 to 3.6 V; and when a pin or a coin, one dome and the cells' minus: U1 turns into heat for good: 553 mW, allowed 0 to 350 mW.
+L32	lamp	What nobody ever notices	Whatever happens there, it goes on as before with each of these: R1 shorted, C1 open, C2 open, C3 open, C4 open, C5 open, U2.en open, U2.io8 open, U2.io9 open, U2.io10 open, U2.io2 open, U2.v33 to en, R2 shorted, U2.io8 to io9, U2.io9 to gnd, U2.gnd to io10, C6 open, C6 shorted, R2 open, R3 open, R3 shorted, R4 open, R4 shorted, R5 open, R5 shorted, R7 shorted, C7 open, C8 open, D1 open, D2 open, R9 shorted, C9 open, R10 open, R10 shorted, LED1 open, LED1 shorted.
+L33	lamp	What nobody can tell	Nobody can tell what these do: cells_plus.pad open, cells_minus.pad open, U1.nc open, touch_one.pad open, touch_two.pad open.
+L34	lamp	What it does to where it is	If the cells get hot: with nothing broken it draws 87.5 mA, and that is allowed, as the limit is 3.37 A.
+L35	lamp	What it does to where it is	If the cells are empty, and it goes on: with nothing broken it draws 52.1 mA, and that is too much, as the limit is 100 uA.
+L36	lamp	What it does to where it is	C1 shorted, C2 shorted or U1.input to gnd: the cells get hot, 31.1 W at 8.32 A.
+L37	lamp	What it does to where it is	a pin or a coin, the cells' plus and the cells' minus: the cells get hot, 49 W at 10.4 A.
+T1	torch	How far its supply may go	With a supply down to 2.13 V it does all that it should; with the most unlucky parts down to 2.33 V, and at 2.32 V this goes wrong: it shines: 0.86 to 7.76 mA, allowed 1 to 20 mA.
+T2	torch	How far its supply may go	With a supply up to 8.6 V it does all that it should; with the most unlucky parts up to 8.53 V, and at 8.54 V this goes wrong: it shines: 7.91 to 20 mA, allowed 1 to 20 mA.
+T3	torch	What happens to it	an ordinary day (4.5 V): it goes on as if nothing was.
+T4	torch	What happens to it	the cells are fresh (4.8 V): it goes on as if nothing was.
+T5	torch	What happens to it	the cells are lithium cells (5.49 V): it goes on as if nothing was.
+T6	torch	What happens to it	a fifth is left in the cells (3.51 V): it goes on as if nothing was.
+T7	torch	What happens to it	one empty cell among fresh ones (4.05 V): it goes on as if nothing was.
+T8	torch	What happens to it	one cell is the wrong way round (1.6 V): it stands that, and works again by itself when it is over.
+T9	torch	What happens to it	all cells are the wrong way round (-4.8 V): it stands that, and works again by itself when it is over.
+T10	torch	What happens to it	it falls, and the cells jump off their contacts for (200 ms): it stands that, and works again by itself when it is over.
+T11	torch	What happens to it	a wet finger (7.1 kohm) between one contact and the other contact, one contact and the cells' plus, one contact and the cells' minus, the other contact and the cells' plus, the other contact and the cells' minus or between the cells' plus and the cells' minus: it stands that, and works again by itself when it is over.
+T12	torch	What happens to it	a mouth (170 ohm) between one contact and the other contact, one contact and the cells' plus, one contact and the cells' minus, the other contact and the cells' plus, the other contact and the cells' minus or between the cells' plus and the cells' minus: it stands that, and works again by itself when it is over.
+T13	torch	What happens to it	salt water (60 ohm) between one contact and the other contact, one contact and the cells' plus, one contact and the cells' minus, the other contact and the cells' plus, the other contact and the cells' minus or between the cells' plus and the cells' minus: it stands that, and works again by itself when it is over.
+T14	torch	What happens to it	a pin or a coin (10 mohm) between one contact and the other contact, one contact and the cells' plus, one contact and the cells' minus, the other contact and the cells' plus, the other contact and the cells' minus or between the cells' plus and the cells' minus: it stands that, and works again by itself when it is over.
+T15	torch	What it draws	On an ordinary day it takes 3.9 mA from its supply in the mean, and up to 7.84 mA.
+T16	torch	What it draws	While nobody does anything with it, it takes 1.48 nA.
+T17	torch	What is seen at once when something breaks	Q1.source open, Q1.drain open, R2 open, LED1 open, LED1 shorted, Q2.gate open, Q2.source open, Q2.drain open, Q2.gate to source, D2 shorted, R5 shorted, R3 open, R4 open, C1 shorted or C2 shorted: such as it shines: 0 A, allowed 1 to 20 mA.
+T18	torch	What is seen at once when something breaks	R2 shorted: it shines: 851 mA, allowed 1 to 20 mA.
+T19	torch	What is seen at once when something breaks	Q2.gate to drain, Q2.source to drain, D1 shorted or R5 open: such as it goes out: 4.71 mA, allowed -1 to 100 uA.
+T20	torch	What breaks unnoticed, and shows later	Q1.gate to drain or Q1.source to drain: on an ordinary day nobody notices. But when all cells are the wrong way round: D1 takes at anode at any moment: 0 to 2.46 A, allowed up to 1 A; D2 takes at anode at any moment: 0 to 2.46 A, allowed up to 1 A.
+T21	torch	What breaks unnoticed, and shows later	R3 shorted: on an ordinary day nobody notices. But when a pin or a coin, one contact and the cells' minus: Q1 takes at drain for good: 0 to 5.16 A, allowed -3.2 to 3.2 A; Q1 turns into heat for good: 4.73 W, allowed 0 to 900 mW.
+T22	torch	What nobody ever notices	Whatever happens there, it goes on as before with each of these: Q1.gate open, Q1.gate to source, R1 open, R1 shorted, R4 shorted, C1 open, C2 open, D1 open, D2 open.
+T23	torch	What nobody can tell	Nobody can tell what these do: cells_plus.pad open, cells_minus.pad open, touch_one.pad open, touch_two.pad open.
+T24	torch	What it does to where it is	If the cells get hot: with nothing broken it draws 8.73 mA, and that is allowed, as the limit is 3.37 A.
+T25	torch	What it does to where it is	If the cells are empty, and it goes on: with nothing broken it draws 1.75 mA, and that is too much, as the limit is 100 uA.
+T26	torch	What it does to where it is	a pin or a coin, the cells' plus and the cells' minus: the cells get hot, 49 W at 10.4 A.

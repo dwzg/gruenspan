@@ -43,14 +43,16 @@ fn any(names: &[String], word: &str) -> String {
     }
 }
 
-/// What is the same for two verdicts if they go wrong in the same way: which expectations, and who dies.
-type Way = (Vec<usize>, Vec<String>);
+/// What is the same for two verdicts if they go wrong in the same way: which expectations are missed, whether below or above, and who dies.
+type Way = (Vec<(usize, bool, bool)>, Vec<String>);
 
-fn way(v: &Verdict) -> Way {
+fn way(scene: &Scene, v: &Verdict) -> Way {
     let mut dead: Vec<String> = v.dead.iter().map(|d| d.0.clone()).collect();
     dead.sort();
     dead.dedup();
-    (v.unmet.iter().map(|u| u.0).collect(), dead)
+    let missed =
+        v.unmet.iter().map(|(i, _)| (*i, v.seen[*i].0 < scene.expected[*i].lo, v.seen[*i].1 > scene.expected[*i].hi));
+    (missed.collect(), dead)
 }
 
 /// The same thing said of several, in the order in which they came.
@@ -149,7 +151,9 @@ impl Page {
         let plays: Vec<_> = scenes.iter().map(|s| (s, s.sim.clone())).collect();
         let mut close: BTreeMap<String, (f64, String)> = BTreeMap::new();
         for (scene, verdict) in scenes.iter().zip(play(&plays)?) {
-            for (what, left) in verdict.map(|v| v.room).unwrap_or_default() {
+            // (an expectation has the limits that somebody has thought of: only those of parts are meant)
+            let room = verdict.map(|v| v.room).unwrap_or_default();
+            for (what, left) in room.into_iter().filter(|(what, _)| scene.expected.iter().all(|e| e.what != *what)) {
                 let least = close.entry(what).or_insert((f64::INFINITY, String::new()));
                 if left < least.0 {
                     *least = (left, scene.name.clone());
@@ -227,7 +231,7 @@ impl Page {
                     others(&mut v, &parts);
                     match v.held() {
                         true => silent.push((fault, names, parts)),
-                        false => said.add(way(&v), names, day.tell(&v)),
+                        false => said.add(way(&day, &v), names, day.tell(&v)),
                     }
                 }
             }
@@ -255,7 +259,7 @@ impl Page {
             if let Ok(mut v) = verdict {
                 others(&mut v, &silent[*n].2);
                 if !v.held() {
-                    later[*n].push((when, way(&v), scene.tell(&v)));
+                    later[*n].push((when, way(scene, &v), scene.tell(&v)));
                 }
             }
         }
