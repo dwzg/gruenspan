@@ -302,7 +302,7 @@ fn behind_a_cut_wire_it_gives_way_to_itself() {
     // whether the frame has gone out after 0.3 ms, and the errors
     let says = |broken: &str, others: bool, end: bool| {
         let out = RefCell::new((false, 0));
-        let bench = bench(&c, &p, 0.0436);
+        let bench = bench(&c, &p, 0.0445);
         let bench = if others { bench.node(p.plug.high, p.plug.low, RATE.into(), &[]) } else { bench };
         let world = world(&c, &p, on(), broken);
         let world = |sim| if end { world(sim).broken(c.settings()[0]) } else { world(sim) };
@@ -338,8 +338,8 @@ fn behind_a_cut_wire_it_hears_nobody() {
     let hears = |broken: &str| {
         let out = RefCell::new(false);
         // one speaks, and another one confirms it
-        let says = [(0.0432, status(2, true).unwrap())];
-        let one = bench(&c, &p, 0.0438).node(p.plug.high, p.plug.low, RATE.into(), &says);
+        let says = [(0.0441, status(2, true).unwrap())];
+        let one = bench(&c, &p, 0.0447).node(p.plug.high, p.plug.low, RATE.into(), &says);
         let both = one.node(p.plug.high, p.plug.low, RATE.into(), &[]);
         let run = both.run(world(&c, &p, on(), broken), |mcu| {
             let (mut can, mut delay) = (Can(mcu.can(p.bus.tx, p.bus.rx, RATE.into())), mcu.delay());

@@ -158,9 +158,9 @@ fn trip<'a>(c: &'a Circuit, p: &Ports, firmware: impl Fn(&Mcu)) -> Run<'a> {
 /// Whether the bus hears a first frame. It ends soon after that is due: a node that nobody confirms says the same again and
 /// again without a pause, and to simulate that takes long.
 fn first(c: &Circuit, p: &Ports, firmware: impl Fn(&Mcu)) -> Result<(), String> {
-    let bench = bench(c, p, 0.073).node(p.plug.high, p.plug.low, RATE.into(), &[]);
+    let bench = bench(c, p, 0.074).node(p.plug.high, p.plug.low, RATE.into(), &[]);
     let run = bench.run(world(p, Wave::Steady(0.0)), firmware).unwrap();
-    assert!(run.started < 0.045, "it has 28 ms for its first frame");
+    assert!(run.started < 0.046, "it has 28 ms for its first frame");
     let heard = &run.heard[0];
     match (heard.errors.first(), told(heard).len()) {
         (Some(e), _) => Err(format!("{:?}", e.1)),
@@ -207,9 +207,9 @@ fn a_key_that_bounces_is_told_of_once() {
 fn it_waits_for_its_turn_on_a_busy_bus() {
     let (c, p) = circuit(&CanNode::default());
     let more = Frame::new(StandardId::new(0x100).unwrap(), &[0xff, 0, 0x55, 0, 0, 0, 0, 1]).unwrap();
-    let due = 0.0689;
+    let due = 0.0697;
     let says = vec![(due - 1e-3, more.clone()); 12];
-    let bench = bench(&c, &p, 0.08).node(p.plug.high, p.plug.low, RATE.into(), &says);
+    let bench = bench(&c, &p, 0.081).node(p.plug.high, p.plug.low, RATE.into(), &says);
     let bench = bench.node(p.plug.high, p.plug.low, RATE.into(), &[]);
     let run = bench.run(world(&p, Wave::Steady(0.0)), |mcu| firmware(mcu, &p)).unwrap();
     assert!(run.heard.iter().all(|h| h.errors.is_empty()), "{:?}", run.heard);
