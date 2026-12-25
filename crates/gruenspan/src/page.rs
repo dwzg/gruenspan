@@ -86,6 +86,110 @@ fn worst(names: &[String]) -> &'static str {
     if names.len() > 1 { "at worst " } else { "" }
 }
 
+/// A fault that nobody notices on an ordinary day, until something happens.
+pub struct Sleeper {
+    pub fault: Fault,
+    /// Several faults may be the same to the circuit.
+    pub names: Vec<String>,
+    /// When, in what way, what was left, and what is seen.
+    later: Vec<(String, Way, f64, String)>,
+}
+
+impl Sleeper {
+    /// What wakes it, and what is seen then.
+    pub fn wakes(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.later.iter().map(|(when, .., what)| (when.as_str(), what.as_str()))
+    }
+}
+
+/// What breaks unnoticed on an ordinary day, and shows when something happens that the guest stands as long as it is whole.
+pub fn asleep(place: &Surroundings, guest: &Guest, faults: &[Fault]) -> Result<Vec<Sleeper>, String> {
+    let names = place.happens(guest).into_iter().zip(place.stands(guest)?);
+    let stood: Vec<String> = names.filter(|(_, wrong)| wrong.is_none()).map(|h| h.0).collect();
+    Ok(Broken::of(place, guest, faults, &stood)?.asleep)
+}
+
+struct Broken {
+    seen: Said<Way>,
+    asleep: Vec<Sleeper>,
+    never: Vec<String>,
+    untold: Vec<String>,
+}
+
+impl Broken {
+    fn of(place: &Surroundings, guest: &Guest, faults: &[Fault], stood: &[String]) -> Result<Self, String> {
+        let c = guest.circuit();
+        let day = guest.day(place.at_rest());
+        let all = place.applies(guest);
+        let scenes: Vec<(&str, Scene)> = all
+            .iter()
+            .filter(|h| stood.contains(&h.name))
+            .map(|h| (h.name.as_str(), guest.meets(place.at_rest(), h, h.event.asked, Corner::Middle)))
+            .collect();
+        let (mut untold, mut silent, mut plays, mut whose) = (vec![], vec![], vec![], vec![]);
+        for (fault, names, parts) in distinct(c, faults) {
+            let shows = |scene: &Scene| tells(c, &scene.sim, scene.sim.beyond_the_bench(fault));
+            if shows(&day) {
+                plays.push((&day, day.sim.clone().broken(day.sim.beyond_the_bench(fault))));
+                whose.push((fault, names, parts));
+            } else if scenes.iter().any(|s| shows(&s.1)) {
+                // (what nothing else is connected to does nothing by itself, but a hand may come)
+                silent.push((fault, names, parts));
+            } else {
+                untold.extend(names);
+            }
+        }
+        // (that a part suffers from its own fault is no news)
+        let others = |v: &mut Verdict, parts: &BTreeSet<String>| v.dead.retain(|d| !parts.contains(&d.0));
+        let mut seen = Said(vec![]);
+        for ((fault, names, parts), verdict) in whose.into_iter().zip(play(&plays)?) {
+            match verdict {
+                Err(_) => untold.extend(names),
+                Ok(mut v) => {
+                    others(&mut v, &parts);
+                    match v.held() {
+                        true => silent.push((fault, names, parts)),
+                        false => seen.add(way(&day, &v), names, left(&v, &parts), day.tell(&v)),
+                    }
+                }
+            }
+        }
+
+        let (mut plays, mut whose) = (vec![], vec![]);
+        for (n, (fault, ..)) in silent.iter().enumerate() {
+            for (when, scene) in &scenes {
+                let fault = scene.sim.beyond_the_bench(*fault);
+                if !tells(c, &scene.sim, fault) {
+                    continue;
+                }
+                plays.push((scene, scene.sim.clone().broken(fault)));
+                whose.push((n, *when));
+            }
+        }
+        let mut later = vec![vec![]; silent.len()];
+        for (((n, when), (scene, _)), verdict) in whose.iter().zip(&plays).zip(play(&plays)?) {
+            let (_, names, parts) = &silent[*n];
+            match verdict {
+                Err(_) => untold.extend(names.iter().map(|name| format!("{name} when {when}"))),
+                Ok(mut v) => {
+                    others(&mut v, parts);
+                    if !v.held() {
+                        later[*n].push((when.to_string(), way(scene, &v), left(&v, parts), scene.tell(&v)));
+                    }
+                }
+            }
+        }
+        let (mut asleep, mut never) = (vec![], vec![]);
+        for ((fault, names, _), later) in silent.into_iter().zip(later) {
+            match later.is_empty() {
+                true => never.extend(names),
+                false => asleep.push(Sleeper { fault, names, later }),
+            }
+        }
+        Ok(Broken { seen, asleep, never, untold })
+    }
+}
+
 impl Page {
     /// Whatever can be said of this guest in this place, with these faults. It takes a minute or some.
     pub fn of(place: &Surroundings, guest: &Guest, faults: &[Fault]) -> Result<Page, String> {
@@ -227,83 +331,19 @@ impl Page {
         faults: &[Fault],
         stood: &[String],
     ) -> Result<(), String> {
-        let c = guest.circuit();
-        let day = guest.day(place.at_rest());
-        let all = place.applies(guest);
-        let scenes: Vec<(&str, Scene)> = all
-            .iter()
-            .filter(|h| stood.contains(&h.name))
-            .map(|h| (h.name.as_str(), guest.meets(place.at_rest(), h, h.event.asked, Corner::Middle)))
-            .collect();
-        let (mut untold, mut silent, mut plays, mut whose) = (vec![], vec![], vec![], vec![]);
-        for (fault, names, parts) in distinct(c, faults) {
-            let shows = |scene: &Scene| tells(c, &scene.sim, scene.sim.beyond_the_bench(fault));
-            if shows(&day) {
-                plays.push((&day, day.sim.clone().broken(day.sim.beyond_the_bench(fault))));
-                whose.push((fault, names, parts));
-            } else if scenes.iter().any(|s| shows(&s.1)) {
-                // (what nothing else is connected to does nothing by itself, but a hand may come)
-                silent.push((fault, names, parts));
-            } else {
-                untold.extend(names);
-            }
-        }
-        // (that a part suffers from its own fault is no news)
-        let others = |v: &mut Verdict, parts: &BTreeSet<String>| v.dead.retain(|d| !parts.contains(&d.0));
-        let mut said = Said(vec![]);
-        for ((fault, names, parts), verdict) in whose.into_iter().zip(play(&plays)?) {
-            match verdict {
-                Err(_) => untold.extend(names),
-                Ok(mut v) => {
-                    others(&mut v, &parts);
-                    match v.held() {
-                        true => silent.push((fault, names, parts)),
-                        false => said.add(way(&day, &v), names, left(&v, &parts), day.tell(&v)),
-                    }
-                }
-            }
-        }
-        for (_, names, _, what) in said.0 {
+        let found = Broken::of(place, guest, faults, stood)?;
+        for (_, names, _, what) in found.seen.0 {
             let text = format!("{}: {}{what}.", any(&names, "or"), worst(&names));
             self.say("What is seen at once when something breaks", text);
         }
-
-        let (mut plays, mut whose) = (vec![], vec![]);
-        for (n, (fault, ..)) in silent.iter().enumerate() {
-            for (when, scene) in &scenes {
-                let fault = scene.sim.beyond_the_bench(*fault);
-                if !tells(c, &scene.sim, fault) {
-                    continue;
-                }
-                plays.push((scene, scene.sim.clone().broken(fault)));
-                whose.push((n, *when));
-            }
-        }
-        let mut later: Vec<Vec<(&str, Way, f64, String)>> = vec![vec![]; silent.len()];
-        for (((n, when), (scene, _)), verdict) in whose.iter().zip(&plays).zip(play(&plays)?) {
-            let (_, names, parts) = &silent[*n];
-            match verdict {
-                Err(_) => untold.extend(names.iter().map(|name| format!("{name} when {when}"))),
-                Ok(mut v) => {
-                    others(&mut v, parts);
-                    if !v.held() {
-                        later[*n].push((when, way(scene, &v), left(&v, parts), scene.tell(&v)));
-                    }
-                }
-            }
-        }
-        let (mut said, mut never) = (Said(vec![]), vec![]);
-        for ((_, names, _), later) in silent.into_iter().zip(later) {
-            if later.is_empty() {
-                never.extend(names);
-                continue;
-            }
+        let mut said = Said(vec![]);
+        for Sleeper { names, later, .. } in found.asleep {
             let mut by = Said(vec![]);
             for (when, way, left, what) in &later {
-                by.add(way.clone(), vec![when.to_string()], *left, what.clone());
+                by.add(way.clone(), vec![when.clone()], *left, what.clone());
             }
             let text = by.0.iter().map(|(_, when, _, what)| format!("when {}: {}{what}", any(when, "or"), worst(when)));
-            let key: Vec<_> = later.iter().map(|(when, way, ..)| (when.to_string(), way.clone())).collect();
+            let key: Vec<_> = later.iter().map(|(when, way, ..)| (when.clone(), way.clone())).collect();
             let least = later.iter().map(|l| l.2).fold(f64::INFINITY, f64::min);
             said.add(key, names, least, text.collect::<Vec<_>>().join("; and "));
         }
@@ -312,17 +352,16 @@ impl Page {
             let text = format!("{}: on an ordinary day nobody notices. But {what}{worst}.", any(&names, "or"));
             self.say(LATER, text);
         }
-        if !never.is_empty() {
-            self.say(
-                "What nobody ever notices",
-                format!(
-                    "Whatever happens there, as far as anybody can tell it goes on as before with each of these: {}.",
-                    never.join(", ")
-                ),
+        if !found.never.is_empty() {
+            let all = found.never.join(", ");
+            let text = format!(
+                "Whatever happens there, as far as anybody can tell it goes on as before with each of these: {all}."
             );
+            self.say("What nobody ever notices", text);
         }
-        if !untold.is_empty() {
-            self.say("What nobody can tell", format!("Nobody can tell what these do: {}.", untold.join(", ")));
+        if !found.untold.is_empty() {
+            let text = format!("Nobody can tell what these do: {}.", found.untold.join(", "));
+            self.say("What nobody can tell", text);
         }
         Ok(())
     }
