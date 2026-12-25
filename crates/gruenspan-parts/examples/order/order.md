@@ -1,0 +1,11 @@
+# A small red night light for the way to the bathroom
+
+We would like you to design the electronics for a small night light. It stands on the bedside table, or on a shelf in the hallway, and is for people who get up at night and don't want to switch on a proper lamp: older people, parents with a baby, guests who don't know the house. The light is red because red doesn't dazzle you, and it doesn't wake the person next to you.
+
+It has one big push button on top. You press it, half asleep, and the light comes on at once. It stays on for about three minutes, which is enough to get to the bathroom and back. Then it should not just snap off, but fade away gently over some ten or twenty seconds, so that you notice it is ending and are not suddenly standing in the dark. If you press the button again while it is on or fading, you get the full three minutes again from that moment. There is no way to switch it off by hand and nobody needs one. If somebody holds the button down, or something is lying on it, nothing bad should happen.
+
+It doesn't have to light up a room. It should be bright enough to see the edge of the bed, the slippers on the floor and the door handle when your eyes are used to the dark. A few red LEDs will probably do, and I leave the number to you.
+
+It runs on three ordinary AA cells that people buy in the supermarket. There is no main switch, so it must use practically nothing while it is just standing there. With a few presses every night, I would like the batteries to last a year or so. As they get weaker, the light may get a little dimmer and the time may change somewhat, but it should not start flickering or behaving strangely. People will also put the batteries in the wrong way round sooner or later, and that must not break it.
+
+Please do it with ordinary electronic parts, without a program or a microcontroller. We want something that can still be repaired in twenty years and that doesn't depend on one special part. The three minutes don't need to be exact: anything between two and four is fine. What matters to me is that it works every time you press it, that the fading looks calm, and that it isn't expensive to build. We are thinking of a first run of a few hundred pieces.
