@@ -12,6 +12,7 @@ gruenspan-parts.workspace = true
 
 [dev-dependencies]
 gruenspan-worlds.workspace = true
+probe-wink = { path = "../probe-wink" }
 can-node-firmware = { path = "firmware" }
 embedded-can = "0.4"
 nb = "1"

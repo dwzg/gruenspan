@@ -37,6 +37,7 @@ dependencies = [
  "gruenspan-parts",
  "gruenspan-worlds",
  "nb",
+ "probe-wink",
 ]
 
 [[package]]
