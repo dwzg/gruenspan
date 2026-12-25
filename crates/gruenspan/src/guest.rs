@@ -155,6 +155,18 @@ impl<'a> Guest<'a> {
         )
     }
 
+    /// Its supply is there, and it does nothing by itself.
+    pub(crate) fn idle(&self, rest: Rest) -> Sim<'a> {
+        let sim = self.settings.iter().fold(Sim::new(self.circuit), |sim, s| sim.broken(*s));
+        let sim = self.ages.iter().fold(sim, |sim, (who, age)| sim.aged(who, *age)).metered();
+        let up = Wave::Points(vec![(0.0, 0.0), (1e-4, rest.volts)]);
+        let sim = [self.supply]
+            .iter()
+            .chain(&self.switched)
+            .fold(sim, |sim, line| sim.drive_through(*line, up.clone(), Wave::Steady(rest.ohms)));
+        (self.busy)(sim, &[])
+    }
+
     pub(crate) fn circuit(&self) -> &'a Circuit {
         self.circuit
     }
