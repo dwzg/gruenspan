@@ -1,0 +1,117 @@
+id	middle	sure	worst	sure	what
+S001	yes	99	yes	99	no path from battery to +12V: no 3.3 V in any scene
+S002	yes	99	yes	99	reversed: +12V about -9 V, some 20 A forward for good through each surge diode (over 1 W), converter.ic.vin and bulk capacitors negative; works: LEVEL just over 0.80 V
+S003	no	86	no	85	surge: surge2 alone takes about 14 A at 41 V, 580 W for 2 ms (1.2 J), within its limits; +12V stays under 63 V
+S004	yes	99	yes	99	+12V at GND: no 3.3 V in any scene
+S005	no	94	no	93	gap: the other bulk holds +12V above 9 V; surge diodes clamp without it
+S006	no	86	no	85	surge: input.surge alone takes about 14 A at 41 V, 580 W for 2 ms (1.2 J), within its limits; +12V stays under 63 V
+S007	no	94	no	93	gap: the other bulk holds +12V above 9 V; surge diodes clamp without it
+S008	no	93	no	92	in the model cb is only 1 Mohm to ground, nothing depends on it
+S009	yes	98	yes	98	fb falls to 0: output runs up to about 11 V, mcu.ic gets over 3.6 V in all scenes with supply
+S010	no	93	no	93	its own 1 uA pulls the loose pin up to vin, converter stays on
+S011	yes	99	yes	99	converter without input: no 3.3 V
+S012	yes	99	yes	99	converter delivers nothing to the coil: no 3.3 V
+S013	no	78	no	74	boot capacitor then lies from SW to GND; may ring with the coil at about 100 kHz, but only some 10 mV on 3.3 V, coil current well below 1.6 A
+S014	yes	98	yes	98	fb at 0: output runs up to about 11 V, mcu.ic gets over 3.6 V
+S015	yes	97	yes	97	enable resistor pulls fb to about 5 V: converter delivers nothing, no 3.3 V
+S016	no	97	no	97	shutdown at +12V, converter on as before
+S017	yes	99	yes	99	+12V through the coil on +3V3: mcu.ic gets far over 3.6 V
+S018	no	98	no	98	100 nF of about 100 uF on +12V, nothing changes
+S019	no	97	no	97	bulk and the other capacitors are enough in the model
+S020	no	97	no	97	bulk and the other capacitors are enough in the model
+S021	no	95	no	95	boot capacitor has no function in the converter's model
+S022	no	94	no	94	only 1 Mohm from SW to ground, nothing changes
+S023	no	94	no	94	the pin's own 1 uA pulls SHDN up to vin, converter stays on
+S024	no	83	no	81	averaged model: converter drives the coil as a current source, the diode never has to carry current in steady running; supply stays right
+S025	yes	98	yes	98	SW at GND: no 3.3 V
+S026	yes	99	yes	99	no path to +3V3: no 3.3 V
+S027	no	86	no	85	averaged model is a regulated current source, it regulates the output just as well without the coil
+S028	no	95	no	94	20 uF left on +3V3: load step gives about 50 mV, loop stays stable
+S029	yes	99	yes	99	+3V3 at GND: no supply
+S030	no	95	no	94	20 uF left on +3V3: load step gives about 50 mV, loop stays stable
+S031	yes	98	yes	98	fb at 0: output runs up to about 11 V, mcu.ic gets over 3.6 V
+S032	yes	99	yes	99	output regulated to 0.76 V: supply far too low
+S033	yes	99	yes	99	fb equals the output: regulated to 0.76 V, supply far too low
+S034	yes	99	yes	99	controller without supply in all scenes
+S035	yes	98	yes	98	starts: pin en stays at 0 V
+S036	no	97	no	97	light is driven from io7, io4 is not asked
+S037	yes	98	yes	98	works: drive stays at the loose pin, LED dark
+S038	yes	98	yes	98	starts: io8 at 0 V instead of high
+S039	no	94	no	94	starts: the 45 kohm inside the controller holds io9 high
+S040	yes	98	yes	98	controller's ground floats up to v33: supply about 0 V
+S041	yes	98	yes	98	works: word does not reach TX, bus stays silent
+S042	yes	98	yes	98	works: io20 at 0 V, does not hear silence
+S043	yes	98	yes	98	works: io3 at 0 V, battery not known
+S044	yes	98	yes	98	starts: io2 at 0 V instead of high
+S045	no	97	no	97	nothing is asked of io1
+S046	yes	98	yes	98	works: io0 at 0 V, ignition not seen
+S047	yes	98	yes	98	starts: EN rises with the supply, does not wait
+S048	yes	97	yes	97	starts: LED through 1 kohm holds EN at about 1.8 V, never 2.475 V
+S049	yes	97	yes	97	starts: LED through 1 kohm holds IO8 at about 1.8 V, below 2.5 V
+S050	no	97	no	97	both are pulled high, both stay high
+S051	yes	99	yes	99	starts: IO9 at 0 V
+S052	yes	99	yes	99	starts: TX low, bus dominant all the time (about 2 V); works: no silence
+S053	yes	97	yes	97	works: IO10 against RX gives 1.64 V on TX, no word on the bus, io20 above 0.8 V
+S054	yes	98	yes	98	works: strap2 pulls LEVEL to about 2.9 V, above 0.80 V
+S055	no	94	no	93	starts: IO2 falls only to about 3.07 V (at worst 2.95 V), above 2.5 V; io1 is not asked
+S056	no	97	no	97	both dividers are equal, io0 keeps its voltage and time constant
+S057	yes	99	yes	99	works: io0 at 0 V, ignition not seen
+S058	no	98	no	98	100 nF of 30 uF, nothing changes
+S059	no	95	no	94	20 uF left on +3V3: load step gives about 50 mV
+S060	yes	98	yes	98	starts: EN rises with the supply, does not wait
+S061	yes	99	yes	99	starts: EN stays at 0 V
+S062	yes	99	yes	99	starts: EN stays at 0 V
+S063	yes	98	yes	98	starts: IO2 at 0 V
+S064	no	98	no	98	IO2 straight on 3.3 V, high as asked
+S065	yes	98	yes	98	starts: IO8 at 0 V
+S066	no	98	no	98	IO8 straight on 3.3 V, high as asked
+S067	no	97	no	97	starts: the 45 kohm inside the controller holds IO9 high
+S068	no	98	no	98	IO9 straight on 3.3 V, high as asked
+S069	yes	98	yes	98	works: no current through the LED
+S070	yes	96	yes	96	works: 3.1 mA through the short, no 0.8 to 2 mA of light
+S071	yes	99	yes	99	works: no current through the LED
+S072	yes	99	yes	99	works: about 26 mA through mcu.led, over 2 mA and over its 25 mA
+S073	yes	98	yes	98	works: transceiver sees d high, no word on the bus
+S074	yes	97	yes	97	works: transceiver without supply, no word, io20 wrong
+S075	yes	98	yes	98	works: transceiver without supply, no word, io20 at 0 V in silence
+S076	yes	98	yes	98	works: io20 at 0 V, does not hear silence
+S077	yes	98	yes	98	works: no current through the bus, no word
+S078	yes	98	yes	98	works: no current through the bus, no word
+S079	yes	98	yes	98	works: RX held at 3.3 V, word not heard
+S080	yes	98	yes	98	works: RX held at 0 V, silence not heard
+S081	no	91	no	90	works: word 2.48 V (at most 2.6 V), silence a few mV, both heard; harness: CAN_L at 0 V, CAN_H clamped as before
+S082	yes	99	yes	99	works: no voltage between the lines, no word
+S083	no	94	no	93	10 kohm from CAN_H to GND: a few mV in silence, word unchanged; harness: bus.slope 26 mW for good
+S084	no	93	no	93	harness: guard2 alone takes 2.6 A and holds CAN_H at about 34.5 V, below 36 V
+S085	no	93	no	93	harness: guard2 alone takes 2.6 A and holds CAN_L at about 34.5 V, below 36 V
+S086	no	92	no	92	harness: guard2 alone holds both lines at about 34.5 V, below 36 V
+S087	yes	98	yes	98	works: CAN_H at 0 V, no word
+S088	no	98	no	98	100 nF of 30 uF, nothing changes
+S089	no	98	no	98	the 120 ohm is not connected anyway, jumper is open
+S090	no	96	no	94	works: word 1.66 V with 40 ohm (at worst about 1.6 V), above 1.5 V
+S091	no	96	no	96	starts: 100 kohm inside the transceiver holds TX high
+S092	yes	98	yes	98	works: IO10 cannot pull TX low, no word
+S093	no	93	no	93	harness: bus.guard alone takes 2.6 A and holds CAN_H at about 34.5 V, below 36 V
+S094	no	93	no	93	harness: bus.guard alone takes 2.6 A and holds CAN_L at about 34.5 V, below 36 V
+S095	no	92	no	92	harness: bus.guard alone holds both lines at about 34.5 V, below 36 V
+S096	yes	99	yes	99	works: LEVEL at 0 V
+S097	yes	99	yes	99	works: LEVEL at about 11.7 V
+S098	yes	99	yes	99	works: LEVEL creeps up to about 3.7 V by 40 ms, above 0.80 V
+S099	yes	99	yes	99	works: LEVEL at 0 V
+S100	no	97	no	96	works: LEVEL keeps its 0.75 V, nothing to filter from 38.5 ms on
+S101	yes	99	yes	99	no 3.3 V in any scene
+S102	yes	98	yes	98	works: io0 at 0 V, ignition not seen
+S103	yes	98	yes	98	works: no word at the plug
+S104	yes	98	yes	98	works: no word at the plug
+S105	yes	99	yes	99	battery shorted, about 1 V left: no 3.3 V
+S106	yes	98	yes	98	works: IGNITION at 0 V, io0 at 0 V
+S107	yes	96	yes	96	surge: 100 V behind 4 ohm on CAN_H, guards take 7 A each, bus.ic.canh at about 44 V, over 36 V
+S108	yes	99	yes	99	works: io0 at 0 V, ignition not seen
+S109	yes	99	yes	99	works: io0 at 12 V; parked: 1.4 V; surge: 100 V on ear.filter (50 V)
+S110	yes	99	yes	99	parked: io0 creeps to about 0.6 V, above 0.2774 V; works: to about 3.9 V at 40 ms, above 3.6 V
+S111	no	96	no	96	io0 1.09 V in works and 0.13 V in parked, only without delay; nothing is asked of it in surge
+S112	no	97	no	97	TWIN at 0 V, nothing is asked of it
+S113	yes	95	yes	95	surge: IGNITION's 100 V lie on twin.filter, which stands 50 V
+S114	no	94	no	94	TWIN creeps up by a few volts, nothing asked; surge: twin.filter gets under 16 V
+S115	no	97	no	97	TWIN at 0 V, nothing is asked of it
+S116	no	96	no	96	TWIN without delay, nothing is asked of it

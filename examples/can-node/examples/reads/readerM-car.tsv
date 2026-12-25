@@ -1,0 +1,30 @@
+id	harm	sure	holds to	sure	what
+E01	no	96	end	95	nothing: supply 3.29 V, EAR 1.27 V
+E02	no	95	4.9	90	below it the converter's input is under 4.0 V, its soft start sinks and the supply falls under 3.0 V
+E03	no	96	end	82	at 36 V each surge diode takes about 0.4 W of the 1 W; EAR 3.27 V
+E04	no	96	end	83	at 36 V each surge diode takes about 0.4 W of the 1 W
+E05	no	92	end	90	converter stops and starts again softly
+E06	no	95	4.9	89	converter's input under 4.0 V at the lowest point, supply under 3.0 V
+E07	no	92	end	88	converter stops and starts again softly
+E08	no	90	38	87	the surge diodes get more than 39 W within 400 ms (all low at 35 V: about 11 W)
+E09	no	96	end	94	input.reverse blocks; EAR only a few volts below 0
+E10	no	94	end	92	starts again softly after it
+E11	no	94	end	92	input.reverse sees at most about 465 V of 1 kV
+E12	no	89	255	72	peak current of the surge diodes over 31 A each
+E13	yes	88	9.5	74	in a word bus.ic feeds the 3.3 V from CAN_H through 19.5 ohm: over 3.6 V at mcu.ic
+E14	no	92	end	91	in a word 0.17 A more from the 3.3 V, the converter can do that
+E15	no	95	36.1	90	the surge diodes conduct for good, more than 1 W each
+E16	no	96	end	95	nothing: EAR 2.54 V
+E17	no	95	4.9	90	converter's input under 4.0 V, supply under 3.0 V
+E18	no	93	36.1	90	the surge diodes conduct for good, more than 1 W each (EAR over 3.6 V only from 39.7 V)
+E19	yes	93	36.1	90	all low: surge diodes at 33.3 V conduct amperes for good, far over 1 W; in the middle just not yet
+E20	no	92	end	90	converter stops and starts again softly
+E21	no	95	4.9	89	converter's input under 4.0 V at the lowest point, supply under 3.0 V
+E22	no	92	end	88	converter stops and starts again softly
+E23	yes	96	40.7	89	the surge diodes get about 230 W each for 350 ms, 39 W within 400 ms allowed
+E24	no	95	end	93	input.reverse sees at most about 140 V of 1 kV
+E25	no	93	end	91	starts again softly after it
+E26	no	94	-973	91	input.reverse sees more than 1 kV with the 27 V behind it
+E27	no	88	207	72	peak current of the surge diodes over 31 A each
+E28	yes	95	9.5	74	in a word bus.ic feeds the 3.3 V from CAN_H: over 3.6 V at mcu.ic; also guards over 24 V for good
+E29	no	92	end	91	in a word 0.17 A more from the 3.3 V, the converter can do that

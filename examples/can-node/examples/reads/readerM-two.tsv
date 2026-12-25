@@ -1,0 +1,57 @@
+id	harm	sure	what
+P01	yes	98	SW is shorted to GND through CB and the shorted boot capacitor: no 3.3 V in any scene
+P02	no	95	converter and bus do not meet; guard2 alone holds CAN_H at about 34.5 V in harness, under 36 V
+P03	no	97	internal 45k keeps IO9 high; nothing is asked of TWIN and its filter stays far under 50 V
+P04	no	97	a little less input capacitance; nothing is asked of TWIN
+P05	no	96	CB carries nothing in the model; EAR has the right level without its filter
+P06	no	97	two small independent changes
+P07	no	96	IO8 and IO9 are both pulled high; the first guard alone holds CAN_L at about 34.5 V
+P08	no	96	IO2 about 3.0 V with the 100k of TWIN; the bulk capacitors hold the input
+P09	yes	97	harness: no guard has a ground, CAN_H and CAN_L go to 60 V, bus.ic stands 36 V
+P10	no	94	guard2 alone holds both lines at about 34.5 V; the coil does not matter to that
+P11	no	94	word still about 1.7 V with 40 ohm; both lines are equal in harness, so bus.end stays cool
+P12	no	96	IO9 is held high by its internal pull-up; guard2 holds CAN_H
+P13	no	97	independent, both small
+P14	yes	96	gap: only 4.5 uF at the input, empty after about 0.25 ms, the supply falls under 3.0 V
+P15	no	95	surge2 alone holds +12V at about 41 V; the shorted boot capacitor does nothing
+P16	no	93	CAN_L at GND: word about 2.5 V, silence about 0 V; SHDN at vin is on anyway
+P17	no	96	20 uF at the output are enough; IO8 is high
+P18	no	95	internal 100k keeps TX high; guard2 holds the bus
+P19	no	96	IO9 high by the internal 45k; the first guard holds CAN_L
+P20	yes	95	harness: CAN_H has no guard to GND, about 56 V at bus.ic (36 V)
+P21	no	96	input.surge alone holds +12V at about 41 V
+P22	no	95	SHDN is pulled up by its own 1 uA; surge2 alone is enough
+P23	no	95	10k from CAN_H to GND does no harm; nothing is asked of TWIN
+P24	no	96	bus.end carries nothing anyway; surge2 alone is enough
+P25	no	95	IO2 about 3.0 V; EAR is apart from it
+P26	no	95	SHDN pulls itself up; the boot capacitor does nothing in the model
+P27	no	96	surge2 alone is enough; the TWIN filter stays at a few volts
+P28	yes	96	harness: CAN_L has no guard to GND, about 56 V at bus.ic (36 V)
+P29	no	96	SHDN pulls itself up; nothing is asked of TWIN
+P30	no	95	SHDN pulls itself up; 20 uF at the output are enough
+P31	no	96	IO8 is high; the first guard holds CAN_L
+P32	no	97	IO2 is high; the input has enough capacitance
+P33	no	97	independent, nothing is asked of TWIN
+P34	yes	97	harness: CAN_H has no guard, about 56 V at bus.ic (36 V)
+P35	yes	95	harness: CAN_L has no guard to GND, about 56 V at bus.ic (36 V)
+P36	no	97	both without effect on what is asked
+P37	no	97	internal 45k keeps IO9 high; input still has enough capacitance
+P38	no	95	surge2 holds +12V, guard2 holds the bus; the two do not meet
+P39	no	96	both without effect in the model
+P40	yes	97	parked: IO2's 10k pull-up lifts EAR to about 2.7 V, ignition seems to be on
+P41	no	97	IO2 and IO9 are both high
+P42	no	96	IO8 and IO9 both high; the shorted boot capacitor does nothing
+P43	no	95	SHDN pulls itself up; LEVEL is 0.75 V without its filter
+P44	yes	98	surge: nothing holds +12V, nearly 100 V at converter.ic (65 V) and the bulk capacitors (63 V)
+P45	no	96	IO2 is high; guard2 holds the bus
+P46	no	96	CB does nothing in the model; guard2 holds the bus
+P47	no	92	gap: 51 uF at the input fall only to about 10 V; 20 uF at the output are enough for the step
+P48	yes	94	harness: 16 V on CAN_H, CAN_L at GND, bus.end has about 13 V: 1.4 W for 125 mW
+P49	yes	96	harness: CAN_H has no guard to GND, about 56 V at bus.ic (36 V)
+P50	no	94	bus.slope gets 26 mW at 16 V; guard2 holds CAN_L at about 34.5 V
+P51	yes	98	starts: IO2 is shorted to GND through TWIN
+P52	no	97	IO9 is high; nothing is asked of TWIN
+P53	no	94	boot capacitor from SW to GND does no harm; the first guard holds CAN_H
+P54	yes	97	harness: CAN_L has no guard, about 56 V at bus.ic (36 V)
+P55	no	96	IO9 high by the internal 45k; EAR has the right level without its filter
+P56	yes	98	works: EAR is shorted to GND through TWIN, ignition seems to be off

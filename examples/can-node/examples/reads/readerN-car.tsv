@@ -1,0 +1,30 @@
+id	harm	sure	holds to	sure	what
+E01	no	98	end	98	nothing gives way
+E02	no	95	4.92	92	below it the converter's input is under 4 V and its undervoltage lock pulls the supply below 3.0 V
+E03	no	97	end	83	at 36 V the surge diodes begin to conduct, about 0.4 W each of 1 W
+E04	no	97	end	83	at 36 V the surge diodes begin to conduct, about 0.4 W each of 1 W
+E05	no	95	end	93	node goes off and starts again
+E06	no	95	4.92	89	undervoltage lock of the converter: supply below 3.0 V
+E07	no	94	end	92	node goes off and starts again
+E08	no	92	38	88	surge diodes: more than 39 W each within 400 ms
+E09	no	96	end	94	input.reverse blocks
+E10	no	95	end	94	node goes off and starts again
+E11	no	95	end	93	input.reverse blocks, about 460 V of 1 kV
+E12	no	93	259	82	surge diodes: more than 31 A each at the peak
+E13	yes	94	9.6	80	in a word bus.ic feeds the line through 19.5 ohm into +3V3: about 6 V at the controller, stands 3.6 V
+E14	no	93	end	92	in a word only 0.17 A more from the converter
+E15	no	96	36.1	90	surge diodes: more than 1 W each for good
+E16	no	96	end	96	nothing gives way
+E17	no	96	4.92	91	undervoltage lock of the converter: supply below 3.0 V
+E18	no	93	36.1	91	surge diodes: more than 1 W each for good
+E19	yes	94	36.1	90	with low values the surge diodes take about 67 W each for good, stand 1 W; in the middle it just holds
+E20	no	95	end	93	node goes off and starts again
+E21	no	94	2.55	68	input capacitors carry it for about 32 ms, then the supply falls below 3.0 V if the battery is not back at about 4.9 V
+E22	no	94	end	92	node goes off and starts again
+E23	yes	97	40.7	87	surge diodes: about 230 W each for 350 ms, stand 39 W within 400 ms
+E24	no	95	end	93	input.reverse blocks
+E25	no	93	end	92	node goes off and starts again; the inrush is short
+E26	no	94	-973	91	input.reverse: more than 1 kV from cathode to anode
+E27	no	91	209	80	surge diodes: more than 31 A each at the peak
+E28	yes	96	9.6	80	in a word bus.ic feeds the line through 19.5 ohm into +3V3: far above 3.6 V at the controller
+E29	no	93	end	92	in a word only 0.17 A more from the converter

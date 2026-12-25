@@ -1,0 +1,57 @@
+id	harm	sure	what
+P01	yes	99	SW is tied to GND through CB and the shorted boot capacitor: no supply in any powered scene
+P02	no	96	the converter runs without coil; the second guard alone holds CAN_H at about 34.5 V in harness
+P03	no	97	inner 45k holds IO9 high; TWIN is asked nowhere and its filter stays far below 50 V
+P04	no	98	a little less input capacitance; TWIN is asked nowhere
+P05	no	98	CB does nothing in the model; EAR has the same level without its filter
+P06	no	98	small input capacitor; TWIN is asked nowhere and stays below 50 V
+P07	no	97	both straps are high anyway; the first guard alone holds CAN_L at about 34.5 V in harness
+P08	no	96	IO2 is still about 3.07 V in starts; input capacitor does not matter
+P09	yes	98	harness: neither guard has ground, CAN_H and CAN_L go to 60 V, bus.ic stands 36 V
+P10	no	96	the converter runs without coil; the second guard alone holds both lines at about 34.5 V
+P11	no	94	word is still about 1.66 V with 40 ohm; harness: CAN_L about 34.5 V, bus.end sees nearly no lasting voltage
+P12	no	97	loose IO9 is held high by its inner 45k; second guard holds CAN_H below 36 V
+P13	no	98	a little less input capacitance; TWIN is asked nowhere
+P14	yes	97	gap: only 4.5 uF are left, the converter's input is empty after about 0.3 ms and the supply falls
+P15	no	97	boot does nothing in the model; one surge diode takes about 14 A at 41 V in surge
+P16	no	96	converter is on anyway; CAN_L at GND: word about 2.5 V, silence about 4 mV
+P17	no	97	IO8 is high; 20 uF at the output are enough
+P18	no	97	TX is held high by the 100k in bus.ic; second guard is enough in harness
+P19	no	97	inner 45k holds IO9; first guard is enough for CAN_L
+P20	yes	97	harness: nothing clamps CAN_H, it goes to about 56 V, bus.ic stands 36 V
+P21	no	97	one surge diode is enough (14 A, 41 V); TWIN is asked nowhere
+P22	no	96	inner 1 uA switches the converter on; one surge diode is enough
+P23	no	96	10k from CAN_H to GND: only some mV on the silent bus, 26 mW in bus.slope in harness
+P24	no	98	bus.end is not connected anyway; one surge diode is enough
+P25	no	96	IO2 about 3.07 V in starts; EAR keeps its level
+P26	no	95	the loose shutdown pin is pulled up by its inner 1 uA; boot does nothing in the model
+P27	no	97	one surge diode is enough; TWIN's filter stays below 50 V in surge
+P28	yes	97	harness: nothing clamps CAN_L, it goes to about 56 V, bus.ic stands 36 V
+P29	no	97	converter is switched on by its inner 1 uA; TWIN is asked nowhere
+P30	no	95	converter is switched on by its inner 1 uA; 20 uF at the output are enough
+P31	no	97	IO8 is high; first guard is enough for CAN_L
+P32	no	98	IO2 is high; a little less input capacitance
+P33	no	98	small input capacitor; TWIN is asked nowhere
+P34	yes	98	harness: nothing clamps CAN_H, it goes to about 56 V, bus.ic stands 36 V
+P35	yes	97	harness: nothing clamps CAN_L, it goes to about 56 V, bus.ic stands 36 V
+P36	no	98	IO1 is asked nowhere; 100 nF at the supply do not matter
+P37	no	98	a little less input capacitance; inner 45k holds IO9
+P38	no	96	one surge diode is enough in surge, one guard is enough in harness
+P39	no	98	neither does anything that matters in the model
+P40	yes	98	parked: IO0 is pulled up by IO2's 10k to about 2.7 V, at most 0.2774 V is allowed
+P41	no	98	IO2 is high; inner 45k holds IO9
+P42	no	98	boot does nothing in the model; both straps are high
+P43	no	95	converter is switched on by its inner 1 uA; LEVEL has the same steady value, about 0.76 V
+P44	yes	99	surge: nothing clamps +12V, it goes far above 65 V: converter.ic and both bulks
+P45	no	97	IO2 is high; second guard is enough in harness
+P46	no	97	CB does nothing in the model; second guard is enough in harness
+P47	no	94	gap: 52 uF hold the input at about 10 V; 20 uF at the output are enough for the 0.2 A step
+P48	yes	95	harness: CAN_L is at GND, bus.end sees about 12.8 V for good: about 1.4 W, stands 125 mW
+P49	yes	97	harness: nothing clamps CAN_H, it goes to about 56 V, bus.ic stands 36 V
+P50	no	95	bus.slope takes 26 mW for good in harness; second guard is enough for CAN_L; silence only some mV
+P51	yes	99	starts: IO2 is pulled to GND through TWIN
+P52	no	97	IO9 is high; TWIN is asked nowhere
+P53	no	96	boot capacitor from SW to GND does no harm; first guard is enough for CAN_H
+P54	yes	98	harness: nothing clamps CAN_L, it goes to about 56 V, bus.ic stands 36 V
+P55	no	98	inner 45k holds IO9; EAR has the same level without its filter
+P56	yes	99	works: IO0 is pulled to GND through TWIN, at least 0.3590 V is asked
