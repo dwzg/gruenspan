@@ -71,6 +71,7 @@ pub mod guest;
 pub mod harm;
 pub mod know;
 pub mod lesson;
+pub mod models;
 mod names;
 pub mod page;
 pub mod pairs;

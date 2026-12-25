@@ -151,6 +151,13 @@ pub struct PartInfo {
     pub(crate) spice: Box<dyn Fn(&mut Deck)>,
 }
 
+impl PartInfo {
+    /// Its type and its value: `Capacitor 47u 63V`.
+    pub fn called(&self) -> String {
+        format!("{} {}", self.component.kind, self.component.value).trim().to_string()
+    }
+}
+
 /// How a net is to be laid.
 #[derive(Clone, Debug, Default)]
 pub struct Lines {
@@ -222,7 +229,7 @@ pub struct Circuit {
     scope: Vec<String>,
     used: HashSet<String>,
     nodes: Vec<NodeInfo>,
-    parts: Vec<PartInfo>,
+    pub(crate) parts: Vec<PartInfo>,
     ground: Option<Node>,
     sources: Vec<(Node, Volts, Amps)>,
     loads: Vec<(Node, Volts, Amps)>,

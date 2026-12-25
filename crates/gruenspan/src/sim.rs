@@ -119,6 +119,11 @@ impl Deck<'_> {
         format!("p{}_{name}", self.id)
     }
 
+    /// Lines as they are.
+    pub(crate) fn write(&mut self, text: &str) {
+        self.text += text;
+    }
+
     /// An element by ngspice's letter: `element('D', "a b model")`. Returns its name.
     pub fn element(&mut self, letter: char, rest: impl AsRef<str>) -> String {
         self.count += 1;
@@ -554,7 +559,7 @@ impl<'a> Sim<'a> {
 /// The moments, and by its name in ngspice each voltage and current.
 pub(crate) type Columns = (Vec<f64>, BTreeMap<String, Vec<f64>>);
 
-fn words(text: &str) -> impl Iterator<Item = &str> {
+pub(crate) fn words(text: &str) -> impl Iterator<Item = &str> {
     text.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').filter(|w| !w.is_empty())
 }
 
