@@ -123,6 +123,9 @@ pub enum Limit {
     Heat(Watts),
     /// Heat, in its mean over any stretch so long.
     Pulse(Watts, Seconds),
+    /// The same for what flows from one pin to another, where a part has more than one way and each stands so much by itself: the
+    /// current into the first pin times the voltage between the two.
+    PulseAt(Pin, Pin, Watts, Seconds),
 }
 
 /// What has to be around a part for it to work, and for its model to say the truth.

@@ -599,6 +599,8 @@ impl Circuit {
             });
             claims.push(match (self.voltage(r.from), self.voltage(r.to)) {
                 _ if self.joined(r.from, r.to) => continue,
+                // nothing is there that could put a voltage on it
+                _ if [r.from, r.to].iter().any(|p| self.open.contains(p)) => continue,
                 _ if between.is_some() => Claim::new(path, &what, between.unwrap_or(r.volts), r.volts),
                 (Some(a), Some(b)) => Claim::new(path, &what, a - b, r.volts),
                 (a, _) => {

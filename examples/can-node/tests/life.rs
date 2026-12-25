@@ -78,7 +78,8 @@ fn it_lives_in_a_car_and_not_in_a_truck() {
     let chafed = "a signal's line is chafed and touches the battery's";
     assert_eq!(
         wrong,
-        ["the alternator's regulator is broken", dump, chafed],
+        // (-28 V are 0.02 V too much for the diodes at the dividers)
+        ["the alternator's regulator is broken", dump, "the battery is the wrong way round", chafed],
         "{named:?}",
         named = { named.iter().filter_map(|(e, w)| Some(format!("{}: {}", e.name, w.as_ref()?))).collect::<Vec<_>>() }
     );

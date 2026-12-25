@@ -822,6 +822,15 @@ pub fn stands(runs: &[Traces], steady: (f64, f64)) -> Report {
                     },
                 ));
             }
+            Limit::PulseAt(from, to, most, long) => {
+                let what = format!("turns into heat from {} to {} within {long}", c.field(from), c.field(to));
+                claims.push(worst(runs, path, &what, watts(0.0).to(most.hi).like(most), watts, |t| {
+                    let (i, v) = (t.current(from), t.across(from, to));
+                    let heat = t.trace(i.points().zip(v.points()).map(|((_, i), (_, v))| i * v).collect::<Vec<_>>());
+                    let w = heat.densest(long.mid()).max(0.0);
+                    (w, w)
+                }));
+            }
             Limit::Pulse(most, long) => {
                 let what = format!("turns into heat within {long}");
                 claims.push(worst(runs, path, &what, watts(0.0).to(most.hi).like(most), watts, |t| {

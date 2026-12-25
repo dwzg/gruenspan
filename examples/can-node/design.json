@@ -31,7 +31,7 @@
   "+3V3": {"pads":["L1.2","C6.1","C7.1","R2.1","U2.1","C8.1","C9.1","R4.1","R5.1","R6.1","R7.1","U3.3","C11.1","R11.1","TP5.1"],"track":0.4},
   "CAN_H": {"pads":["U3.7","D5.1","R10.1","D8.1","J1.4"],"track":0.25},
   "CAN_L": {"pads":["U3.6","D5.2","JP1.2","D8.2","J1.5"],"track":0.25},
-  "GND": {"pads":["D2.2","C1.2","D7.2","C16.2","U1.2","C2.2","C3.2","C4.2","D3.2","C6.2","C7.2","R3.2","U2.9","U2.19","C8.2","C9.2","C10.2","D4.1","U3.2","U3.5","D5.3","C11.2","R9.2","D8.3","R16.2","C13.2","J1.2","J1.6","TP6.1","R18.2","C14.2","R20.2","C15.2"],"track":0.5},
+  "GND": {"pads":["D2.2","C1.2","D7.2","C16.2","U1.2","C2.2","C3.2","C4.2","D3.2","C6.2","C7.2","R3.2","U2.9","U2.19","C8.2","C9.2","C10.2","D4.1","U3.2","U3.5","D5.3","C11.2","R9.2","D8.3","R16.2","C13.2","J1.2","J1.6","TP6.1","R18.2","C14.2","D9.2","R20.2","C15.2","D10.2"],"track":0.5},
   "IGNITION": {"pads":["J1.3","R17.1","R19.1"],"track":0.25},
   "VBAT_IN": {"pads":["D1.2","J1.1"],"track":0.6},
   "bus.end.b": {"pads":["R10.2","JP1.1"]},
@@ -44,7 +44,7 @@
   "converter.sw": {"pads":["U1.6","C5.2","D3.1","L1.1"],"track":0.6},
   "dm.pad": {"pads":["U2.13","TP3.1"]},
   "dp.pad": {"pads":["U2.14","TP4.1"]},
-  "ear.out": {"pads":["U2.18","R17.2","R18.1","C14.1"]},
+  "ear.out": {"pads":["U2.18","R17.2","R18.1","C14.1","D9.1"]},
   "level.out": {"pads":["U2.15","R15.2","R16.1","C13.1"]},
   "mcu.boot": {"pads":["U2.8","R7.2","TP2.1"]},
   "mcu.en": {"pads":["U2.2","C10.1","R4.2","TP1.1"]},
@@ -52,7 +52,7 @@
   "mcu.ic.io4": {"pads":["U2.3","U2.6","R8.1"]},
   "mcu.ic.io8": {"pads":["U2.7","R6.2"]},
   "mcu.led.anode": {"pads":["D4.2","R8.2"]},
-  "twin.out": {"pads":["U2.17","R19.2","R20.1","C15.1"]}
+  "twin.out": {"pads":["U2.17","R19.2","R20.1","C15.1","D10.1"]}
  },
  "open": ["U2.4","U2.5","U2.12"],
  "parts": {
@@ -72,12 +72,14 @@
   "C8": {"fields":{"LCSC":"C49678","MPN":"CC0805KRX7R9BB104"},"footprint":"Capacitor_SMD:C_0805_2012Metric","kind":"Capacitor","side":"front","value":"100n"},
   "C9": {"fields":{"LCSC":"C3039694","MPN":"CL21B106KAYQNNE"},"footprint":"Capacitor_SMD:C_0805_2012Metric","kind":"Capacitor","side":"front","value":"10u 25V"},
   "D1": {"fields":{"LCSC":"C95872","MPN":"M7"},"footprint":"Diode_SMD:D_SMA","kind":"M7","side":"front","value":"M7"},
+  "D10": {"fields":{"LCSC":"C179426","MPN":"PMEG10010ELRX"},"footprint":"Diode_SMD:Nexperia_CFP3_SOD-123W","kind":"SchottkyPmeg10010","side":"front","value":"PMEG10010ELR"},
   "D2": {"fields":{"LCSC":"C224048","MPN":"SMCJ30A (Littelfuse)"},"fixed":{"at":[13.95,30.1],"side":"front","turn":90.0},"footprint":"Diode_SMD:D_SMC","kind":"Tvs","value":"SMCJ30A"},
   "D3": {"fields":{"LCSC":"C179426","MPN":"PMEG10010ELRX"},"footprint":"Diode_SMD:Nexperia_CFP3_SOD-123W","kind":"SchottkyPmeg10010","side":"front","value":"PMEG10010ELR"},
   "D4": {"fields":{"LCSC":"C84256","MPN":"NCD0805R1"},"footprint":"LED_SMD:LED_0805_2012Metric","kind":"RedLed","side":"front","value":"red"},
   "D5": {"fields":{"LCSC":"C14486","MPN":"NUP2105LT1G"},"fixed":{"at":[11.3,17.5],"side":"front","turn":180.0},"footprint":"Package_TO_SOT_SMD:SOT-23","kind":"Nup2105","value":"NUP2105L"},
   "D7": {"fields":{"LCSC":"C224048","MPN":"SMCJ30A (Littelfuse)"},"fixed":{"at":[20.65,24.3],"side":"front","turn":90.0},"footprint":"Diode_SMD:D_SMC","kind":"Tvs","value":"SMCJ30A"},
   "D8": {"fields":{"LCSC":"C14486","MPN":"NUP2105LT1G"},"fixed":{"at":[15.2,17.5],"side":"front","turn":180.0},"footprint":"Package_TO_SOT_SMD:SOT-23","kind":"Nup2105","value":"NUP2105L"},
+  "D9": {"fields":{"LCSC":"C179426","MPN":"PMEG10010ELRX"},"footprint":"Diode_SMD:Nexperia_CFP3_SOD-123W","kind":"SchottkyPmeg10010","side":"front","value":"PMEG10010ELR"},
   "FID1": {"fitted":false,"fixed":{"at":[8.5,1.8],"side":"front","turn":0.0},"footprint":"Fiducial:Fiducial_1mm_Mask2mm"},
   "FID2": {"fitted":false,"fixed":{"at":[56.2,38.2],"side":"front","turn":0.0},"footprint":"Fiducial:Fiducial_1mm_Mask2mm"},
   "FID3": {"fitted":false,"fixed":{"at":[8.5,38.2],"side":"front","turn":0.0},"footprint":"Fiducial:Fiducial_1mm_Mask2mm"},
@@ -158,9 +160,11 @@
   {"kind":"near","limit":8.0,"of":["C13.1"],"to":["U2.15"],"why":"an ADC input behind 1 M: its filter at the pin"},
   {"kind":"near","limit":6.0,"of":["TP3.1"],"to":["U2.13"],"why":"USB without a long stub"},
   {"kind":"near","limit":6.0,"of":["TP4.1"],"to":["U2.14"],"why":"USB without a long stub"},
+  {"kind":"near","limit":12.0,"of":["D9.1"],"to":["C14.1"],"why":"what comes from the harness goes to ground before it gets to the pin"},
   {"kind":"near","limit":5.0,"of":["R18.1"],"to":["C14.1"],"why":"an ADC input behind 1 M: its divider at the filter"},
   {"kind":"near","limit":6.0,"of":["R17.2"],"to":["C14.1"],"why":"an ADC input behind 1 M: its divider at the filter"},
   {"kind":"near","limit":8.0,"of":["C14.1"],"to":["U2.18"],"why":"an ADC input behind 1 M: its filter at the pin"},
+  {"kind":"near","limit":12.0,"of":["D10.1"],"to":["C15.1"],"why":"what comes from the harness goes to ground before it gets to the pin"},
   {"kind":"near","limit":5.0,"of":["R20.1"],"to":["C15.1"],"why":"an ADC input behind 1 M: its divider at the filter"},
   {"kind":"near","limit":6.0,"of":["R19.2"],"to":["C15.1"],"why":"an ADC input behind 1 M: its divider at the filter"},
   {"kind":"near","limit":8.0,"of":["C15.1"],"to":["U2.17"],"why":"an ADC input behind 1 M: its filter at the pin"},
@@ -170,7 +174,7 @@
   {"kind":"path","limit":22.0,"of":["J1.5"],"to":["D8.2"],"why":"TI SN65HVD233 datasheet (SLLS557H), 13.1: the guard as close to the plug as possible"},
   {"kind":"length","limit":45.0,"of":["CAN_H","CAN_L"],"why":"a stub on the bus, of the 30 cm it may have at most (SLLS557H, page 24)"},
   {"kind":"gap","limit":0.5,"of":["CAN_H","CAN_L"],"to":["converter.divider.out"],"why":"surges from the harness"},
-  {"kind":"side","of":["D1","C1","C16","U1","C2","C3","C4","C5","R1","D3","L1","C6","C7","R2","R3","C8","C9","C10","R4","R5","R6","R7","D4","R8","U3","C11","R9","R10","R11","R15","R16","C13","R17","R18","C14","R19","R20","C15"],"to":["front"],"why":"only one side is soldered by machine"}
+  {"kind":"side","of":["D1","C1","C16","U1","C2","C3","C4","C5","R1","D3","L1","C6","C7","R2","R3","C8","C9","C10","R4","R5","R6","R7","D4","R8","U3","C11","R9","R10","R11","R15","R16","C13","R17","R18","C14","D9","R19","R20","C15","D10"],"to":["front"],"why":"only one side is soldered by machine"}
  ],
  "texts": [
   {"by":"J1.1","side":"back","text":"12V"},

@@ -70,6 +70,8 @@ impl Block for Buck {
         c.lines(cb).track(0.4);
         c.volts(sw, volts(-1.0).to(from.hi + 0.5));
         c.volts_between(cb, sw, Lmr16006x::BOOT);
+        c.volts(ic.fb, Lmr16006x::FEEDBACK.with(volts(0.0)));
+        c.volts(ic.shutdown, volts(0.0).with(from));
 
         c.require(path(cin.a, ic.vin, 3.0), &format!("{TI}: Cin close to VIN"));
         let why = format!("{TI}: short ground between diode, Cin and Cout; what switches there radiates");

@@ -123,7 +123,12 @@ impl Block for ProbeWink {
         let (up, down) = (c.block("up", &sense), c.block("down", &sense));
         let level = c.block(
             "level",
-            &SupplySense { rail: input.gives, adc: Esp32C3::ADC, divider: Divider { high: 1e6, low: 68e3 } },
+            &SupplySense {
+                rail: input.gives,
+                adc: Esp32C3::ADC,
+                divider: Divider { high: 1e6, low: 68e3 },
+                below: false,
+            },
         );
 
         let (lead, clip) = (c.part("lead", Lead), c.part("clip", Clip));
@@ -155,6 +160,7 @@ impl Block for ProbeWink {
         c.join((mcu.ic.io0, down.out));
         mcu.measures(c, mcu.ic.io3, &level);
         c.join((mcu.ic.io6, right.a));
+        c.volts(right.a, volts(0.0).with(converter.gives)); // its own pull-up, or ground
         mcu.talks_usb(c, dm.pad, dp.pad);
         c.join((mcu.en, clip.en));
         c.join((mcu.boot, clip.boot));

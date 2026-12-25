@@ -23,6 +23,7 @@
     "converter.ic": "U1",
     "dm": "TP3",
     "dp": "TP4",
+    "ear.below": "D9",
     "ear.divider.high": "R17",
     "ear.divider.low": "R18",
     "ear.filter": "C14",
@@ -61,6 +62,7 @@
     "plug": "J1",
     "t3v3": "TP5",
     "tgnd": "TP6",
+    "twin.below": "D10",
     "twin.divider.high": "R19",
     "twin.divider.low": "R20",
     "twin.filter": "C15"

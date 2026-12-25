@@ -185,7 +185,8 @@ pub fn gap<'a>(c: &'a Circuit, p: &'a Ports) -> Scene<'a> {
         .drive_behind(p.mcu.ic.io10, Wave::Steady(3.3), PIN)
         .draw(p.mcu.ic.v33, Wave::step(0.0, WORKS, 12e-3, 1e-5))
         .across(p.plug.high, p.plug.low, BUS);
-    scene("gap", sim, 18.0, p)
+    // (what flows back into the capacitors is over after some 5 ms more, and what is left then would go on for ever)
+    scene("gap", sim, 24.0, p)
 }
 
 /// The car around the node, as far as it reaches the supply: how high the battery is, how deep and how long it sinks when the engine is
@@ -232,8 +233,6 @@ pub fn broken(c: &Circuit, p: &Ports) -> Result<Sabotage, String> {
     let could_go = "the converter pulls the pin up by itself: the resistor could go";
     let guard = "it runs, but TI recommends 100 k between the pin and VIN to protect it";
     let answers = [
-        ("converter.ic.cb", mean),
-        ("converter.boot", mean),
         ("converter.diode open", mean),
         ("converter.coil shorted", mean),
         ("converter.cin open", mean),
@@ -255,6 +254,11 @@ pub fn broken(c: &Circuit, p: &Ports) -> Result<Sabotage, String> {
         ("mcu.strap9 open", "IO9 has a pull-up of its own, 45 k: this one is for noise"),
         ("mcu.ic.io9 open", "then the pull-up inside is alone, and that is enough"),
         ("bus.ic.loopback to canl", low),
+        ("bus.ic.loopback open", "the transceiver pulls it down by itself, with 100 k: page 21, table 2"),
+        (
+            "bus.slope shorted",
+            "without a resistor it is as fast as it can be, and too fast is only what somebody hears who listens to the harness",
+        ),
         ("bus.guard.two to gnd", low),
         ("bus.guard2.two to gnd", low),
         ("bus.guard.one open", two),
@@ -271,12 +275,10 @@ pub fn broken(c: &Circuit, p: &Ports) -> Result<Sabotage, String> {
         ("bus.end open", end),
         ("bus.ends shorted", end),
         ("bus.quiet open", "the transceiver pulls its input up by itself, with 100 k: this one is for noise"),
-        ("bus.ic.canh to slope", "the model knows nothing of RS. The real one is off the bus with RS high"),
         ("level.filter open", noise),
         ("twin", twin),
         ("mcu.ic.io1", twin),
         ("mcu.ic.io2 to io1", "IO2 has to be high at the start, and its 10 k are stronger than a divider of 100 k"),
-        ("ear.filter open", noise),
         ("mcu.ic.io4 open", ear),
     ];
     Ok(answers.into_iter().fold(out, |out, (fault, why)| out.because(fault, why)))

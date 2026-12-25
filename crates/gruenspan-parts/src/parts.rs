@@ -1528,14 +1528,16 @@ impl Part for Nup2105 {
         let takes =
             amps(50.0).source(sheet!(NUP2105, "page 6, table 2: ISO 7637-3, pulse a and b, 100 ns")).either_way();
         let of = |line| [Limit::Across(line, pins.gnd, Self::PASSES), Limit::Peak(line, takes)];
-        // What it has been tested with, on both lines together as nobody says it of one. A pulse that is down to a tenth after so long has 0.39 of its peak in its mean
+        // What each line has been tested with. A pulse that is down to a tenth after so long has 0.39 of its peak in its mean
         let tested = [
-            (350.0 * 0.7, 20e-6, sheet!(NUP2105, "page 1: 350 W for 8/20 us")),
+            (350.0 * 0.7, 20e-6, sheet!(NUP2105, "page 1: 350 W per line for 8/20 us")),
             (9.5 * 42.0 * 0.39, 50e-6, sheet!(NUP2105, "page 6, table 2: pulse 2a, 9.5 A and 42 V")),
             (1.75 * 31.0 * 0.39, 2e-3, sheet!(NUP2105, "page 6, table 2: pulse 1, 1.75 A and 31 V")),
         ];
-        let tested = tested.map(|(w, long, source)| Limit::Pulse(watts(w).source(source), seconds(long)));
-        [of(pins.one).to_vec(), of(pins.two).to_vec(), tested.to_vec()].concat()
+        let each = |line| {
+            tested.map(|(w, long, source)| Limit::PulseAt(line, pins.gnd, watts(w).source(source), seconds(long)))
+        };
+        [of(pins.one).to_vec(), of(pins.two).to_vec(), each(pins.one).to_vec(), each(pins.two).to_vec()].concat()
     }
     simulated!();
 }

@@ -17,7 +17,8 @@
 //! Our guess: some 60 findings for 15 models, a quarter of them no error, a fifth known. The most are about what a part stands: of the pins of the controller, the converter and the transceiver we say next to nothing. So it is these that change verdicts, and all from "nothing happens" to "it breaks": some ten of the faults. No mended current or voltage in a model changes one. It is not dead.
 //!
 //! `cargo run --release -p can-node --example models -- parts`, `-- play` (minutes)
-use can_node::scenes::{guest, node, scenes};
+use can_node::scenes::{guest, scenes};
+use can_node::{CanNode, circuit};
 use gruenspan::fault::Fault;
 use gruenspan::guest::Guest;
 use gruenspan::pairs::play;
@@ -34,8 +35,10 @@ const HERE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/models");
 fn main() -> Result<(), String> {
     match std::env::args().nth(1).as_deref() {
         Some("parts") => save("parts.md", &parts()?),
-        Some("play") => save("played.tsv", &played()?),
-        _ => Err("parts or play".into()),
+        // the board as it was when the readers got its models, and as it is now
+        Some("play") => save("played.tsv", &played(&CanNode { below: false, ..CanNode::default() })?),
+        Some("now") => save("played-now.tsv", &played(&CanNode::default())?),
+        _ => Err("parts, play or now".into()),
     }
 }
 
@@ -186,9 +189,9 @@ fn harm(scene: &Scene, fault: &str, v: &Result<Verdict, String>) -> (&'static st
     (if v.held() { "no" } else { "yes" }, scene.tell(&v))
 }
 
-fn played() -> Result<String, String> {
+fn played(node: &CanNode) -> Result<String, String> {
     let mut out = String::from("board\tscene\tfault\tharm\twhat\n");
-    let (c, p) = node();
+    let (c, p) = circuit(node);
     let (wc, wp) = probe_wink::circuit(&ProbeWink::default());
     let own = guest(&c, &p);
     let wink = probe_wink::guest::guest(&wc, &wp);

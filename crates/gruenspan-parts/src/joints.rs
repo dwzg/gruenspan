@@ -54,6 +54,7 @@ impl ControllerPorts {
     pub fn talks_usb(&self, c: &mut Circuit, minus: Pin, plus: Pin) {
         for (pad, pin) in [(minus, self.ic.io18), (plus, self.ic.io19)] {
             c.join((pad, pin));
+            c.volts(pin, volts(0.0).to(3.6).source("USB 2.0, table 7-7: a high is 3.6 V at the most"));
             c.require(near(pad, pin, 6.0), "USB without a long stub");
         }
     }

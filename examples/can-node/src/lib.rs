@@ -80,6 +80,8 @@ pub struct CanNode {
     pub light_heard: bool,
     /// Of which guards there are two, at the supply and at the bus.
     pub twice: (Twice, bool),
+    /// Diodes keep the pins at the ignition's dividers from what is below ground. Without them a battery the wrong way round is too much for the controller: see examples/models.
+    pub below: bool,
 }
 
 impl CanNode {
@@ -98,6 +100,7 @@ impl Default for CanNode {
             light_heard: true,
             // (two diodes, one behind the other, take 0.7 V more: see examples/twice.rs)
             twice: (Twice { surge: true, bulk: true, reverse: false }, true),
+            below: true,
         }
     }
 }
@@ -141,7 +144,12 @@ impl Block for CanNode {
         });
         let level = c.block(
             "level",
-            &SupplySense { rail: input.gives, adc: Esp32C3::ADC_FINE, divider: Divider { high: 1e6, low: 68e3 } },
+            &SupplySense {
+                rail: input.gives,
+                adc: Esp32C3::ADC_FINE,
+                divider: Divider { high: 1e6, low: 68e3 },
+                below: false,
+            },
         );
         let plug = c.part("plug", Plug);
         let pads = [("en", "EN"), ("boot", "BOOT"), ("dm", "D-"), ("dp", "D+"), ("t3v3", "3V3"), ("tgnd", "GND")]
@@ -184,7 +192,7 @@ impl Block for CanNode {
         // ---- the ignition
         let measures = |c: &mut Circuit, name: &str, pin: Pin| {
             let (rail, divider) = (volts(0.0).with(self.battery), Divider { high: 1e6, low: 100e3 });
-            let ear = c.block(name, &SupplySense { rail, adc: Esp32C3::ADC, divider });
+            let ear = c.block(name, &SupplySense { rail, adc: Esp32C3::ADC, divider, below: self.below });
             c.join((plug.ignition, ear.rail));
             c.join((plug.gnd, ear.gnd));
             mcu.measures(c, pin, &ear);

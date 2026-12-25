@@ -210,6 +210,8 @@ impl Block for CoilDriver {
         c.join((base, series.b, hold_off.a, switch.base));
         c.join((gnd, switch.emitter, hold_off.b));
         c.lines(switch.collector).track(0.4);
+        c.volts(control, volts(0.0).with(self.logic));
+        c.volts(base, volts(0.0).with(Mmbta06::BASE));
 
         // (0.8: a pin that drives gives at least so much of its supply; ESP32-C3-WROOM-02, v1.7, page 21, table 6-3)
         let on = Mmbta06::BASE;
@@ -296,12 +298,14 @@ pub struct SupplySense {
     pub rail: Volts,
     pub adc: Volts,
     pub divider: Divider,
+    /// The rail may be the wrong way round, or a motor pulls it below ground: a diode keeps that from the ADC. What is behind a diode of its own does not need it.
+    pub below: bool,
 }
 
 impl SupplySense {
     /// With the divider that uses the most of what the ADC takes.
     pub fn new(rail: Volts, adc: Volts) -> Self {
-        SupplySense { rail, adc, divider: Divider::below(rail, adc, 68e3) }
+        SupplySense { rail, adc, divider: Divider::below(rail, adc, 68e3), below: false }
     }
 }
 
@@ -325,6 +329,16 @@ impl Block for SupplySense {
         c.join((rail, d.top));
         c.join((out, d.out, filter.a));
         c.join((gnd, d.gnd, filter.b));
+        if self.below {
+            // a controller stands 0.3 V below ground, and these few microamps drop less in a Schottky diode
+            let d = c.part("below", SchottkyPmeg10010);
+            c.join((out, d.cathode));
+            c.join((gnd, d.anode));
+            c.require(
+                near(d.cathode, filter.a, 12.0),
+                "what comes from the harness goes to ground before it gets to the pin",
+            );
+        }
         let gives = self.rail / divider.times();
         c.volts(out, gives);
         c.claim("gives", gives, self.adc);
@@ -383,7 +397,10 @@ impl Block for Controller {
             c.volts(led.anode, volts(0.0).with(self.supply));
             light = Some(led.anode);
         }
-        c.volts(en, volts(0.0).with(self.supply));
+        // what it drives itself, and what pulls at a pin here, has its supply at the most
+        for pin in [en, boot, ic.io2.into(), ic.io7.into(), ic.io8.into()] {
+            c.volts(pin, volts(0.0).with(self.supply));
+        }
         c.require(path(small.a, ic.v33, 4.0), &format!("{ESP}: 100 nF at the supply pin"));
         c.require(path(bulk.a, ic.v33, 7.0), &format!("{ESP}: 10 uF at the supply pin"));
         c.require(path(wait.a, ic.en, 6.0), &format!("{ESP}: RC at EN, away from noise"));
@@ -445,6 +462,9 @@ impl Block for CanBus {
         });
         c.volts(high, self.faults);
         c.volts(low, self.faults);
+        for pin in [ic.d, ic.r, ic.slope] {
+            c.volts(pin, volts(0.0).to(Sn65hvd233::TAKES.hi));
+        }
 
         c.claim("sees in a surge", Nup2105::CLAMPS, Sn65hvd233::STANDS)
             .leans_on("only for a moment, for which it stands 100 V through 100 ohm: its datasheet, page 5");
