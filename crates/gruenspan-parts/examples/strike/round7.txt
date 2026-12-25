@@ -1,0 +1,38 @@
+# Red night light, 3 x AA, one button, about 3 min on, about 20 s fade
+# Supply: Q4 protects against cells put in the wrong way round
+BAT cells cellp gnd
+Q4 ao3401a gnd vp cellp
+C3 c 10u vp gnd
+# Button: one short charging pulse per press, however long it is held
+S1 button btn gnd
+R9 r 1k btn btnn
+R2 r 1M vp btnn
+C2 c 470n btnn pg
+C5 c 100n vp pg
+R3 r 2.2M vp pg
+Q1 ao3401a pg vp chg
+R4 r 120 chg tc
+# Timer: C1 is charged to a level set by D1 + D2, discharges through R1
+# D1 is not one of the lamp LEDs, it sits on the board as a voltage reference
+C1 cp 470u tc gnd
+D1 led tc dm
+D2 1n4148 dm gnd
+R1 r 430k tc gnd
+# Control: Q2 compares, Q3 drives the LEDs, R7/R8 feed back the light level
+R5 r 1M tc nb
+C4 c 10n nb gnd
+Q2 mmbta06 nb ne ng
+R6 r 1M vp ng
+Q3 ao3401a ng vp rail
+R7 r 100k fb ne
+R8 r 12k ne gnd
+# Four lamp LEDs, D6 also gives the feedback signal
+R10 r 820 rail a1
+D3 led a1 gnd
+R11 r 820 rail a2
+D4 led a2 gnd
+R12 r 820 rail a3
+D5 led a3 gnd
+R13 r 680 rail fb
+R14 r 120 fb a4
+D6 led a4 gnd

@@ -1,0 +1,23 @@
+1	NO	Pure introduction; title and the rest say the same
+2	NO	Place and users only; button, time and brightness are given elsewhere
+3	NO	Red is still in the title and in "red LEDs"; this is only the reason
+4	NO	"Press it" and "the button" remain; one button would still be drawn
+5	NO	Pressing to switch on is obvious from the rest; light at once is the natural result
+6	NO	"The full three minutes" and "between two and four" remain
+7	NO	Borderline: "fading" and "the fading looks calm" remain, so most still fade over roughly ten seconds; the length would scatter more
+8	NO	Simple RC timer recharged by the button restarts anyway, and that is the usual circuit; only a few with a 555-type one-shot would ignore the second press
+9	NO	Nobody would add an off function; pressing again is already defined as restart
+10	YES	Most would let the button charge the timing capacitor directly, so a held or blocked button keeps the light on and drains the batteries instead of timing out
+11	NO	Brightness is still described by bed edge, slippers and door handle
+12	NO	A few red LEDs, not lighting a room, a year of battery life lead to a similar few milliamps
+13	NO	Red and small remain; designers would choose a few LEDs anyway
+14	NO	Batteries still clear from the rest; most would pick two or three AA cells, and the light behaves the same to the user
+15	NO	A year of battery life without a mentioned switch still forces near-zero standby current
+16	NO	"Practically nothing" in standby remains and LED current stays small; life comes out near a year anyway
+17	NO	Simple analogue timer with LEDs and resistors dims gradually by itself; most would check low battery anyway
+18	NO	Borderline: reverse polarity protection is routine for user-changed cells, most would add it unasked; some would leave it out to save cost
+19	NO	Repairable in twenty years and no special part still point to discrete parts; behaviour the same even with a controller
+20	NO	No microcontroller and ordinary parts remain; affects choice of parts, not behaviour
+21	NO	Only a tolerance; designers would aim at three minutes anyway and land within it
+22	NO	Reliability, calm fade and low cost are repeated or taken for granted
+23	NO	Quantity affects cost and manufacture, not behaviour

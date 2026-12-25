@@ -1,0 +1,35 @@
+# Red night light: press -> 3 min light -> soft fade -> off (three AA cells)
+# --- supply, protected against cells put in the wrong way round
+BAT cells bat gnd
+Q1 ao3401a gnd vdd bat
+C1 c 10u vdd gnd
+# --- button: each press gives one short pulse, however long it is held
+S1 button vdd btn
+R1 r 470k btn gnd
+C2 c 100n btn trg
+R2 r 1M trg gnd
+Q2 ao3400a trg gnd chg
+R3 r 33 tim chg
+# --- timing: C3 is filled by the pulse and emptied by R4
+C3 cp 220u vdd tim
+R4 r 1M vdd tim
+# --- comparison with a fixed fraction of the battery voltage
+Q3 mmbta06 tim em vdd
+Q4 mmbta06 ref em gate
+R5 r 1M em gnd
+R6 r 1M top ref
+R7 r 1.5M ref gnd
+# --- light output; D1 shapes the fade, Q6 and R12 hold the current
+R13 r 4.7 vdd fb
+D1 ss34 fb top
+Q5 ao3401a gate top drv
+R8 r 2.2M vdd gate
+C4 c 22n vdd gate
+R9 r 47 drv a1
+R10 r 47 drv a2
+R11 r 47 drv a3
+D2 led a1 sen
+D3 led a2 sen
+D4 led a3 sen
+R12 r 39 sen gnd
+Q6 mmbta06 sen gnd ref

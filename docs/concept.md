@@ -47,7 +47,7 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Twenty ideas, tried
+## Twenty-one ideas, tried
 
 What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
@@ -546,9 +546,31 @@ Somebody who did not know what for has ordered a night light with three AA cells
 **Alike does not mean clear.** Afterwards we had the one who ordered answer all 83 questions of the readers. 17 are about something that they care about and had not written: that no glow stays in the end, that the cells last rather than that it shines brightly, that one cell the wrong way round breaks nothing. No board gives a hint of these, for all five do the same there, and mostly what is wanted. Designers share their habits, and what all of them take for granted no difference shows.
 A reader needs less than a minute to ask about it, and a board takes five to eight.
 
-**What this does not show.** The five are of one kind, as were the persons of ideas 18 and 19, and may be more alike than five people would be. The order was a good one, too. We have not tried a bad one, so we do not know whether the judge would have found a gap in that.
+**What this does not show.** The five are of one kind, as were the persons of ideas 18 and 19, and may be more alike than five people would be. The order was a good one, too. Whether the judge finds a gap in a worse one shows [the next idea](#21-strike-out-a-sentence).
 
 **What it leaves** is a judge for boards that somebody has only written down as a list of parts. It has caught one promise: a designer says of their light that it only gets dimmer down to 2.4 V, and with some tolerances it stays dark there.
+
+### 21. Strike out a sentence
+
+Take the order for the night light, leave out one sentence, and have it drawn again. Where the boards stay as they are nobody needed it, and where they fall apart it carried weight.
+*Dead if* they stay alike whichever sentence goes, or if a reader of the order names the same ones.
+
+Four sentences that stand only once in the order, and three new designers for each, who did not know that something was missing. [The judge](../crates/gruenspan-parts/examples/strike/main.rs) held their twelve boards against the five for the whole order. Two readers got the whole order and said of each sentence whether anything would change without it.
+
+| left out | boards that fell out | we had guessed | both readers |
+|---|---|---|---|
+| "If somebody holds the button down, … nothing bad should happen." | **3 of 3**: it shines for as long as the button is held | yes | yes |
+| "If you press the button again …, you get the full three minutes again" | 0 of 3 | no | no |
+| "… it must use practically nothing while it is just standing there." | 1 of 3: 8 uA | no | no |
+| "People will also put the batteries in the wrong way round …" | 0 of 3: all keep them out | yes | no |
+
+**The idea is dead.** Each reader was right about all four, within half a minute. Twelve boards took five minutes each to say the same.
+
+**It does answer what the idea before had left open.** Such boards can fall apart, and the judge sees it: one sentence less, and all three do something that none of the five did. So the five were alike because the order was clear where it had to be, and because designers do much without being told. That cells may be put in the wrong way round nobody has to tell them.
+
+**Weight is not worth.** The one who ordered had told us before, among the [83 answers](../crates/gruenspan-parts/examples/order/answers.tsv), that a stuck button may keep the light on or not, either is fine. The one sentence that changes what is delivered changes what they do not mind. And of the three who left it that way, only one tells the customer that a book on the button empties the cells within a week.
+
+**What it does not show:** three of a kind for each sentence are few, and the readers are of the same kind as the designers. They may know so well what these will do because they would do it, too.
 
 ### By-products
 
@@ -580,7 +602,7 @@ Nothing of this has been held against a real board. And the methods are not new:
 
 Each with the experiment that could kill it.
 
-- **Strike out a sentence.** Take an order, leave out one sentence at a time, and have it drawn again. Where the boards stay as they are, nobody needed the sentence, and where they fall apart it carried weight. It would also show whether such boards can fall apart at all. *Dead if* they stay alike whichever sentence goes, or if a reader of the order names the same ones.
+- **Guess first, then play.** Three times running somebody who only read has done as well as the simulation. So where is it worth its time? Let a reader say from the list of parts alone what each board will do in each scene, and how sure they are, and play it afterwards. There are 17 boards for one order to try it with. *Dead if* the reader is right nearly everywhere, or if what they are sure of is wrong as often as the rest, so that all has to be played anyway.
 
 ## What is taken over from Leiterbahn
 
@@ -683,6 +705,8 @@ Each with the experiment that could kill it.
     *Done (2026-12-25):* it finds the same, see above. It stays as the judge of tests, whoever has thought of them.
 22. **An order and its answers**: do five boards for one order show what it does not say? *Go on if* a difference is a sentence that is missing, and no reader asks for it.
     *Done (2026-12-25):* no, see above. Whoever has an order lets somebody read it who may ask.
+23. **An order with a sentence less**: do the boards show which sentences carry weight? *Go on if* they do, and no reader knows it beforehand.
+    *Done (2026-12-25):* they do, and both readers knew it, see above.
 
 ## Risks
 

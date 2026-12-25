@@ -1,0 +1,45 @@
+# Red night light, 3 x AA. Nets: batp = battery plus, vcc = supply behind the reverse-polarity FET
+# --- supply and protection against reversed cells
+BAT cells batp gnd
+Q1 ao3401a gnd vcc batp
+C1 c 10u vcc gnd
+# --- button: one pulse per press, however long it is held
+R1 r 100 vcc btn
+S1 button btn p
+C2 c 100n p gnd
+R2 r 1M p gnd
+C3 c 100n p trg
+R3 r 1M trg gnd
+# --- three-minute timer: the pulse empties C4, R5 fills it again
+Q2 ao3400a trg gnd tdis
+R4 r 22 t tdis
+C4 cp 220u t gnd
+R5 r 1M vcc t
+# --- comparator: t against a fixed fraction of vcc, R9 gives hysteresis
+R6 r 4.7M vcc ref
+R7 r 3.6M ref gnd
+Q3 mmbta06 t e vcc
+Q4 mmbta06 ref e cmp
+R8 r 2.2M e gnd
+R10 r 10M vcc cmp
+Q5 ao3401a cmp vcc on
+R9 r 10M on ref
+# --- fade: C5 is held full while the timer runs, then empties through R12
+R11 r 2.2k on f
+C5 cp 100u f gnd
+R12 r 390k f gnd
+# --- LED driver: Q10 holds the emitter voltage at one Vbe
+Q6 mmbta06 f b c6
+# limits the base drive, so that nearly empty cells only make the light dimmer
+R17 r 4.7k vcc c6
+R13 r 100k b gnd
+Q7 mmbta06 b e1 k1
+Q8 mmbta06 b e2 k2
+Q9 mmbta06 b e3 k3
+R14 r 150 e1 gnd
+R15 r 150 e2 gnd
+R16 r 150 e3 gnd
+Q10 mmbta06 e1 gnd f
+D1 led vcc k1
+D2 led vcc k2
+D3 led vcc k3

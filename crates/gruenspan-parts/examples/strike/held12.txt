@@ -1,0 +1,27 @@
+# Red night light: 3 AA cells, one button, about 3 minutes on, then a soft fade
+# Supply and protection against reversed cells (P-MOSFET, drain to the cells)
+BAT cells batp gnd
+Q1 ao3401a gnd vcc batp
+C1 c 10u vcc gnd
+# Timer: the button fills C2, R2 (and R3) empty it slowly
+S1 button vcc press
+R1 r 100 press time
+C2 cp 100u time gnd
+R2 r 1.2M time gnd
+# Control amplifier: Q2 compares C2 with the drop across D1, Q3 drives the LEDs
+R3 r 3.3M time ctl
+C3 c 22n ctl gnd
+Q2 mmbta06 ctl foot gate
+R4 r 1M vcc gate
+Q3 ao3401a gate vcc ledp
+# LEDs, each with its own resistor so that they share the current
+D2 led ledp k1
+D3 led ledp k2
+D4 led ledp k3
+R5 r 47 k1 sense
+R6 r 47 k2 sense
+R7 r 47 k3 sense
+# Current limit: Q4 holds the total LED current at about 12 mA
+R8 r 43 sense foot
+D1 ss34 foot gnd
+Q4 mmbta06 sense foot ctl

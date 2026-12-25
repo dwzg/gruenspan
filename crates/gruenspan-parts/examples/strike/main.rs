@@ -25,6 +25,16 @@
 //! - one of the two readers is right about all four.
 //!
 //! Our guess: `held` and `round` carry weight, two of three boards each. `again` does not, as the simplest timer begins again by itself, and `rest` does not, as the cells have to last a year anyway. The readers say that all of `held`, `again` and `round` do, so each is wrong once, and the idea lives.
+//!
+//! **What came of it.** It is dead, by the second rule. [As played](played.md):
+//! - `held` carries weight: all three boards shine for as long as the button is stuck, and none of the five did.
+//! - `again` does not: all three begin again. Two take 18 uA with a stuck button and not 8, and one of these has a transistor that gets 1.9 V from emitter to collector. None of that is about the second push.
+//! - `rest` does not: one of three takes 8 uA, the other two take next to nothing.
+//! - `round` does not: all three keep out cells that are the wrong way round, though nobody has said a word of it.
+//!
+//! Both readers ([one](forecast1.tsv), [two](forecast2.tsv)) have said just that, yes to `held` and no to the other three. We were wrong about `round`, and about the readers.
+//!
+//! `cargo run --release -p gruenspan-parts --example strike -- <the five> <others>…` holds other boards against the five.
 #[path = "../order/board.rs"]
 mod board;
 #[path = "../order/play.rs"]

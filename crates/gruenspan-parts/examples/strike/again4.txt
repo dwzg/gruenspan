@@ -1,0 +1,50 @@
+# Red night light: press -> 3 min light -> about 15 s fade. 3 x AA, no standby consumers.
+
+# --- supply, reverse-battery protection (gate, source, drain) ---
+BAT cells bat gnd
+Q1 ao3401a gnd vdd bat
+C1 c 10u vdd gnd
+
+# --- button: only the pressing edge counts, a held button does nothing further ---
+S1 button btn gnd
+R1 r 220k vdd btn
+C2 c 100n btn trig
+R2 r 1M vdd trig
+Q2 ao3401a trig vdd chg
+R3 r 22 chg tim
+
+# --- three-minute timer: C3 is charged by the press, trimmed by Q3 to about 2.5 V,
+#     then runs down through R5+R6 until Q4 lets go at about 0.5 V ---
+C3 cp 470u tim gnd
+R4 r 4k7 tim clp
+Q3 mmbta06 div gnd clp
+R5 r 200k tim div
+R6 r 51k div gnd
+R7 r 1M tim tb
+Q4 mmbta06 tb gnd ton
+R8 r 1M vdd ton
+Q5 ao3401a ton vdd von
+
+# --- fade: C4 is held charged while the timer runs, then runs down through R10 ---
+R9 r 10k von ref
+Q6 mmbta06 ref fade von
+C4 cp 220u fade gnd
+R10 r 160k fade gnd
+
+# --- LED current: follows C4, limited by Q9 to about 0.6 V / R13 ---
+R11 r 1k vdd drv
+Q7 mmbta06 fade ob drv
+R12 r 100k ob gnd
+Q8 mmbta06 ob sns led
+R13 r 33 sns gnd
+Q9 mmbta06 sns gnd ref
+
+# --- LEDs ---
+D1 led vdd k1
+D2 led vdd k2
+D3 led vdd k3
+D4 led vdd k4
+R14 r 68 k1 led
+R15 r 68 k2 led
+R16 r 68 k3 led
+R17 r 68 k4 led

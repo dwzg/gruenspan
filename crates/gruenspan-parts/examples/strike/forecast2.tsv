@@ -1,0 +1,23 @@
+1	NO	only an introduction; the rest describes the night light fully
+2	NO	place and users are background; button, light and time are set elsewhere
+3	NO	red is still given by "red LEDs"; the rest is only the reason why
+4	NO	the button is still named in other sentences; one push button is the obvious choice
+5	NO	anyone would make a push-button light come on at once on pressing
+6	NO	"full three minutes" and "between two and four" still give the time
+7	YES	a fade is still mentioned, but its length is not; many would take what the RC gives or a few seconds, not 10-20 s
+8	NO	the usual discrete RC timer is recharged by every press, so it restarts anyway
+9	NO	no off function is asked for anywhere, and a second press already means restart
+10	YES	most would let the button simply hold the timing capacitor charged, so a held button keeps the light on and drains the cells instead of timing out
+11	NO	the next sentence and "small night light" already imply low brightness
+12	NO	a dim light from a few red LEDs at some mA would come out anyway, about as bright
+13	NO	red and a few LEDs is the obvious choice; the number was left open anyway
+14	NO	batteries are still implied; most would pick two to four AA cells, and the light would act the same
+15	NO	a year on batteries with a push button forces near-zero standby anyway
+16	NO	near-zero standby and a few mA for three minutes give a year or more anyway
+17	NO	a simple RC and transistor circuit dims gradually with weak cells anyway
+18	NO	a close call, but most experienced designers put reverse protection in a consumer battery device unasked
+19	NO	"doesn't depend on one special part" still steers to discrete parts; behaviour would be the same even otherwise
+20	NO	ordinary parts without a microcontroller already lead to the same circuit
+21	NO	only a tolerance; they would aim at three minutes and land within it anyway
+22	NO	reliability, calm fade and low cost are stated or taken for granted elsewhere
+23	NO	quantity affects parts and assembly choice, not behaviour

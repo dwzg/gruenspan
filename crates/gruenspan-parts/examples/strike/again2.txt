@@ -1,0 +1,42 @@
+# Red night light, 3 x AA, about 3 minutes on, then a slow fade
+# --- supply, reverse battery protection (body diode points drain -> source) ---
+BAT cells batp gnd
+Q1 ao3401a gnd vb batp
+C4 c 100n vb gnd
+# --- button: only the moment of pressing counts, holding does nothing more ---
+S1 button btn gnd
+R1 r 220k vb btn
+C3 c 100n btn trg
+C5 c 100n btn gnd
+R2 r 1M vb trg
+# --- press pulse fills the timing capacitor C1 and the fade capacitor C2 ---
+Q2 ao3401a trg vb kick1
+R3 r 47 kick1 tim
+C1 cp 220u tim gnd
+Q3 ao3401a trg vb kick2
+R4 r 100 kick2 ref
+C2 cp 220u ref gnd
+# --- three-minute timer: C1 discharges until Q4 lets go ---
+R5 r 470k tim gnd
+R6 r 1M tim tb
+Q4 mmbta06 tb gnd hold
+R7 r 1M vb hold
+# --- as long as the timer runs, Q5 keeps C2 filled ---
+Q5 ao3401a hold vb vsw
+R8 r 22k vsw ref
+# --- C2 empties through R9: this is the fade ---
+R9 r 180k ref gnd
+# --- LED current sink, Q8 limits it to about 0.6 V / R12 ---
+R10 r 4k7 vb c6
+Q6 mmbta06 ref drv c6
+R11 r 100k drv gnd
+Q7 mmbta06 drv sns ledk
+R12 r 43 sns gnd
+Q8 mmbta06 sns gnd ref
+# --- LEDs, about 5 mA each ---
+D1 led vb k1
+D2 led vb k2
+D3 led vb k3
+R13 r 47 k1 ledk
+R14 r 47 k2 ledk
+R15 r 47 k3 ledk
