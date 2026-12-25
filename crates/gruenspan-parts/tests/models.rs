@@ -79,7 +79,14 @@ fn a_surge_stopper_leaves_what_its_datasheet_says() {
     for tvs in [Tvs::SMCJ18A, Tvs::SMCJ33A, Tvs::SMCJ18CA] {
         // so that it takes its most when it leaves its most
         let load = (100.0 - tvs.leaves.hi) / tvs.takes.hi;
-        let seen = stopped(tvs, pins, 100.0, load);
+        let mut c = Circuit::new();
+        let (d, r) = (c.part("d", tvs), c.part("r", Resistor { ohms: ohms(load) }));
+        c.join((r.b, d.cathode));
+        c.ground(d.anode);
+        // up within 10 us and down to half within 1 ms, as the datasheet has it: what lasts makes it hot, and then it leaves more
+        let surge = Wave::Points(vec![(0.0, 0.0), (1e-4, 0.0), (1.1e-4, 100.0), (1.1e-3, 50.0), (2e-3, 0.0)]);
+        let runs = Sim::new(&c).drive(r.a, surge).corners(6, seconds(2e-3), seconds(2e-6)).unwrap();
+        let seen: Vec<_> = runs.iter().map(|t| t.of(d.cathode).at(1.15e-4)).collect();
         all_within(&seen, tvs.breaks.lo, tvs.leaves.hi + 1.5, "in a surge");
         assert!(seen.iter().any(|v| *v > tvs.leaves.hi - 1.5), "{seen:?}: none near {}", tvs.leaves);
         let quiet = stopped(tvs, pins, tvs.passes.hi, 1e3);

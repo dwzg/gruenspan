@@ -235,6 +235,8 @@ pub struct Capacitor {
     pub quick: bool,
     /// What it has in series with itself.
     pub loses: Option<Ohms>,
+    /// How much ripple it stands, in its mean, at 120 Hz.
+    pub ripple: Option<Amps>,
 }
 
 impl Capacitor {
@@ -247,6 +249,7 @@ impl Capacitor {
             value: format!("{} {stands}V", short(farads_)),
             quick: true,
             loses: None,
+            ripple: None,
         }
     }
 
@@ -262,6 +265,7 @@ impl Capacitor {
     /// For 35 V or more, 6.3 mm wide and 5.4 high where nothing else is said.
     pub fn electrolytic(farads_: f64, stands: f64) -> Self {
         let footprint = "Capacitor_SMD:CP_Elec_6.3x5.4";
+        let ripple = Self::RIPPLES.iter().find(|r| (r.0 * 1e-6 / farads_ - 1.0).abs() < 1e-6 && r.1 == stands);
         // at 120 Hz. With what is quicker it loses less, and nobody says how much
         let ohms = ohms(1e-3).to(LOSES / (TAU * 120.0 * farads_)).source(sheet!(RVT, "page 1: tan 0.14 from 35 V up"));
         Capacitor {
@@ -270,6 +274,7 @@ impl Capacitor {
             quick: false,
             farads: farads(farads_).tol(0.2).drifts(0.3, ELECTROLYTIC),
             loses: Some(ohms.drifts(2.0, ELECTROLYTIC)),
+            ripple: ripple.map(|r| amps(r.2).source(sheet!(RVT, "page 6"))),
             ..Self::ceramic(farads_, stands)
         }
     }
@@ -283,6 +288,9 @@ impl Capacitor {
     pub fn size_10x11(self) -> Self {
         Capacitor { footprint: "Capacitor_SMD:CP_Elec_10x10.5", ..self }
     }
+
+    /// (microfarads, volts, amps): of those that are in stock.
+    const RIPPLES: &[(f64, f64, f64)] = &[(22.0, 63.0, 0.028), (47.0, 63.0, 0.063)];
 
     const STOCK: Stock = &[
         ("100n", "C49678", "CC0805KRX7R9BB104"),
@@ -312,6 +320,12 @@ impl Part for Capacitor {
     fn ratings(&self, pins: &TwoPins) -> Vec<Rating> {
         vec![Rating { from: pins.a, to: pins.b, volts: self.stands }]
     }
+    fn limits(&self, _: &TwoPins) -> Vec<Limit> {
+        // what its ripple makes of heat in the most that it has in series
+        let heat =
+            self.ripple.zip(self.loses).map(|(i, r)| watts(i.hi * i.hi * r.hi).source(sheet!(RVT, "pages 1 and 6")));
+        heat.map(Limit::Heat).into_iter().collect()
+    }
     fn roles(&self, pins: &TwoPins) -> Vec<Role> {
         if self.quick { vec![Role::Decouples(pins.a, pins.b, self.farads)] } else { vec![] }
     }
@@ -325,6 +339,10 @@ impl Spice<TwoPins> for Capacitor {
         let inner = deck.inner("foil");
         deck.capacitor(&a, &inner, self.farads);
         deck.resistor(&inner, &b, ohms);
+        // it leaks 0.01 of what it holds in each second, at the most
+        let leaks =
+            gruenspan::ohms(100.0 / self.farads.mid()).to(1e9).source(sheet!(RVT, "page 1: 0.01 CV after two minutes"));
+        deck.resistor(&a, &b, leaks);
     }
 }
 
@@ -345,13 +363,15 @@ impl Coil22u {
     pub const RESISTANCE: Ohms = ohms(0.129).to(0.168).source(sheet!(SWPA, "page 12"));
     /// Where it has lost some 30 % of its inductance.
     pub const SATURATES: Amps = amps(1.6).source(sheet!(SWPA, "pages 12 and 20"));
+    /// For good: then it is 40 K hotter than what is around it.
+    pub const CARRIES: Amps = amps(1.5).source(sheet!(SWPA, "pages 12 and 20"));
 }
 
 impl Part for Coil22u {
     type Pins = TwoPins;
     sold_as!("L", "Inductor_SMD:L_Sunlord_SWPA5040S", "22u", "C68434", "SWPA5040S220MT");
     fn limits(&self, pins: &TwoPins) -> Vec<Limit> {
-        vec![Limit::Peak(pins.a, Self::SATURATES.either_way())]
+        vec![Limit::Peak(pins.a, Self::SATURATES.either_way()), Limit::Steady(pins.a, Self::CARRIES.either_way())]
     }
     fn roles(&self, pins: &TwoPins) -> Vec<Role> {
         vec![Role::Chokes(pins.a, pins.b, Self::INDUCTANCE)]
@@ -361,8 +381,13 @@ impl Part for Coil22u {
 
 impl Spice<TwoPins> for Coil22u {
     fn spice(&self, pins: &TwoPins, deck: &mut Deck) {
-        let inner = deck.inner("coil");
-        deck.inductor(&deck.net(pins.a), &inner, Self::INDUCTANCE);
+        let (a, core, inner) = (deck.net(pins.a), deck.inner("core"), deck.inner("coil"));
+        deck.inductor(&a, &core, Self::INDUCTANCE);
+        let linear = deck.element('V', format!("{core} {inner} 0"));
+        // Beside it flows what a core that is full lets through: with `SATURATES`, or with the typical 1.8 A, a bit more current takes 30 % less voltage. How it goes on from
+        // there is read off the curves of its sisters (page 24), which fall steeply
+        let full = deck.pick(Self::SATURATES.with(amps(1.8))) / (1.0 + 3.0 / 35.0);
+        deck.element('B', format!("{a} {inner} I = i({linear})*{:e}*i({linear})^4", 3.0 / 35.0 / full.powi(4)));
         deck.resistor(&inner, &deck.net(pins.b), Self::RESISTANCE);
     }
 }
@@ -385,8 +410,8 @@ macro_rules! diodes {
                 blocks.map(|v| Rating { from: pins.cathode, to: pins.anode, volts: v.up_to() }).into_iter().collect()
             }
             fn limits(&self, pins: &DiodePins) -> Vec<Limit> {
-                let limits: fn(Pin) -> Vec<Limit> = $limits;
-                limits(pins.anode)
+                let limits: fn(Pin, Pin) -> Vec<Limit> = $limits;
+                limits(pins.cathode, pins.anode)
             }
             fn roles(&self, pins: &DiodePins) -> Vec<Role> {
                 vec![Role::Rectifies(pins.anode, pins.cathode)]
@@ -396,63 +421,141 @@ macro_rules! diodes {
 
         impl Spice<DiodePins> for $name {
             fn spice(&self, pins: &DiodePins, deck: &mut Deck) {
-                let model: fn(&mut Deck) -> String = $model;
-                let model = model(deck);
-                let model = deck.model(&model);
-                deck.element('D', format!("{} {} {model}", deck.net(pins.anode), deck.net(pins.cathode)));
+                let model: fn(&mut Deck, &str, &str) = $model;
+                let (a, k) = (deck.net(pins.anode), deck.net(pins.cathode));
+                model(deck, &a, &k);
             }
         }
     )*};
 }
 
-/// So many volts at 5 mA, and so many ohms more or less from there.
-fn zener(deck: &mut Deck, clamps: Volts, ohms: Ohms) -> String {
-    format!("D(is=1n n=1.8 bv={} ibv=5m rs={} cjo=80p)", deck.pick(clamps), deck.pick(ohms))
+/// One diode from `a` to `k`, by its model.
+fn diode(deck: &mut Deck, a: &str, k: &str, model: &str) {
+    let model = deck.model(model);
+    deck.element('D', format!("{a} {k} {model}"));
+}
+
+/// Something that is on or off and stays so: on once `what` has come up to `on`, off once it is down to `off`. Returns the net that is at 1 V while it is on. It takes some `long` seconds to
+/// change its mind, as a simulator does not like what jumps.
+fn stays(deck: &mut Deck, name: &str, what: &str, [off, on]: [f64; 2], long: f64) -> String {
+    let net = deck.inner(name);
+    // what it is adds to what it sees, so that it falls to one side
+    let goes = format!("max(0, min(1, ({what}-{on:e}+{:e}*v({net}))/{:e}))", 1.1 * (on - off), 0.1 * (on - off));
+    deck.element('B', format!("0 {net} I = 1u*({goes}-v({net}))/{long:e}"));
+    deck.capacitor(&net, "0", farads(1e-6));
+    net
+}
+
+/// It stops a voltage from `k` to `a`: so many volts with so many amps, and from there on so many ohms.
+struct Stop {
+    volts: f64,
+    with: f64,
+    ohms: f64,
+    /// So much later for each kelvin that it has made itself hotter, in parts of the voltage.
+    later: f64,
+}
+
+/// What stops a voltage, one way or both ways, and does so later when it is hot. Its heat runs off over stages of (kelvin per watt, seconds).
+fn stops(deck: &mut Deck, a: &str, k: &str, stop: Stop, both: bool, stages: &[(f64, f64)]) {
+    // A bend without a corner, half a tenth of a volt wide, that goes over into a straight line
+    const WIDE: f64 = 0.05;
+    let shift = WIDE * ((stop.with * stop.ohms / WIDE).exp() - 1.0).ln();
+    // the heat goes through all stages, one after the other: the first end of the first is as hot as all of it
+    let hot = |n: usize| if n == stages.len() { "0".into() } else { deck.inner(&format!("hot{n}")) };
+    let nets: Vec<String> = (0..=stages.len()).map(hot).collect();
+    let bv = format!("{:e}*(1+{:e}*v({}))", stop.volts, stop.later, nets[0]);
+    let flows = |from: &str, to: &str| {
+        // ln(1+exp(x)), and so that nothing large has to go into exp: ngspice does not go beyond exp(228) and does not say so
+        let x = format!("((v({from})-v({to})-{bv}+{shift:e})/{WIDE})");
+        format!("{:e}*(max({x},0)+ln(1+exp(-abs({x}))))", WIDE / stop.ohms)
+    };
+    let mut all = flows(k, a);
+    if both {
+        all = format!("({all}-{})", flows(a, k));
+    }
+    let way = deck.inner("stops");
+    deck.element('B', format!("{k} {way} I = {all}"));
+    let meter = deck.element('V', format!("{way} {a} 0"));
+    deck.element('B', format!("0 {} I = abs((v({k})-v({a}))*i({meter}))", nets[0]));
+    for ((ohms, long), ends) in stages.iter().zip(nets.windows(2)) {
+        deck.element('R', format!("{} {} {ohms:e}", ends[0], ends[1]));
+        deck.element('C', format!("{} {} {:e}", ends[0], ends[1], long / ohms));
+    }
 }
 
 diodes! {
     /// 1 A, 1000 V, slow.
     M7 { "D", "Diode_SMD:D_SMA", "M7", "C95872", "M7",
         blocks Some(volts(1000.0).source(sheet!(M7, "page 1"))),
-        limits |a| vec![
+        limits |_, a| vec![
             Limit::Steady(a, M7::CARRIES.up_to()),
             Limit::Surge(a, amps(30.0).source(sheet!(M7, "page 1")), HALF_WAVE),
+            // 16 A ten times and 9 A a hundred times, at 60 Hz: the same heat in one half sine as long as all of that
+            Limit::Surge(a, amps(11.3).source(sheet!(M7, "page 2, figure 5")), seconds(0.167)),
+            Limit::Surge(a, amps(6.4).source(sheet!(M7, "page 2, figure 5")), seconds(1.67)),
         ],
-        model |_| "D(is=1n n=1.8 rs=0.05 cjo=15p)".into() }
+        model |d, a, k| diode(d, a, k, "D(is=1n n=1.8 rs=0.05 cjo=15p)") }
     /// Small and fast.
     Diode4148 { "D", "Diode_SMD:D_SOD-123", "1N4148W", "C81598", "1N4148W",
-        blocks Some(volts(75.0).source(sheet!(D4148, "page 1"))),
-        limits |a| vec![
+        blocks Some(volts(100.0).source(sheet!(D4148, "page 1, VRM"))),
+        limits |k, a| vec![
+            Limit::Across(k, a, volts(75.0).source(sheet!(D4148, "page 1, VR")).up_to()),
             Limit::Steady(a, amps(0.15).source(sheet!(D4148, "page 1")).up_to()),
-            Limit::Peak(a, amps(1.0).source(sheet!(D4148, "page 1, for 1 ms")).up_to()),
+            Limit::Peak(a, amps(4.0).source(sheet!(D4148, "page 1, for 1 us")).up_to()),
+            // 1 A for 1 ms and 0.5 A for 1 s, all the time as much: a half sine as long is as hot with 1.41 times that
+            Limit::Surge(a, amps(1.41).source(sheet!(D4148, "page 1")), seconds(1e-3)),
+            Limit::Surge(a, amps(0.707).source(sheet!(D4148, "page 1")), seconds(1.0)),
             Limit::Heat(watts(0.4).source(sheet!(D4148, "page 1"))),
         ],
-        model |_| "D(is=1n n=1.8 rs=0.05 cjo=2p)".into() }
+        // 0.71 V at 1 mA, 1.03 at 100 mA and 1.5 at 0.43 A: page 2, forward characteristics
+        model |d, a, k| diode(d, a, k, "D(is=0.1n n=1.7 rs=1.2 cjo=2p)") }
     /// 100 V, 1 A, with little leakage when hot.
     SchottkyPmeg10010 { "D", "Diode_SMD:Nexperia_CFP3_SOD-123W", "PMEG10010ELR", "C179426", "PMEG10010ELRX",
         blocks Some(volts(100.0).source(sheet!(PMEG10010, "page 2, table 5"))),
-        limits |a| vec![
-            Limit::Steady(a, amps(1.0).source(sheet!(PMEG10010, "page 2, table 5")).up_to()),
+        limits |_, a| vec![
+            Limit::Steady(a, amps(1.4).source(sheet!(PMEG10010, "page 2, table 5: direct current")).up_to()),
             Limit::Surge(a, amps(50.0).source(sheet!(PMEG10010, "page 2, table 5")), HALF_WAVE),
+            Limit::Heat(watts(0.68).source(sheet!(PMEG10010, "page 2, table 5, on FR4 with the usual pads"))),
         ],
-        model |_| "D(is=1u n=1.05 rs=0.08 cjo=80p)".into() }
+        // Two side by side: 0.36 V at 1 mA, 0.50 at 0.1 A, 0.71 at 1 A, 0.80 at 3 A and 0.89 at 10 A, against 0.35, 0.505, 0.71, 0.82 and 0.96 by table 7 and figure 4. By the table it may be
+        // 60 mV more
+        model |d, a, k| {
+            let more = d.pick(volts(0.0).to(0.06).source(sheet!(PMEG10010, "page 5, table 7")));
+            let less = (-more / (1.05 * 0.02585)).exp();
+            diode(d, a, k, &format!("D(is={:e} n=1.05 rs=0.2 cjo=80p)", 2e-9 * less));
+            diode(d, a, k, &format!("D(is={:e} n=1.05 rs=0.008)", 5e-13 * less));
+            d.element('R', format!("{a} {k} 2.5e9")); // 40 nA at 100 V
+        } }
     /// 40 V, 3 A, and leaks when hot.
     SchottkySs34 { "D", "Diode_SMD:D_SMA", "SS34", "C8678", "SS34",
         blocks Some(volts(40.0).source(sheet!(SS34, "page 1"))),
-        limits |a| vec![
+        limits |_, a| vec![
             Limit::Steady(a, amps(3.0).source(sheet!(SS34, "page 1")).up_to()),
             Limit::Surge(a, amps(80.0).source(sheet!(SS34, "page 1")), HALF_WAVE),
         ],
-        model |_| "D(is=1u n=1.02 rs=0.04 cjo=300p)".into() }
+        model |d, a, k| diode(d, a, k, "D(is=1u n=1.02 rs=0.04 cjo=300p)") }
     /// 12 V at 5 mA.
     Zener12 { "D", "Diode_SMD:D_SOD-323", "BZT52C12S", "C14643", "BZT52C12S",
         blocks None,
-        limits |_| vec![Limit::Heat(watts(0.2).source(sheet!(BZT52, "page 1")))],
-        model |d| zener(d, Zener12::CLAMPS, ohms(5.0).to(25.0)) }
+        limits |_, _| vec![Limit::Heat(watts(0.2).source(sheet!(BZT52, "page 1")))],
+        model |d, a, k| {
+            let per_kelvin = d.pick(volts(6e-3).to(10e-3).source(sheet!(BZT52, "page 2")));
+            let (volts, ohms) = (d.pick(Zener12::CLAMPS), d.pick(ohms(5.0).to(25.0)));
+            // 625 K/W (page 1). How long it takes nobody says: a second is a guess, for some 2 mg of it
+            stops(d, a, k, Stop { volts, with: 5e-3, ohms, later: per_kelvin / volts }, false, &[(625.0, 1.0)]);
+            diode(d, a, k, "D(is=1n n=1.8 rs=0.5 cjo=80p)");
+        } }
     RedLed { "D", "LED_SMD:LED_0805_2012Metric", "red", "C84256", "NCD0805R1",
         blocks Some(volts(5.0).source(sheet!(LED, "page 1"))),
-        limits |a| vec![Limit::Steady(a, amps(0.025).source(sheet!(LED, "page 1")).up_to())],
-        model |_| "D(is=1e-18 n=2 rs=2)".into() }
+        limits |_, a| vec![
+            Limit::Steady(a, amps(0.025).source(sheet!(LED, "page 1")).up_to()),
+            Limit::Peak(a, amps(0.05).source(sheet!(LED, "page 1, for 0.1 ms")).up_to()),
+        ],
+        model |d, a, k| {
+            // so many volts at 20 mA, 40 mV of them in its resistance
+            let drops = d.pick(volts(1.5).to(2.6).source(sheet!(LED, "page 1")));
+            diode(d, a, k, &format!("D(is={:e} n=2 rs=2)", 0.02 * (-(drops - 0.04) / 0.0517).exp()));
+        } }
 }
 
 /// 5.6 V at 5 mA. LCSC's number for it has not been looked up.
@@ -603,8 +706,12 @@ impl Part for Tvs {
     fn limits(&self, pins: &TvsPins) -> Vec<Limit> {
         // forwards one that works one way is a diode: 200 A for 8.3 ms, page 1
         let back = if self.both_ways { self.takes.hi } else { 200.0 };
+        // what it takes at the most is said for a pulse of 1 ms. Of a shorter one it takes more: 11 kW for 10 us
+        let short = 11e3 / self.leaves.hi;
+        let back = if self.both_ways { short } else { back };
         vec![
-            Limit::Peak(pins.cathode, amps(-back).to(self.takes.hi).source(sheet!(SMCJ, "pages 1 and 2"))),
+            Limit::Peak(pins.cathode, amps(-back).to(short).source(sheet!(SMCJ, "page 1, and page 3, figure 2"))),
+            Limit::Pulse(watts(4000.0).source(sheet!(SMCJ, "page 3, figure 2")), seconds(1e-4)),
             Limit::Pulse(watts(1500.0).source(sheet!(SMCJ, "page 1")), seconds(1e-3)),
             // longer ones by ST's sheet for the same series: page 4, figure 4, which ends at 100 ms
             Limit::Pulse(watts(480.0).source(ST), seconds(10e-3)),
@@ -617,20 +724,21 @@ impl Part for Tvs {
     simulated!();
 }
 
+/// How its heat runs off: 0.1 K/W after 1 ms, 1.5 after 0.1 s, 3.2 after 0.4 s and 75 in the end. (kelvin per watt, seconds)
+const COOLS: [(f64, f64); 5] = [(0.08, 0.5e-3), (0.12, 8e-3), (1.4, 0.12), (5.0, 1.0), (68.4, 30.0)];
+
+/// Littelfuse's sheet, page 1: it breaks 0.1 % later for each kelvin; and page 4, figure 6.
 impl Spice<TvsPins> for Tvs {
     fn spice(&self, pins: &TvsPins, deck: &mut Deck) {
         let (a, k) = (deck.net(pins.anode), deck.net(pins.cathode));
         let rs = (self.leaves.hi - self.breaks.hi) / self.takes.hi;
         let bv = deck.pick(self.breaks);
-        // both ways round it is two of them, and the one that conducts forwards has its share: 0.64 V with 1 mA
-        let (bv, rs) = if self.both_ways { (bv - 0.64, rs / 2.0) } else { (bv, rs) };
-        let model = deck.model(format!("D(is=1n n=1.8 bv={bv} ibv=1m rs={rs:e} cjo=1n)"));
+        stops(deck, &a, &k, Stop { volts: bv, with: 1e-3, ohms: rs, later: 1e-3 }, self.both_ways, &COOLS);
         if self.both_ways {
-            let middle = deck.inner("middle");
-            deck.element('D', format!("{middle} {k} {model}"));
-            deck.element('D', format!("{middle} {a} {model}"));
+            deck.capacitor(&a, &k, farads(0.5e-9));
         } else {
-            deck.element('D', format!("{a} {k} {model}"));
+            // what is in series with its breakdown is not there forwards: 3.5 V at 100 A at the most (page 1)
+            diode(deck, &a, &k, "D(is=1n n=1.4 rs=0.025 cjo=1n)");
         }
     }
 }
@@ -652,20 +760,34 @@ impl Part for Mmbta06 {
     sold_as!("Q", SOT23, "MMBTA06", "C77760", "MMBTA06LT1G");
     fn ratings(&self, pins: &NpnPins) -> Vec<Rating> {
         let stands = volts(-0.5).to(80.0).source(sheet!(MMBTA06, "page 1"));
-        vec![Rating { from: pins.collector, to: pins.emitter, volts: stands }]
+        let back = volts(4.0).source(sheet!(MMBTA06, "page 1")).up_to();
+        vec![
+            Rating { from: pins.collector, to: pins.emitter, volts: stands },
+            Rating { from: pins.emitter, to: pins.base, volts: back },
+        ]
     }
     fn limits(&self, pins: &NpnPins) -> Vec<Limit> {
         vec![
             Limit::Steady(pins.collector, amps(0.5).source(sheet!(MMBTA06, "page 1")).up_to()),
             Limit::Heat(watts(0.225).source(sheet!(MMBTA06, "page 1"))),
+            // where it stands the least, with 80 V. With less it is more
+            Limit::Peak(pins.collector, amps(1.0).source(sheet!(MMBTA06, "page 4, figure 11")).up_to()),
+            Limit::Pulse(watts(8.0).source(sheet!(MMBTA06, "page 4, figure 11")), seconds(1e-3)),
+            Limit::Pulse(watts(4.4).source(sheet!(MMBTA06, "page 4, figure 11")), seconds(10e-3)),
+            Limit::Pulse(watts(2.0).source(sheet!(MMBTA06, "page 4, figure 11")), seconds(0.1)),
         ]
     }
     simulated!();
 }
 
+/// How much it amplifies: from the least, 100 times at 10 and at 100 mA (page 2), and 30 at 500 mA, to what is typical, 260 times at 10 mA, 150 at 100 mA, 26 at 500 mA (page 3, figure 5). What it holds in its base
+/// makes it turn off 1 us late with 15 mA (figure 4), and what its junctions hold is in figure 3.
 impl Spice<NpnPins> for Mmbta06 {
     fn spice(&self, pins: &NpnPins, deck: &mut Deck) {
-        let model = deck.model("NPN(is=1e-14 bf=100 rb=10 rc=0.5 cjc=6p cje=12p)");
+        let much = deck.pick(ratio(0.0).to(1.0));
+        let (bf, ikf, nk) = (135.0 + 145.0 * much, 0.5 - 0.3 * much, 0.7 - 0.05 * much);
+        let model =
+            deck.model(format!("NPN(is=1e-14 bf={bf} ikf={ikf} nk={nk} rb=10 rc=0.5 cjc=9p cje=70p tf=0.7n tr=700n)"));
         let (c, b, e) = (deck.net(pins.collector), deck.net(pins.base), deck.net(pins.emitter));
         deck.element('Q', format!("{c} {b} {e} {model}"));
     }
@@ -689,6 +811,8 @@ pub struct Fet {
     pub heat: Watts,
     /// In all from the gate, from gate to drain, and in all from the drain.
     pub farads: [f64; 3],
+    /// What its body diode drops with a current, where somebody has looked it up.
+    pub body: Option<(Volts, f64)>,
 }
 
 impl Fet {
@@ -720,7 +844,8 @@ impl Fet {
         let [ciss, crss, coss] = self.farads;
         deck.element('C', format!("{g} {s} {:e}", ciss - crss));
         deck.element('C', format!("{g} {d} {crss:e}"));
-        let body = deck.model(format!("D(is=1n n=1.5 rs=0.02 cjo={:e})", coss - crss));
+        let is = self.body.map_or(1e-9, |(drops, amps)| amps * (-deck.pick(drops) / (1.5 * 0.02585)).exp());
+        let body = deck.model(format!("D(is={is:e} n=1.5 rs=0.02 cjo={:e})", coss - crss));
         deck.element('D', if p_channel { format!("{d} {s} {body}") } else { format!("{s} {d} {body}") });
     }
 }
@@ -779,6 +904,7 @@ fets! {
         peak: None,
         heat: watts(0.225).source(sheet!(N7002, "page 1")),
         farads: [50e-12, 5e-12, 25e-12], // page 2
+        body: Some((volts(0.55).to(1.2).source(sheet!(N7002, "page 2")), 0.115)),
     } }
     /// N-channel, 30 V, on with 2.5 V at the gate.
     NmosAo3400a(NmosPins) false { SOT23, "AO3400A", ["LCSC" "C20917", "MPN" "AO3400A"], Fet {
@@ -791,6 +917,7 @@ fets! {
         peak: Some(amps(30.0).source(sheet!(AO3400, "page 1"))),
         heat: watts(0.9).source(sheet!(AO3400, "page 1, at 70 degrees")),
         farads: [630e-12, 50e-12, 75e-12], // page 2
+        body: None,
     } }
     /// N-channel, 60 V, on with 4.5 V at the gate. Of less its datasheet says nothing.
     NmosIrlml0060(NmosPins) false { SOT23, "IRLML0060", ["MPN" "IRLML0060TRPBF"], Fet {
@@ -803,6 +930,7 @@ fets! {
         peak: Some(amps(11.0).source(sheet!(IRLML0060, "page 1"))),
         heat: watts(0.8).source(sheet!(IRLML0060, "page 1, at 70 degrees")),
         farads: [290e-12, 21e-12, 37e-12], // page 2
+        body: None,
     } }
     /// P-channel, 30 V, on with 2.5 V at the gate.
     PmosAo3401a(NmosPins) true { SOT23, "AO3401A", ["LCSC" "C15127", "MPN" "AO3401A"], Fet {
@@ -815,6 +943,7 @@ fets! {
         peak: Some(amps(27.0).source(sheet!(AO3401, "page 1"))),
         heat: watts(0.9).source(sheet!(AO3401, "page 1, at 70 degrees")),
         farads: [645e-12, 55e-12, 80e-12], // page 2
+        body: None,
     } }
     /// P-channel, 60 V, SOT-223, on with 4.5 V at the gate.
     PmosDmp6023le(PowerFetPins) true { "Package_TO_SOT_SMD:SOT-223-3_TabPin2", "DMP6023LE", ["MPN" "DMP6023LE-13"], Fet {
@@ -827,6 +956,7 @@ fets! {
         peak: Some(amps(50.0).source(sheet!(DMP6023, "page 2, for 10 us"))),
         heat: watts(1.3).source(sheet!(DMP6023, "page 2, at 70 degrees")),
         farads: [2569e-12, 143e-12, 179e-12], // page 2
+        body: None,
     } }
 }
 
@@ -851,6 +981,12 @@ impl RelayIm06 {
     /// At 23 degrees, and at 85.
     pub const PULLS_IN: Volts =
         volts(9.0).to(11.4).source(sheet!(IM, "page 1, coil code 06 and the curve of its operating range"));
+    /// At 23 degrees it pulls in with 9 V for certain, and lets go for certain only below 1.2. The other ends nobody says: they are guesses.
+    const PULLS: Volts = volts(7.0).to(8.9).unchecked(
+        "9 V: IM relay, 108-98001, page 1, coil code 06, and here 0.1 less, so that 9 V get there; 7 V is a guess",
+    );
+    const DROPS: Volts =
+        volts(1.2).to(5.0).unchecked("1.2 V: IM relay, 108-98001, page 1, coil code 06; 5 V is a guess");
     /// At 85 degrees, with 1 A through each contact. (20 V without.)
     pub const MOST: Volts = volts(16.8).source(sheet!(IM, "page 1, curve of its operating range"));
 }
@@ -861,17 +997,22 @@ impl Part for RelayIm06 {
     simulated!();
 }
 
+/// Page 1: it pulls in after 1 ms, 3 at the most, and with a diode at its coil it lets go after 3 ms, 5 at the most. That its contacts bounce for up to 5 ms is not here.
 impl Spice<RelayPins> for RelayIm06 {
     fn spice(&self, pins: &RelayPins, deck: &mut Deck) {
         let (warm, end) = (deck.inner("warm"), deck.inner("end"));
-        deck.resistor(&deck.net(pins.coil_plus), &warm, Self::COIL);
-        // a guess: the datasheet has no inductance. With the armature it comes to the 1 to 3 ms it gives for operating
-        deck.inductor(&warm, &end, henries(0.5));
+        let coil = deck.pick(Self::COIL);
+        deck.element('R', format!("{} {warm} {coil:e}", deck.net(pins.coil_plus)));
+        deck.inductor(&warm, &end, henries(0.5)); // a guess: the datasheet has no inductance
         let current = deck.element('V', format!("{end} {} 0", deck.net(pins.coil_minus)));
-        // the armature: it follows the current with 1 ms
-        let (pull, armature) = (deck.inner("pull"), deck.inner("armature"));
-        deck.element('B', format!("{pull} 0 V = i({current}) > 0.0075 ? 1 : 0"));
-        deck.resistor(&pull, &armature, ohms(1e3));
+        // it holds with much less than it takes to pull it in: in volts at its coil, warm or not
+        let (pulls, drops) = (deck.pick(Self::PULLS), deck.pick(Self::DROPS));
+        let pull = stays(deck, "pull", &format!("{coil:e}*i({current})"), [drops, pulls], 20e-6);
+        let armature = deck.inner("armature");
+        // the armature follows: on its way there and on its way back
+        let (there, back) = (deck.pick(seconds(0.4e-3).to(2.3e-3)), deck.pick(seconds(3e-3).to(6e-3)));
+        let way = format!("(v({pull})-v({armature}))");
+        deck.element('B', format!("0 {armature} I = 1u*max(0,{way})/{there:e} + 1u*min(0,{way})/{back:e}"));
         deck.capacitor(&armature, "0", farads(1e-6));
         let on = deck.model("SW(vt=0.6 vh=0.05 ron=0.05 roff=1e9)");
         let off = deck.model("SW(vt=-0.4 vh=0.05 ron=0.05 roff=1e9)");
@@ -901,8 +1042,12 @@ impl Lmr16006x {
     pub const BOOT: Volts = volts(0.0).to(7.0).source(sheet!(LMR16006, "page 4, 7.1"));
     /// The slowest it switches.
     pub const SWITCHES: f64 = 595e3; // page 5, 7.6
-    /// About how long its output takes to come up, in seconds.
-    pub const STARTS: f64 = 2e-3; // page 15, read off figure 12
+    /// How its output comes up: at first so many of its volts in a second, and at the end as if it had a time constant of so many seconds. After 2.3 ms it has three quarters, and all after some 6.
+    pub const STARTS: (f64, f64) = (330.0, 1.7e-3); // page 16, read off figure 14
+    /// The most its switch lets through, at any moment.
+    pub const LIMITS: Amps = amps(1.2).to(1.7).source(sheet!(LMR16006, "page 5, 7.5: typical and most, at 12 V"));
+    /// Where SHDN turns it on.
+    pub const TURNS_ON: Volts = volts(1.05).to(1.38).source(sheet!(LMR16006, "page 5, 7.5"));
     /// How it answers when FB is off: so many amperes for each volt, and so many more for each second that it stays so. Read off figure 11 on page 15: 5 V on 10 uF sink by
     /// 75 mV while the load goes up by 0.5 A in 85 us, and come back with a time constant of 34 us.
     pub const ANSWERS: (f64, f64) = (16.0, 480e3);
@@ -913,10 +1058,23 @@ impl Part for Lmr16006x {
     sold_as!("U", "Package_TO_SOT_SMD:TSOT-23-6", "LMR16006XDDCR", "C87080", "LMR16006XDDCR");
     fn ratings(&self, pins: &Lmr16006Pins) -> Vec<Rating> {
         let stands = volts(-0.3).to(65.0).source(sheet!(LMR16006, "page 4, 7.1"));
-        vec![Rating { from: pins.vin, to: pins.gnd, volts: stands }]
+        let little = volts(-0.3).to(7.0).source(sheet!(LMR16006, "page 4, 7.1"));
+        vec![
+            Rating { from: pins.vin, to: pins.gnd, volts: stands },
+            Rating { from: pins.shutdown, to: pins.gnd, volts: stands },
+            Rating { from: pins.fb, to: pins.gnd, volts: little },
+            Rating { from: pins.cb, to: pins.sw, volts: little },
+            // its diode conducts in each round: the -0.3 V of the table cannot be meant for that, and -2 V it stands for 30 ns
+            Rating { from: pins.sw, to: pins.gnd, volts: volts(-2.0).to(65.0).source(sheet!(LMR16006, "page 4, 7.1")) },
+        ]
     }
     fn limits(&self, pins: &Lmr16006Pins) -> Vec<Limit> {
-        vec![Limit::Steady(pins.sw, amps(-Self::GIVES.hi).to(0.0).like(Self::GIVES))]
+        vec![
+            Limit::Steady(pins.sw, amps(-Self::GIVES.hi).to(0.0).like(Self::GIVES)),
+            Limit::Heat(
+                watts(1.225).source(sheet!(LMR16006, "page 4, 7.1 and 7.4: 102 K/W, and 150 degrees at the most")),
+            ),
+        ]
     }
     fn needs(&self, p: &Lmr16006Pins) -> Vec<(Need, &'static str)> {
         let (coil, behind) = (henries(15e-6), farads(4.7e-6));
@@ -934,20 +1092,44 @@ impl Part for Lmr16006x {
     simulated!();
 }
 
-/// Averaged, without the switching: a current into the coil that keeps FB where it belongs, and the power it takes.
+/// Averaged, without the switching: a current into the coil that keeps FB where it belongs, and the power it takes. So its diode has nothing to do. It does not turn itself off when it is too hot.
 impl Spice<Lmr16006Pins> for Lmr16006x {
     fn spice(&self, pins: &Lmr16006Pins, deck: &mut Deck) {
-        let [vin, sw, fb, on] = [pins.vin, pins.sw, pins.fb, pins.shutdown].map(|p| deck.net(p));
+        let [vin, sw, fb, on, cb] = [pins.vin, pins.sw, pins.fb, pins.shutdown, pins.cb].map(|p| deck.net(p));
         let (x, most, soft) = (deck.inner("x"), deck.inner("most"), deck.inner("soft"));
-        // The real one comes at 4 V and goes at 3.55 (page 5, 7.5, and page 6, figure 6). This one gives the less the nearer it is to
-        // that: a hard step makes it come and go without end behind a long lead, and that is hard to solve
-        let awake = format!("(v({on}) > 1.2 ? max(0, min(1, (v({vin})-3.55)/0.45)) : 0)");
-        // the soft start: 1 V on 1 uF after `STARTS`
-        let (up, full) = (1e-6 / Self::STARTS, format!("max(0, min(1, (1.05-v({soft}))/0.05))"));
-        deck.element('B', format!("0 {soft} I = {awake}*{up:e}*{full} - (1-{awake})*10m*v({soft})"));
+        let slope = |x: &str| format!("max(0, min(1, {x}))");
+        // it comes at 3.48 V and goes at 3.17, typically (page 6, figure 6; page 5, 7.5 has 4 and 3 V as the ends)
+        let live = stays(deck, "live", &format!("v({vin})"), [3.17, 3.48], 5e-6);
+        let live = slope(&format!("(v({live})-0.4)/0.2"));
+        // what is used more than once is a net of its own, so that it is worked out once
+        let once = |deck: &mut Deck, name: &str, what: String| {
+            let net = deck.inner(name);
+            deck.element('B', format!("{net} 0 V = {what}"));
+            format!("v({net})")
+        };
+        // left open, its own current pulls SHDN up: 1 uA, and 3 more once it is on (page 5, 7.5; page 11, 8.3.4)
+        let told = slope(&format!("(v({on})-{})/0.02+0.5", deck.pick(Self::TURNS_ON)));
+        deck.element('B', format!("0 {on} I = (1u+3u*{told})*max(0, min(1, v({vin})-v({on})))"));
+        let awake = once(deck, "awake", format!("{live}*{told}"));
+        // Its switch lives from the capacitor between CB and SW: with less than 3 V there it does not turn on (page 9, 8.3.2). What charges that, some 5 V, does so while SW is low, and here
+        // at any time. As in each round it takes some charge from there, a bare pin will not do: here it wants to have put 0.2 uC into something
+        let charge = deck.inner("charge");
+        let fills = once(deck, "fills", format!("{live}*max(0, min(5, 10*(v({sw})+5.2-v({cb}))))"));
+        deck.element('B', format!("{vin} {cb} I = 1m*{fills}"));
+        deck.element('B', format!("0 {charge} I = 1m*{fills}"));
+        deck.element('C', format!("{charge} 0 1u"));
+        let turns =
+            format!("{}*{}", slope(&format!("(v({cb})-v({sw})-3)/0.2")), slope(&format!("(v({charge})-0.2)/0.05")));
+        // the soft start: 1 V on 1 uF. In a short it falls back to about half, and comes from there again: in figure 17 on page 16 within some 4 ms, here within 2 or 3
+        let (at_first, late) = Self::STARTS;
+        let short = slope(&format!("({}*min(1, v({soft}))-v({fb})-0.3)/0.05", Self::FEEDBACK.mid()));
+        deck.element(
+            'B',
+            format!(
+                "0 {soft} I = {awake}*(1u*min({at_first}, (1.05-v({soft}))/{late}) - {short}*1m*max(0, v({soft})-0.45)) - (1-{awake})*10m*v({soft})"
+            ),
+        );
         deck.capacitor(&soft, "0", farads(1e-6));
-        // left open, its own current pulls it up (page 5: 1 to 4 uA; page 11, 8.3.4)
-        deck.element('B', format!("0 {on} I = 1u*max(0, min(1, v({vin})-v({on})))"));
         let feedback = deck.pick(Self::FEEDBACK);
         let wrong = format!("({feedback}*min(1, v({soft}))-v({fb}))");
         deck.element('B', format!("0 {x} I = {awake}*max(-1m, min(1m, 1m*{wrong})) - (1-{awake})*10m*v({x})"));
@@ -957,14 +1139,16 @@ impl Spice<Lmr16006Pins> for Lmr16006x {
         deck.element('D', format!("{x} {most} {clip}"));
         deck.element('V', format!("{most} 0 1.0"));
         deck.element('D', format!("0 {x} {clip}"));
+        // its limit is for the peak, and half of the ripple less for the mean: 0.1 A with 22 uH
+        let limit = deck.pick(Self::LIMITS) - 0.1;
         let current = {
             // it cannot give more than it has: 0.9 ohm, at most 96 % of the time (page 5, 7.5 and 7.6)
             let left = format!("(0.96*v({vin})-v({sw}))/0.9");
-            format!("{awake}*max(0, min(min(1.2, {left}), v({x}) + {at_once}*{wrong}))")
+            let what = format!("{awake}*{turns}*max(0, min(min({limit}, {left}), v({x}) + {at_once}*{wrong}))");
+            once(deck, "gives", what)
         };
         deck.element('B', format!("0 {sw} I = {current}"));
         deck.element('B', format!("{vin} 0 I = {current}*max(v({sw}),0)/max(v({vin}),1)/0.85"));
-        deck.resistor(&deck.net(pins.cb), "0", ohms(1e6));
     }
 }
 
@@ -1156,7 +1340,11 @@ impl Part for Esp32C3 {
     sold_as!("U", "RF_Module:ESP32-C3-WROOM-02", "ESP32-C3-WROOM-02-N4", "C2934560", "ESP32-C3-WROOM-02-N4");
     fn ratings(&self, pins: &Esp32C3Pins) -> Vec<Rating> {
         let stands = volts(-0.3).to(3.6).source(sheet!(WROOM02, "page 21, table 6-1"));
-        vec![Rating { from: pins.v33, to: pins.gnd, volts: stands }]
+        // 0.3 V over its supply: here over the 3.3 V that it is made for, whatever it has just now
+        let pin = volts(-0.3).to(3.6).source(sheet!(WROOM02, "page 21, table 6-3: VIH and VIL"));
+        let supply = Rating { from: pins.v33, to: pins.gnd, volts: stands };
+        let others = pins.listens().map(|p| Rating { from: p, to: pins.gnd, volts: pin });
+        [supply].into_iter().chain(others).collect()
     }
     fn needs(&self, p: &Esp32C3Pins) -> Vec<(Need, &'static str)> {
         let small = sheet!(WROOM02, "page 33, peripheral schematics: C2");
@@ -1168,14 +1356,28 @@ impl Part for Esp32C3 {
     simulated!();
 }
 
-/// 70 mA, and pins that only listen: what they say is for the test bench. They leak 50 nA at most (v1.7, page 21, table 6-3), here to
-/// ground, and IO9 has a weak pull-up of its own, 45 k.
+impl Esp32C3Pins {
+    /// All but its supply and its ground.
+    fn listens(&self) -> [Pin; 16] {
+        let p = self;
+        [
+            p.en, p.io0, p.io1, p.io2, p.io3, p.io4, p.io5, p.io6, p.io7, p.io8, p.io9, p.io10, p.io18, p.io19, p.io20,
+            p.io21,
+        ]
+    }
+}
+
+/// 70 mA while EN is high, and pins that only listen: what they say is for the test bench. They leak 50 nA at most (v1.7, page 21, table 6-3), here to
+/// ground, and IO9 has a weak pull-up of its own, 45 k. Inside the module are capacitors at its supply (page 31, figure 8-1). Which program it starts, by IO9, IO8 and IO2, is for the scene to ask.
 impl Spice<Esp32C3Pins> for Esp32C3 {
     fn spice(&self, p: &Esp32C3Pins, deck: &mut Deck) {
-        let (v33, gnd) = (deck.net(p.v33), deck.net(p.gnd));
-        deck.resistor(&v33, &gnd, ohms(47.0));
-        let pins = [p.en, p.io0, p.io1, p.io2, p.io3, p.io4, p.io5, p.io6, p.io7, p.io8, p.io9, p.io10, p.io18, p.io19];
-        for pin in pins.into_iter().chain([p.io20, p.io21]) {
+        let (v33, gnd, en) = (deck.net(p.v33), deck.net(p.gnd), deck.net(p.en));
+        // on for certain from 0.75 of its supply on, off for certain below 0.25 (table 6-3), and then it takes 1 uA (table 6-6)
+        let supply = format!("(v({v33})-v({gnd}))");
+        let on = format!("max(0, min(1, (v({en})-v({gnd})-0.5*{supply})/0.2+0.5))");
+        deck.element('B', format!("{v33} {gnd} I = {supply}*({on}/47+0.3u)"));
+        deck.capacitor(&v33, &gnd, farads(11.2e-6).tol(0.2));
+        for pin in p.listens() {
             deck.resistor(&deck.net(pin), &gnd, ohms(66e6));
         }
         deck.resistor(&v33, &deck.net(p.io9), ohms(45e3));
@@ -1202,6 +1404,10 @@ impl Sn65hvd233 {
     pub const SAYS: Volts = volts(1.5).to(3.0).source(sheet!(HVD233, "page 7, 8.6"));
     /// Of these, for itself.
     pub const IDLES: Amps = amps(0.006).source(sheet!(HVD233, "page 7, 8.6: ICC, no load"));
+    /// And while it only listens, with RS high.
+    pub const LISTENS: Amps = amps(200e-6).source(sheet!(HVD233, "page 7, 8.6: ICC, standby, typical"));
+    /// Between the lines: less than that is nothing for certain, and more a word.
+    pub const HEARS: Volts = volts(0.5).to(0.9).source(sheet!(HVD233, "page 8, 8.7: VIT- and VIT+"));
     /// Its outputs into a short: so much the right way round, and so much backwards. A battery at the bus does not feed its supply.
     pub const SHORTED: Amps = amps(0.25).source(sheet!(HVD233, "page 7, 8.6: IOS"));
     pub const BACKWARDS: Amps = amps(0.001).source(sheet!(HVD233, "page 7, 8.6: IOS, CANH at 12 V and CANL at -7 V"));
@@ -1216,7 +1422,23 @@ impl Part for Sn65hvd233 {
     type Pins = Sn65hvd233Pins;
     sold_as!("U", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "SN65HVD233", "C61643", "SN65HVD233DR");
     fn ratings(&self, pins: &Sn65hvd233Pins) -> Vec<Rating> {
-        [pins.canh, pins.canl].map(|line| Rating { from: line, to: pins.gnd, volts: Self::STANDS }).into()
+        let supply = volts(-0.3).to(7.0).source(sheet!(HVD233, "page 5, 8.1"));
+        let logic = volts(-0.5).to(7.0).source(sheet!(HVD233, "page 5, 8.1"));
+        let of = |from, volts| Rating { from, to: pins.gnd, volts };
+        let [d, slope, loopback, r] = [pins.d, pins.slope, pins.loopback, pins.r].map(|p| of(p, logic));
+        vec![of(pins.vcc, supply), d, slope, loopback, r]
+    }
+    fn limits(&self, pins: &Sn65hvd233Pins) -> Vec<Limit> {
+        // For a moment its lines stand 100 V behind 100 ohm, and stop at some 40 V themselves (page 13, figure 18, and page 18, figure 28). That is said for 15 us, so it is counted as heat: what
+        // they hold themselves goes in no time when a wire touches them, and is little
+        let line = |p| Limit::Across(p, pins.gnd, Self::STANDS);
+        vec![
+            line(pins.canh),
+            line(pins.canl),
+            Limit::Pulse(watts(24.0).source(sheet!(HVD233, "page 5, 8.1: 0.6 A at 40 V for 15 us")), seconds(15e-6)),
+            Limit::Peak(pins.r, amps(0.01).source(sheet!(HVD233, "page 5, 8.1")).either_way()),
+            Limit::Heat(watts(0.597).source(sheet!(HVD233, "page 6, 8.5: on the board with little copper"))),
+        ]
     }
     fn needs(&self, p: &Sn65hvd233Pins) -> Vec<(Need, &'static str)> {
         vec![
@@ -1228,21 +1450,43 @@ impl Part for Sn65hvd233 {
     simulated!();
 }
 
-/// Two resistors that give 2 V between the lines with 60 ohm, or 2.3 V behind some 35 k on both. Slope and delay are left out. Without a supply it leaves
-/// the bus alone, says the datasheet, and of its output R it says nothing: here that lets go too.
+/// Two resistors that give 2 V between the lines with 60 ohm, or 2.3 V behind some 35 k on both. With RS high it only listens, and with LBK high it is off the bus and hears itself (page 21, tables 2
+/// and 3). Slope and delay are left out, and that it turns itself off when it is too hot. Without a supply it leaves the bus alone, says the datasheet, and of its output R it says nothing: here that lets go too.
 impl Spice<Sn65hvd233Pins> for Sn65hvd233 {
     fn spice(&self, pins: &Sn65hvd233Pins, deck: &mut Deck) {
-        let [d, vcc, r, high, low, gnd] =
-            [pins.d, pins.vcc, pins.r, pins.canh, pins.canl, pins.gnd].map(|p| deck.net(p));
+        let [d, vcc, r, high, low, gnd, rs, lbk] =
+            [pins.d, pins.vcc, pins.r, pins.canh, pins.canl, pins.gnd, pins.slope, pins.loopback].map(|p| deck.net(p));
         deck.resistor(&vcc, &d, ohms(1e5));
+        deck.resistor(&lbk, &gnd, ohms(1e5));
         // slopes and no steps: one that says a word as soon as its supply suffices, and takes it away by that, has no solution
         let slope = |x: String| format!("max(0, min(1, {x}))");
         // all of it from its own ground: with that pin off it has no supply either
         let supply = format!("(v({vcc})-v({gnd}))");
-        let says = format!("{}*{}", slope(format!("({supply}-2.4)/0.2")), slope(format!("(1.45-v({d})+v({gnd}))/0.1")));
+        // RS pulls itself up with 10 uA (page 7, IIRs), so left open it only listens
+        deck.element('B', format!("{vcc} {rs} I = 10u*{}", slope(format!("(v({vcc})-v({rs}))/0.1"))));
+        // both follow within some 35 ns (page 9, tPLH)
+        let soon = |deck: &mut Deck, name: &str, what: String| {
+            let net = deck.inner(name);
+            deck.element('B', format!("0 {net} I = {what}"));
+            deck.element('R', format!("{net} 0 1"));
+            deck.element('C', format!("{net} 0 35n"));
+            format!("v({net})")
+        };
+        let awake = soon(deck, "awake", slope(format!("(0.7*{supply}-v({rs})+v({gnd}))/0.1")));
+        // low up to 0.8 V, high from 2 V on
+        let loops = slope(format!("(v({lbk})-v({gnd})-1.4)/0.1"));
+        let low_d = slope(format!("(1.45-v({d})+v({gnd}))/0.1"));
+        let works = slope(format!("({supply}-2.4)/0.2"));
+        let says = soon(deck, "says", format!("{works}*{low_d}*{awake}*(1-{loops})"));
         let leans = deck.pick(Self::LEANS);
         let rests = |node: &str| format!("(1-{says})*(v({node})-v({gnd})-0.7*{supply})/{leans:e}");
-        deck.resistor(&vcc, &gnd, ohms(3.3 / Self::IDLES.mid()));
+        let (idles, listens) = (Self::IDLES.mid() / 3.3, Self::LISTENS.mid() / 3.3);
+        deck.element('B', format!("{vcc} {gnd} I = {supply}*({listens:e}+{:e}*{awake})", idles - listens));
+        let clamp = deck.model("D(is=1n n=1.8 bv=39.3 ibv=1m rs=0.5)");
+        for (line, middle) in [(&high, deck.inner("stops_h")), (&low, deck.inner("stops_l"))] {
+            deck.element('D', format!("{middle} {line} {clamp}"));
+            deck.element('D', format!("{middle} {gnd} {clamp}"));
+        }
         deck.resistor(&high, &low, Self::TIES);
         deck.capacitor(&high, &low, Self::HOLDS_BETWEEN);
         deck.capacitor(&high, &gnd, Self::HOLDS);
@@ -1255,7 +1499,10 @@ impl Spice<Sn65hvd233Pins> for Sn65hvd233 {
             'B',
             format!("{low} {gnd} I = {says}*max(-{back}, min({most}, (v({low})-v({gnd}))/19.5)) + {}", rests(&low)),
         );
-        let hears = slope(format!("(0.77-(v({high})-v({low})))/0.04"));
+        let from = deck.pick(Self::HEARS) + 0.02; // half of the way
+        let hears = slope(format!("({from}-(v({high})-v({low})))/0.04"));
+        // R is low with a word on the bus, and off the bus with one that it says to itself
+        let hears = format!("((1-{loops})*{hears}+{loops}*(1-{low_d}))");
         let on = slope(format!("({supply}-1.5)/0.5"));
         deck.element('B', format!("{r} {gnd} I = {on}*(v({r})-v({gnd})-{supply}*{hears})/50"));
     }
@@ -1268,6 +1515,8 @@ pub struct Nup2105;
 
 impl Nup2105 {
     pub const PASSES: Volts = volts(-24.0).to(24.0).source(sheet!(NUP2105, "page 2"));
+    /// With 1 mA.
+    pub const BREAKS: Volts = volts(26.2).to(32.0).source(sheet!(NUP2105, "page 2"));
     /// From breakdown at 1 mA to the peak at 5 A.
     pub const CLAMPS: Volts = volts(26.2).to(40.0).source(sheet!(NUP2105, "page 2"));
 }
@@ -1276,16 +1525,26 @@ impl Part for Nup2105 {
     type Pins = BusGuardPins;
     sold_as!("D", SOT23, "NUP2105L", "C14486", "NUP2105LT1G");
     fn limits(&self, pins: &BusGuardPins) -> Vec<Limit> {
-        let takes = amps(8.0).source(sheet!(NUP2105, "page 2, for 8/20 us")).either_way();
+        let takes =
+            amps(50.0).source(sheet!(NUP2105, "page 6, table 2: ISO 7637-3, pulse a and b, 100 ns")).either_way();
         let of = |line| [Limit::Across(line, pins.gnd, Self::PASSES), Limit::Peak(line, takes)];
-        [of(pins.one), of(pins.two)].concat()
+        // What it has been tested with, on both lines together as nobody says it of one. A pulse that is down to a tenth after so long has 0.39 of its peak in its mean
+        let tested = [
+            (350.0 * 0.7, 20e-6, sheet!(NUP2105, "page 1: 350 W for 8/20 us")),
+            (9.5 * 42.0 * 0.39, 50e-6, sheet!(NUP2105, "page 6, table 2: pulse 2a, 9.5 A and 42 V")),
+            (1.75 * 31.0 * 0.39, 2e-3, sheet!(NUP2105, "page 6, table 2: pulse 1, 1.75 A and 31 V")),
+        ];
+        let tested = tested.map(|(w, long, source)| Limit::Pulse(watts(w).source(source), seconds(long)));
+        [of(pins.one).to_vec(), of(pins.two).to_vec(), tested.to_vec()].concat()
     }
     simulated!();
 }
 
+/// Two for each line, and the one that conducts forwards has its share: 0.64 V with 1 mA. Together they have 1 ohm (page 2).
 impl Spice<BusGuardPins> for Nup2105 {
     fn spice(&self, pins: &BusGuardPins, deck: &mut Deck) {
-        let model = deck.model("D(is=1n n=1.8 bv=28 ibv=1m rs=1 cjo=60p)");
+        let bv = deck.pick(Self::BREAKS) - 0.64;
+        let model = deck.model(format!("D(is=1n n=1.8 bv={bv} ibv=1m rs=0.5 cjo=60p)"));
         for line in [pins.one, pins.two] {
             let middle = deck.inner(if line == pins.one { "one" } else { "two" });
             deck.element('D', format!("{middle} {} {model}", deck.net(line)));
