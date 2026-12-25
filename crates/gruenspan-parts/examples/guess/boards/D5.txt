@@ -1,0 +1,21 @@
+BAT cells batp gnd
+Q1 ao3401a gnd vcc batp
+C1 c 10u vcc gnd
+S1 button vcc press
+R1 r 100 press time
+C2 cp 100u time gnd
+R2 r 1.2M time gnd
+R3 r 3.3M time ctl
+C3 c 22n ctl gnd
+Q2 mmbta06 ctl foot gate
+R4 r 1M vcc gate
+Q3 ao3401a gate vcc ledp
+D2 led ledp k1
+D3 led ledp k2
+D4 led ledp k3
+R5 r 47 k1 sense
+R6 r 47 k2 sense
+R7 r 47 k3 sense
+R8 r 43 sense foot
+D1 ss34 foot gnd
+Q4 mmbta06 sense foot ctl

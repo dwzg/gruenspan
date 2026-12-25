@@ -1,0 +1,25 @@
+board	drawn as	mistake
+A1	again2	-
+A2	designer3	-
+A3	rest10	-
+A4	held9	R11 r 220 e1 gnd: ten times too small, R11 r 22 e1 gnd
+A5	rest8	C2 c 220n btn gnd: missing
+A6	again6	Q8 mmbta06 b e2 k2: two pins swapped, Q8 mmbta06 e2 b k2
+B1	designer3	R6 r 1M vcc off: ten times too small, R6 r 0.1M vcc off
+B2	held9	-
+B3	held1	-
+B4	designer5	-
+B5	round7	R2 r 1M vp btnn: missing
+B6	rest10	D2 led led k2: turned round, D2 led k2 led
+C1	rest8	-
+C2	designer2	R5 r 1.1M tim gnd: ten times too small, R5 r 0.11M tim gnd
+C3	designer1	R6 r 2.2M ref gnd: ten times too large, R6 r 22M ref gnd
+C4	again6	-
+C5	rest5	-
+C6	held12	R1 r 100 press time: ten times too large, R1 r 1000 press time
+D1	round7	-
+D2	again4	C4 cp 220u fade gnd: missing
+D3	round3	-
+D4	again2	R10 r 4k7 vb c6: ten times too small, R10 r 0.47k vb c6
+D5	held12	-
+D6	rest5	R15 r 100 n a3: missing

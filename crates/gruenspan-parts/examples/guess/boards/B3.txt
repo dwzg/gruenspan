@@ -1,0 +1,32 @@
+BAT cells bat gnd
+Q1 ao3401a gnd vp bat
+C1 c 10u vp gnd
+S1 button x sw
+R2 r 100 sw gnd
+C2 c 22u vp x
+C3 c 22u vp x
+R1 r 4.3M vp x
+R3 r 2.2M vp ref
+R4 r 2.7M ref gnd
+R5 r 10M timed ref
+Q2 mmbta06 ref tail gate
+Q3 mmbta06 x tail vp
+R6 r 3.3M tail gnd
+R7 r 4.7M vp gate
+Q4 ao3401a gate vp timed
+R8 r 47k timed gnd
+R9 r 4.7k timed drive
+D5 1n4148 drive fade
+C4 c 10u fade gnd
+R10 r 2.4M fade gnd
+Q5 ao3400a fade sense leds
+R11 r 39 sense gnd
+Q6 mmbta06 sense gnd drive
+D1 led vp k1
+D2 led vp k2
+D3 led vp k3
+D4 led vp k4
+R12 r 47 k1 leds
+R13 r 47 k2 leds
+R14 r 47 k3 leds
+R15 r 47 k4 leds

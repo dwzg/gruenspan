@@ -1,0 +1,32 @@
+BAT cells bat gnd
+Q1 ao3401a gnd vdd bat
+C1 c 10u vdd gnd
+S1 button vdd sw
+R1 r 1k sw p
+R2 r 470k p gnd
+C2 c 100n p gnd
+C3 c 100n p g
+R3 r 1M g gnd
+D1 1n4148 gnd g
+Q2 ao3400a g f dis
+R4 r 4.7 t dis
+R5 r 620k vdd t
+C4 cp 470u t f
+R6 r 470k vdd ref
+R7 r 470k ref gnd
+C5 c 100n ref gnd
+Q3 mmbta06 ref e pg
+Q4 mmbta06 t e vdd
+R8 r 1M e gnd
+R9 r 2.2M vdd pg
+Q5 ao3401a pg vdd d
+R10 r 150 d n
+R11 r 39k n f
+R12 r 10k f gnd
+R13 r 100 n a1
+R14 r 100 n a2
+R16 r 100 n a4
+D2 led a1 gnd
+D3 led a2 gnd
+D4 led a3 gnd
+D5 led a4 gnd

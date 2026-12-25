@@ -1,0 +1,34 @@
+BAT cells batp gnd
+Q1 ao3401a gnd vb batp
+C1 c 10u vb gnd
+S1 button vb sw
+R1 r 1k sw a
+R2 r 470k a gnd
+C2 c 100n a gnd
+C3 c 100n a trig
+R3 r 1M trig gnd
+D1 1n4148 gnd trig
+Q2 ao3400a trig gnd dis
+R4 r 47 dis tim
+C4 c 22u vb tim
+C5 c 22u vb tim
+R5 r 5.6M vb tim
+R6 r 2.2M vb ref
+R7 r 2.2M ref gnd
+C6 c 100n ref gnd
+Q3 mmbta06 tim tail vb
+Q4 mmbta06 ref tail pg
+R8 r 1M tail gnd
+R9 r 2.2M vb pg
+Q5 ao3401a pg vb chg
+R10 r 47 chg fade
+C7 cp 470u fade gnd
+R11 r 6.8k fade base
+R12 r 220k base gnd
+Q6 mmbta06 base gnd ledk
+R13 r 470 vb la1
+R14 r 470 vb la2
+R15 r 470 vb la3
+D2 led la1 ledk
+D3 led la2 ledk
+D4 led la3 ledk
