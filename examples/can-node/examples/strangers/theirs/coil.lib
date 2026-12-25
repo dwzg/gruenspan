@@ -1,0 +1,29 @@
+* SWPA5040S220MT, 22 uH, by the Sunlord SWPA datasheet: series resistance, and an inductance that falls with the current.
+* Left out: self-heating (the resistance is that at 20 degrees), the loss in the ferrite and the resistance to the
+* ripple of a switching converter (a model with the mean of the switching does not see it), and the voltage that the
+* winding stands (the datasheet gives none, so there is no limit for it here either).
+*! plays Coil22u 22u
+*! pick lcoil_h 17.6e-6 26.4e-6     | page 12: 22 uH +-20 % at 100 kHz, 1 V
+* Page 12: resistance 0.129 ohm typical, 0.168 most. No least is given: 0.09 is chosen as far below the typical.
+*! pick rcoil_v 0.09 0.168          | page 12
+* Page 12, Isat: 1.6 A in the column "max.", 1.8 A typical; page 20, note 3: there the inductance is about 30 % down.
+* Page 24, the figure "Inductance vs. DC Current" shows the 30 % for 10 uH and 47 uH only at about 1.3 times the
+* typical Isat of their rows. So from 1.6 A to 2.3 A.
+*! pick isat_v 1.6 2.3              | pages 12, 20 and 24
+* Page 12, Irms: 1.5 A in the column "max.", 1.6 A typical; page 20, note 4: 40 degrees warmer than 20 degrees. Page
+* 20, note 2: the rated current is the smaller of Isat and Irms, which is 1.5 A.
+*! steady a -1.5 1.5                | pages 12 and 20
+* Saturation itself does no harm, and the datasheet has no limit for a moment or for the power: so none here.
+.subckt coil a b
+* The current is the voltage of the inner node ic, 1 V for 10 mA. The inductance is that of the figure on page 24,
+* drawn over the current in parts of Isat (47 uH and 10 uH agree): 0.96 at 0.8, 0.7 at 1, 0.38 at 1.15, 0.25 at 1.25,
+* and some 0.15 from 1.5 on.
+Rdc a m {rcoil_v}
+Bcoil m b I=0.01*v(ic)
+Bic 0 ic I=1e-6*v(m,b)/({lcoil_h}*(0.13+0.87/(1+0.527*pow(min(20,abs(0.01*v(ic))/{isat_v}),11))))
+Cic ic 0 1e-8
+* Page 12: resonant with itself at 11 MHz at least, so 9.5 pF at most. The resistor stands for the loss at that
+* frequency, chosen so that nothing rings; to a mean voltage of zero it is nothing.
+Cp m b 9.5p
+Rp m b 1.5k
+.ends

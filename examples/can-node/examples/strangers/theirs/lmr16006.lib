@@ -1,0 +1,231 @@
+* LMR16006XDDCR, 0.7 MHz buck converter, by TI's SNVSA24, as its mean over the switching: sw has the mean voltage.
+* Left out: ripple, the shift of the frequency at low output, the least on-time above some 40 V, and all temperatures
+* but the chip's own (for its thermal shutdown and its on-resistance).
+*
+* What to know when reading a run:
+* - The Schottky diode's part in the mean current comes out of the pin gnd of this model, since sw is positive in the
+*   mean and the diode outside never conducts. So the power at the pins of this model holds the diode's loss too
+*   (some 0.17 W at 0.6 A, some 0.5 W with the output shorted), about vfd_v times the current times (1 - duty).
+* - Whether the diode is there and whether sw is held by something stiff can not be seen in the mean. So before each
+*   soft start, in the start-up delay, there is one slow pulse of about 0.25 A into the coil, which then runs out
+*   through the diode. Without a diode sw goes some volts below gnd, beyond what the chip stands (rating of -2 V),
+*   and the model takes the chip for destroyed: it switches no more. If the current comes without any voltage at
+*   sw, the diode or the coil is a short: then the chip gives only the current of its least on-time and takes the
+*   same at vin, as nothing stores energy. A diode or coil that breaks later in a run is not noticed before the next
+*   start, except that sw goes below gnd without a diode whenever the switch stops while current flows.
+* - Without a capacitor at the output the mean is still right, but the real board would have volts of ripple there.
+* - With gnd cut off the chip is taken as not switching; the datasheet says nothing about it.
+* - `gnd` as the name of a pin is node 0 for ngspice, unless it is told `set no_auto_gnd` (in .spiceinit) or the pin is
+*   renamed. Nothing here needs it to be 0.
+*! plays Lmr16006x LMR16006XDDCR
+*
+* What it stands. Page 4, absolute maximum ratings; the limits for good are the recommended operating conditions there.
+*! rating vin gnd -0.3 65           | page 4
+*! rating shutdown gnd -0.3 65      | page 4
+*! rating fb gnd -0.3 7             | page 4
+*! rating cb sw -0.3 7              | page 4
+* Page 4: sw -0.3 V, and -2 V for less than 30 ns. A Schottky diode at sw has more than 0.3 V, so -2 V for the moment.
+*! rating sw gnd -2 65              | page 4
+*! across sw gnd -0.3 60            | page 4
+*! across vin gnd - 60              | page 4
+*! across shutdown gnd - 60         | page 4, and page 9: should not exceed 60 V
+*! across fb gnd - 5.5              | page 4
+*! across cb sw -0.3 6              | page 4
+*! across cb gnd - 66               | page 4
+* Page 4: junction 150 degrees at most, 102 K/W to the ambient: (150 - 25) / 102. See above: the diode's loss is in it.
+*! heat 1.22                        | page 4, worked out
+* No limit for the current at sw: page 1 says up to 600 mA of load, but the chip limits an overload by itself (page 9).
+*
+*! pick vref_v 0.747 0.782          | page 5, feedback voltage, 0.765 typical
+* Page 5: starts at 4 V at most and stops at 3 V at least. Page 6, figure 6: 3.48 V and 3.165 V at 25 degrees.
+* uvlo_x goes from the least to the most: start at 3.315, 3.48, 4.0 V, stop 0.315 V lower.
+*! pick uvlo_x -1 1                 | pages 5 and 6
+*! pick ven_v 1.05 1.38             | page 5, rising threshold of SHDN, 1.25 typical
+* Page 5: supply current in shutdown 1 uA typical, 3 uA most; the exponent of ten, so that 1 uA is in the middle.
+*! pick ioff_x -0.477 0.477         | page 5; the least is chosen
+*! pick iq_v 22e-6 34e-6            | page 5: 28 uA typical; the spread is chosen
+* Page 5: peak current limit 1.2 A typical, 1.7 A most. Page 16, figure 16: peaks of 1.33 A at 12 V. The least is chosen.
+*! pick ipeak_v 0.95 1.7            | pages 5 and 16
+*! pick ron_v 0.75 1.05             | page 5: 0.9 ohm typical; the spread is chosen
+*! pick fsw_v 595e3 805e3           | page 5
+* Page 5: duty up to 96 %; page 9: up to 100 % as long as cb is charged. Page 7, figure 8: at 10 mA 0.11 V are lost at
+* 4.8 V, which is 98 %.
+*! pick dmax_v 0.96 1.0             | pages 5, 7 and 9
+*! pick tsoft_v 1.1e-3 2.1e-3       | time constant of the soft start, read off page 15 and 16, figures 12 and 14
+*! pick tdelay_v 0.25e-3 0.55e-3    | from enabling to the start, the same figures: 0.4 ms
+* Drop of the diode outside at 0.6 A: not in the datasheet, chosen for a Schottky diode of 1 A.
+*! pick vfd_v 0.3 0.5
+* Switching loss as a time at the full voltage and current, fitted to the efficiency on page 1 and figures 1 and 2.
+*! pick tsw_v 18e-9 32e-9
+*! pick rsub_v 6 14                 | chosen: from gnd to sw inside the chip, when there is no diode outside
+.subckt lmr16006 cb gnd fb shutdown vin sw
+.func stp(x) {min(1,max(0,x))}
+.param uvon={3.48+0.3425*uvlo_x+0.1775*abs(uvlo_x)}
+
+* ---- What conducts whatever the chip does. The datasheet says nothing beyond the ratings; all chosen: junctions from
+* gnd to each pin, breakdown somewhat above the ratings of page 4, the body diode of the switch from sw to vin.
+Dgv gnd vin dsup
+Dgh gnd shutdown dpin
+Dgf gnd fb dlow
+Dgc gnd cb dpin
+Rgs gnd sub {rsub_v}
+Dgs sub sw dpin
+Dsv sw vin dbody
+Dsc sw cb dlow
+.model dsup d(is=1e-13 rs=0.3 bv=73 ibv=1e-3)
+.model dpin d(is=1e-14 rs=2 bv=73 ibv=1e-3)
+.model dbody d(is=1e-13 rs=0.3 bv=85 ibv=1e-3)
+.model dlow d(is=1e-15 rs=5 bv=9 ibv=1e-3)
+* fb: page 5 gives no current. Chosen: some nA into the pin, so that an open fb is low (the output then goes up to vin).
+Rfb fb gnd 100meg
+Rcbs cb sw 5meg
+* The switch when off, chosen
+Roff vin sw 200meg
+* Capacitance at sw, and a damping that a mean has no other need for; chosen
+Csw sw gnd 50p
+Rsn sw snb 330
+Csn snb gnd 330p
+Ccb cb sw 50p
+
+* ---- On or off. Inner nodes: 1 V is "yes"; time constants of some us are chosen.
+* Undervoltage at vin
+Buv 0 uv I=1e-3*(stp((v(vin,gnd)-({uvon}))/0.02)*(1-v(uv))-stp((({uvon})-0.315-v(vin,gnd))/0.02)*v(uv))
+Cuv uv 0 3n
+* SHDN: page 5, 1 uA out of the pin below the threshold and 3 uA more above. 40 mV of hysteresis: chosen. Up to which
+* voltage an open pin goes is not given: 5 V chosen, or vin.
+Ben 0 en I=1e-3*(stp((v(shutdown,gnd)-({ven_v}))/0.02)*stp((v(vin,gnd)-2)/0.2)*(1-v(en))
++ -max(stp((({ven_v})-0.04-v(shutdown,gnd))/0.02),stp((1.8-v(vin,gnd))/0.2))*v(en))
+Cen en 0 3n
+Bpull vin shutdown I=(1e-6+3.2e-6*v(en))*stp((min(5,v(vin,gnd))-v(shutdown,gnd))/1)
+Rpin shutdown gnd 1g
+Cpin shutdown gnd 10p
+Cvin vin gnd 100p
+* Page 5: thermal shutdown at 170 degrees, on again at 160. Node tj: how much warmer than 25 degrees.
+Bhot 0 hot I=1e-3*(stp((v(tj)-145)/0.5)*(1-v(hot))-stp((135-v(tj))/0.5)*v(hot))
+Chot hot 0 10n
+Brun 0 run I=1e-3*(v(uv)*v(en)*(1-v(hot))*(1-v(dead))-v(run))
+Crun run 0 2n
+
+* ---- Supply current. Page 6, figure 5: in shutdown 0.5 uA at 4 V, 1 uA at 13 V, 1.35 uA at 60 V; asleep 28 uA at all
+* voltages. Below the undervoltage threshold with SHDN high: not given, taken as asleep. The pull-up of SHDN is part of it.
+Biq vin gnd I=max(0,(1-v(en))*({1.4e-6*pow(10,ioff_x)})*max(0,v(vin,gnd))/(max(0,v(vin,gnd))+5)
++ +v(en)*({iq_v})*stp((v(vin,gnd)-1)/2)-i(Vp))
+Bpc 0 pc I=(1e-6+3.2e-6*v(en))*stp((min(5,v(vin,gnd))-v(shutdown,gnd))/1)
+Vp pc 0 0
+
+* ---- Supply of the gate, cb. Page 5: 5.8 V from cb to sw; page 9: below 3 V the switch is off. A regulator from vin
+* charges it; its 10 mA and the 0.3 V that it needs are chosen. The small transistor from sw to gnd (page 8) helps when
+* cb has to be charged and nothing pulls sw low; 20 mA chosen.
+Bcb vin cbx I=v(run)*max(v(on),stp((v(vin,cbx)-0.2)/0.5))*0.01*stp((min(5.8,v(vin,gnd)-0.3)-v(cbx,sw))/0.5)
+Vcb cbx cb 0
+* The gate driver takes the charge out again, some 1 mA while it switches (chosen), when vin has fallen
+Bdrv cbx sw I=1e-3*v(on)*stp((v(cbx,sw)-min(5.8,v(vin,gnd)-0.3))/0.3)
+Bwimp sw gnd I=v(run)*(1-stp((v(tp)-0.97)/0.01))*0.02*stp((v(sw,gnd)-0.6)/1)*stp((min(5.8,v(vin,gnd)-0.3)-v(cbx,sw)-1.2)/0.5)
+* The charge that has gone into the capacitor outside (1 V is 1 uC): without a capacitor the gate has no supply, and the
+* chip does not start. 15 nC wanted: chosen, a hundredth of a uF is enough for the gate for some cycles.
+Bqb 0 qb I=i(Vcb)-v(cb,sw)/5e6
+Cqb qb 0 1u
+Bgate 0 gate I=1e-3*(stp((v(cb,sw)-2.8)/0.4)-v(gate))
+Cgate gate 0 50n
+
+* ---- Start: node tp goes from 0 to 1 in the delay; pulse from 0.45 on, soft start from 0.98 on
+Btp 0 tp I=1e-6*(v(run)*max(stp((v(qb)-0.015)/0.01)*v(gate),stp((v(tp)-0.97)/0.01))*stp((1.05-v(tp))/0.03)
++ -v(tp)*(1-v(run))*100)
+Ctp tp 0 {1e-6*tdelay_v}
+* sw before the pulse
+Bhd 0 hold I=1e-3*(v(sw,gnd)-v(hold))*(1-stp((v(tp)-0.4)/0.02))
+Chd hold 0 3n
+* The pulse: a current that rises by 50 mA a microsecond (1.1 V at 22 uH) until 0.25 A flow or its time is over
+Bpul 0 pul I=1e-3*(stp((v(tp)-0.45)/0.003)*(1-stp((v(done)-0.1)/0.1))*stp((1.2-v(pul))/0.1)*0.143
++ -10*stp((v(done)-0.1)/0.1)*v(pul))
+Cpul pul 0 1n
+Bdone 0 done I=1e-2*(max(stp((v(iout)-0.24)/0.02),stp((v(tp)-0.6)/0.02))*(1-v(done))-stp((0.3-v(tp))/0.1)*v(done))
+Cdone done 0 1n
+* sw did not move although the current flows: held by something stiff
+Bstf 0 stiff I=3e-3*(stp((0.35-v(sw,gnd)+v(hold))/0.1)*stp((v(iout)-0.18)/0.02)*(1-stp((v(done)-0.1)/0.1))*stp((v(tp)-0.45)/0.003)
++ *(1-v(stiff))-stp((0.3-v(tp))/0.1)*v(stiff))
+Cstf stiff 0 1n
+Bstq stq 0 V=stp((v(stiff)-0.4)/0.2)
+* After the pulse sw goes below -2 V: no diode. The chip is broken for good.
+Bdead 0 dead I=2e-3*stp((v(gnd,sw)-1.8)/0.2)*stp((v(done)-0.1)/0.1)*v(run)*(1-v(dead))
+Cdead dead 0 0.3n
+
+* sw, vin and fb all go up by volts at once, as seen from gnd, while current flows: gnd is cut off, so this current has
+* pulled the chip's own ground away. What the chip does then the datasheet does not say; here it stays off.
+Bvh 0 vhd I=1e-3*(v(vin,gnd)-v(vhd))
+Cvh vhd 0 10n
+Bfs 0 fbs I=1e-3*(v(fb,gnd)-v(fbs))
+Cfs fbs 0 10n
+Bcut 0 cut I=1e-2*(stp((v(sw,gnd)-v(swf)-4)/1)*stp((v(vin,gnd)-v(vhd)-4)/1)*stp((v(fb,gnd)-v(fbs)-2)/1)*stp((v(tp)-0.45)/0.003)
++ *(1-v(cut))-stp((0.3-v(tp))/0.1)*v(cut))
+Ccut cut 0 1n
+Bgok gok 0 V=1-stp((v(cut)-0.1)/0.1)
+
+* By how much fb rises with the pulse, 1 V for 1 V: more than 0.07 V is a capacitor at the output below the 4.7 uF of
+* page 14. Then the regulation gets slower in proportion, so that it does not swing. Above 0.7 V there is none: then
+* sw goes slowly to the mean voltage that fb wants. (The real output has volts of ripple then, and nobody says what the
+* chip makes of it. In the model it shows by the pulse, which goes into the load.)
+Bfh 0 fbh I=1e-3*(v(fb,gnd)-v(fbh))*(1-stp((v(tp)-0.4)/0.02))
+Cfh fbh 0 3n
+Bpk 0 pk I=1e-2*max(0,v(fb,gnd)-v(fbh)-v(pk))*stp((v(tp)-0.45)/0.003)*stp((0.97-v(tp))/0.01)-1e-3*stp((0.3-v(tp))/0.1)*v(pk)
+Cpk pk 0 1n
+Bkk kk 0 V=0.07/max(0.07,v(pk))
+Bnoc noc 0 V=stp((v(pk)-0.7)/0.1)
+Bvx 0 vx I=1e-6*(4e4*v(on)*v(noc)*max(-0.2,min(0.2,v(err)))*(v(err)>0 ? stp((v(vin,gnd)-v(vx))/0.5) : stp(v(vx)/0.1))
++ -1e4*(1-v(noc)*v(run))*v(vx))
+Cvx vx 0 1u
+
+* ---- Regulation. Soft start: page 15 and 16, figures 12 to 14, look like 1 - exp(-t/1.6 ms). Page 16, figure 17: after a
+* short circuit it starts anew from where the output is, so it is held a little above fb (0.15 V chosen).
+Bss 0 ss I=1e-6*(v(run)*stp((v(tp)-0.98)/0.02)*(({vref_v})-v(ss))-max(0,v(ss)-max(0,v(fb,gnd))-0.15)*100
++ -v(ss)*(1-v(run))*300)
+Css ss 0 {1e-6*tsoft_v}
+* Page 6, figure 4: at light load the output is higher, 0.9 % without load, 0.55 % at 30 mA, 0 above 40 mA.
+Bil 0 il I=1e-3*(v(iout)-v(il))
+Cil il 0 10n
+Berr 0 err I=1e-3*(v(ss)*(1+max(0,min(0.009-0.11*v(il),(0.055-v(il))*0.25)))-v(fb,gnd)-v(err))
+Cer err 0 0.3n
+* The mean current that is wanted, 1 V for 1 A. Gains chosen so that the load step of page 15, figure 11, fits.
+* Most: the peak limit less half the ripple in 22 uH.
+Blim 0 lim I=1e-3*(max(0.1,({ipeak_v})-max(0,v(swf))*max(0,1-v(swf)/max(1,v(vin,gnd)))/({2*22e-6*fsw_v}))-v(lim))
+Clim lim 0 5n
+Bint 0 vi I=1e-6*5e5*v(kk)*v(kk)*max(-0.05,min(0.05,v(err)))*(v(err)>0 ? stp((v(lim)-v(vi))/0.05) : stp((v(vi)+0.02)/0.02))
+Cint vi 0 1u
+Bic 0 ic I=1e-3*(max(0,min(v(lim),max(v(vi)+20*v(kk)*v(err),v(noc)*v(lim))))-v(ic))
+Cic ic 0 0.5n
+* Page 10: above 108 % at fb the switch stays off
+Bon 0 on I=1e-3*(v(run)*v(gok)*v(gate)*stp((v(tp)-0.97)/0.02)*stp((1.085*({vref_v})-v(fb,gnd))/(0.01*({vref_v})))-v(on))
+Con on 0 1n
+
+* ---- Output. On-resistance: page 5 at 5.8 V from cb to sw; more with less (page 7, figure 8), and 0.4 % more a degree
+* (chosen). iout, 1 V for 1 A: what is wanted, but no more than what the voltage left lets through.
+Bron 0 ronn I=1e-3*(({ron_v})*4.8/max(1.5,min(5.8,v(cb,sw))-1)*(1+0.004*min(200,v(tj)))-v(ronn))
+Cron ronn 0 2n
+Bswf 0 swf I=1e-3*(v(sw,gnd)-v(swf))
+Cswf swf 0 10n
+Biw 0 iw I=1e-3*(v(on)*max(0,min(v(ic),v(ic)+(0.22-v(ic))*v(stq))+0.05*(v(swf)-v(sw,gnd))*stp(v(ic)/0.05))
++ +v(run)*v(gate)*v(gok)*0.35*v(pul)-v(iw))
+Ciw iw 0 0.05n
+Bio 0 iout I=1e-3*(0.5*(v(iw)+v(ich)-sqrt((v(iw)-v(ich))*(v(iw)-v(ich))+4e-6))-v(iout))
+Rio iout 0 1e9
+Cio iout 0 0.05n
+Bich ich 0 V=max(0,min(50,(min(({dmax_v})*v(vin,gnd)-({(1-dmax_v)*vfd_v}),v(vx)+1000*(1-v(noc)))-v(sw,gnd))/(({max(0.9,dmax_v)})*max(0.3,v(ronn)))))
+* Duty: what the mean at sw needs
+Bdt dt 0 V=v(stq)+(1-v(stq))*stp((v(sw,gnd)+({vfd_v}))/max(0.5,v(vin,gnd)-v(iout)*v(ronn)+({vfd_v})))
+Bhs vin sw I=max(0,v(iout))*v(dt)
+Bls gnd sw I=max(0,v(iout))*(1-v(dt))
+* What switching takes beside that, fitted to the efficiency on page 1 (3.3 V, 12 V in: 72 % at 1 mA, 79 % at 10 mA,
+* 84 % at 200 mA, 80 % at 0.6 A) and page 6, figures 1 and 2: at light load in proportion to the pulses, above some
+* 50 mA the full frequency.
+Bex ex 0 V=v(run)*min(0.0205*max(0,v(iout))*max(0,v(swf))*max(0,1-v(swf)/max(1,v(vin,gnd))),
++ ({fsw_v*2.0e-9})+max(0,v(iout))*({fsw_v*tsw_v}))
+Bexi vin gnd I=v(ex)
+
+* ---- How warm. Page 4: 102 K/W to the ambient, 28.4 to the board. How fast is not given: 30 ms and 15 s chosen.
+Bheat 0 tj I=max(0,min(500,v(vin,gnd)*(v(ex)+max(0,v(iout))*v(dt))-v(sw,gnd)*max(0,v(iout))
++ -(1-v(dt))*max(0,v(iout))*({vfd_v})))
+Rtj tj tb 28.4
+Ctj tj 0 1e-3
+Rtb tb 0 73.6
+Ctb tb 0 0.2
+.ends
