@@ -24,6 +24,18 @@
 //!
 //! Our guess: of single faults they miss 3 of 100. At worst, where the middle does no harm, there are ten faults and they miss half. Of the pairs they miss a third. Of the three things that a truck does to the node they miss none, as each is one part and one limit. How far it goes they get right in two of three. So it is not dead, and reading ends at tolerances.
 //!
+//! **What came of it.** It is dead, by the first rule: of 170 times that there is harm [the readers have missed none](judged.md). Of all 498 answers 496 are right. How far the node goes they say within a quarter in 53 of 58 cases. We were wrong about everything but the truck.
+//!
+//! There is no fault that does harm only at worst, so the second kind could show nothing but false alarms, and there was none. (And it is 29 things that happen to a supply, not 30.)
+//!
+//! **The two answers that are wrong are right.** Both readers say that the node gets broken when both lines of the bus touch 16 V: in a word the transceiver feeds the bus into the supply, some 6 V where 3.6 are allowed, from 9.5 V on. By what we gave them that is so. The simulation did not see it, as its node said no word while something happened to it. `places.md` says that it does,
+//! and that was our mistake. Played with a word it is 6.0 V, and 3.6 V are reached at 9.5 V. So four of the five wrong distances are right too.
+//!
+//! And the real transceiver does not do that. Its datasheet allows 1 mA backwards, and our model had no limit. Our papers had long said of another fault that the supply gets 9.24 V, for the same reason, and nobody had asked why. Now the model holds to the datasheet, a guest goes on with what it does while something happens to it, and in the scene with the chafed harness the node says a word.
+//! What is here was played before that (commit `d5c63d2`): whoever plays it again gets something else in a few lines.
+//!
+//! What the readers did not do: of the 38 parts that a fault takes with it their few words name about nine. They were asked for a yes or a no, and for the rest only in passing.
+//!
 //! `cargo run --release -p can-node --example reads -- book`, `-- play` (minutes), `-- judge <readers>…`
 use can_node::scenes::{guest, node, scenes};
 use gruenspan::fault::{Fault, sabotage};

@@ -307,3 +307,26 @@ fn a_transceiver_needs_its_supply_and_its_ground() {
         assert!(volts.abs() < 0.1, "{what}: {volts} V");
     }
 }
+
+/// SLLS557H, page 7: into a short 250 mA at most, and backwards 1 mA. It once fed whatever touched the bus into its own supply, and two readers found that, not we.
+#[test]
+fn a_transceiver_feeds_nothing_from_the_bus_into_its_supply() {
+    let mut c = Circuit::new();
+    let ic = c.part("ic", Sn65hvd233);
+    let (gnd, supply) = (c.node("gnd"), c.node("supply"));
+    c.ground(gnd);
+    c.join((supply, ic.vcc));
+    c.join((gnd, ic.gnd, ic.slope, ic.d));
+    let takes = |line: Pin, volts: f64| {
+        let sim = Sim::new(&c).metered().drive(supply, Wave::step(0.0, 3.3, 0.0, 1e-4));
+        let run = sim.drive(line, Wave::step(0.0, volts, 1e-3, 1e-4)).run(seconds(3e-3), seconds(1e-5)).unwrap();
+        run.current(line).between(2e-3, 3e-3).mean()
+    };
+    // (besides, each line leans on 35 k)
+    for (line, volts, amps) in
+        [(ic.canh, 12.0, 1e-3), (ic.canh, -7.0, -0.25), (ic.canl, 12.0, 0.25), (ic.canl, -7.0, -1e-3)]
+    {
+        let is = takes(line, volts);
+        assert!((is - amps).abs() < 0.6e-3, "with {volts} V it takes {is} A");
+    }
+}

@@ -226,6 +226,9 @@ impl<'a> Guest<'a> {
             }
             over = begin + long;
         }
+        // what happens to it does not wait until it is silent: it goes on doing what it does, also where nobody asks how well
+        let long = over - start;
+        let meanwhile = if long >= 2.0 * round { vec![start, start + long / 2.0] } else { vec![] };
         let recover = acts.iter().any(|a| a.event.asks == Asks::ToRecover);
         let (till, from, rounds) = match recover {
             false if over - start >= 2.0 * round => (over + round, start, vec![start, (start + over) / 2.0, over]),
@@ -273,7 +276,8 @@ impl<'a> Guest<'a> {
         for ((a, b), level, on_and_off) in joins {
             sim = sim.switch(a, b, crate::quantity::ohms(level), Wave::Points(on(&[on_and_off], 0.0)));
         }
-        let sim = (self.busy)(sim, &rounds);
+        let does: Vec<f64> = meanwhile.into_iter().filter(|_| recover).chain(rounds.iter().copied()).collect();
+        let sim = (self.busy)(sim, &does);
         let steady = match acts {
             [Act { event: Event { shape: Shape::ForGood, .. }, .. }] => (over - 0.3 * (over - start), over),
             _ => (till - round, till),

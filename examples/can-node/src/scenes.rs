@@ -159,8 +159,9 @@ pub fn surge<'a>(c: &'a Circuit, p: &'a Ports) -> Scene<'a> {
 /// The harness is chafed: a surge gets on both lines of the bus, and after it the battery.
 pub fn harness<'a>(c: &'a Circuit, p: &'a Ports) -> Scene<'a> {
     let line = Wave::Points(vec![(0.0, 0.0), (13e-3, 0.0), (13.001e-3, 60.0), (13.05e-3, 60.0), (13.06e-3, 16.0)]);
+    // it says a word while the battery is on both lines: for long it was silent here, and nobody saw what that does
     let sim = on_the_car(c, p)
-        .drive_behind(p.mcu.ic.io10, Wave::Steady(3.3), PIN)
+        .drive_behind(p.mcu.ic.io10, Wave::pulse(3.3, 0.0, 14e-3, 16e-3, 1e-6), PIN)
         .drive_behind(p.plug.high, line.clone(), ohms(10.0))
         .drive_behind(p.plug.low, line, ohms(10.0));
     scene("harness", sim, 18.0, p)

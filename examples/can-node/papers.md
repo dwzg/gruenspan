@@ -85,7 +85,7 @@ In the scenes works, starts, parked, surge, harness, reversed, gap: 161 faults: 
 | mcu.led_r shorted | its light: 25.9 mA | mcu.led |
 | plug.battery open | the controller's supply: -456 to 15.5 mV; a word on the bus: 0 V; it hears silence: 0 V; it knows the battery: 0 V; IO2, IO8 and IO9 are high, so it starts its program: 0 V; EN waits for the supply: never | mcu.ic |
 | plug.battery to gnd | the controller's supply: -456 to 15.5 mV; a word on the bus: 0 V; it hears silence: 0 V; it knows the battery: 37.5 to 37.6 mV; IO2, IO8 and IO9 are high, so it starts its program: 0 V; EN waits for the supply: never | mcu.ic |
-| plug.ignition to high |  | bus.ic |
+| plug.ignition to high | a word on the bus: 3.97 V | bus.ic |
 | ear.divider.high shorted | it knows that the ignition is on: 12 V; it knows that the ignition is off: 1.4 V | ear.filter |
 | twin.divider.high shorted |  | twin.filter |
 | converter.divider.high shorted | the controller's supply: 754 to 765 mV; a word on the bus: 0 V; it hears silence: 0 V; IO2, IO8 and IO9 are high, so it starts its program: 764 mV; EN waits for the supply: never |  |
@@ -104,7 +104,7 @@ In the scenes works, starts, parked, surge, harness, reversed, gap: 161 faults: 
 | mcu.ic.en to io4 | EN waits for the supply: never |  |
 | mcu.ic.io7 to io8 | IO2, IO8 and IO9 are high, so it starts its program: 1.83 to 3.29 V |  |
 | mcu.ic.io9 to gnd | IO2, IO8 and IO9 are high, so it starts its program: 0 to 3.29 V |  |
-| mcu.ic.gnd to io10, bus.ic.d to gnd | silence on the bus: 1.99 V; it hears silence: 0 V; it keeps off the bus: 0 to 2 V; the controller's supply: 3.29 to 9.24 V |  |
+| mcu.ic.gnd to io10, bus.ic.d to gnd | silence on the bus: 1.99 V; it hears silence: 0 V; it keeps off the bus: 0 to 2 V |  |
 | mcu.ic.io10 to io20 | a word on the bus: 0 V; it hears a word: 1.65 V |  |
 | mcu.ic.io3 to io2 | it knows the battery: 2.94 V |  |
 | mcu.ic.io0 to gnd, ear.divider.low shorted, ear.filter shorted | it knows that the ignition is on: 0 V |  |

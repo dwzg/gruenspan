@@ -1202,6 +1202,9 @@ impl Sn65hvd233 {
     pub const SAYS: Volts = volts(1.5).to(3.0).source(sheet!(HVD233, "page 7, 8.6"));
     /// Of these, for itself.
     pub const IDLES: Amps = amps(0.006).source(sheet!(HVD233, "page 7, 8.6: ICC, no load"));
+    /// Its outputs into a short: so much the right way round, and so much backwards. A battery at the bus does not feed its supply.
+    pub const SHORTED: Amps = amps(0.25).source(sheet!(HVD233, "page 7, 8.6: IOS"));
+    pub const BACKWARDS: Amps = amps(0.001).source(sheet!(HVD233, "page 7, 8.6: IOS, CANH at 12 V and CANL at -7 V"));
     /// What each line has to ground, and the two to each other: when nobody says a word, only this brings them back together, and the bus's two ends.
     pub const LEANS: Ohms = ohms(20e3).to(50e3).source(sheet!(HVD233, "page 8, 8.7: RIN"));
     pub const TIES: Ohms = ohms(40e3).to(100e3).source(sheet!(HVD233, "page 8, 8.7: RID"));
@@ -1245,9 +1248,13 @@ impl Spice<Sn65hvd233Pins> for Sn65hvd233 {
         deck.capacitor(&high, &gnd, Self::HOLDS);
         deck.capacitor(&low, &gnd, Self::HOLDS);
         // what it says comes out of its supply
-        deck.element('B', format!("{high} {vcc} I = {says}*(v({high})-v({vcc}))/19.5"));
+        let (most, back) = (Self::SHORTED.mid(), Self::BACKWARDS.mid());
+        deck.element('B', format!("{high} {vcc} I = {says}*max(-{most}, min({back}, (v({high})-v({vcc}))/19.5))"));
         deck.element('B', format!("{high} {gnd} I = {}", rests(&high)));
-        deck.element('B', format!("{low} {gnd} I = {says}*(v({low})-v({gnd}))/19.5 + {}", rests(&low)));
+        deck.element(
+            'B',
+            format!("{low} {gnd} I = {says}*max(-{back}, min({most}, (v({low})-v({gnd}))/19.5)) + {}", rests(&low)),
+        );
         let hears = slope(format!("(0.77-(v({high})-v({low})))/0.04"));
         let on = slope(format!("({supply}-1.5)/0.5"));
         deck.element('B', format!("{r} {gnd} I = {on}*(v({r})-v({gnd})-{supply}*{hears})/50"));

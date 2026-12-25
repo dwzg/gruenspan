@@ -2,7 +2,7 @@
 use crate::inside::{Act, Look, Step};
 
 /// Of the circuit that this was learned from: with another one it has to learn again.
-pub const MARK: u64 = 0x5b72ea92ea481a06;
+pub const MARK: u64 = 0x27898599a9405bb6;
 
 /// The pins it uses.
 #[rustfmt::skip]

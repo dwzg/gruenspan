@@ -47,7 +47,7 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Twenty-two ideas, tried
+## Twenty-three ideas, tried
 
 What `cargo run --release -p can-node --example papers` finds in some two minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
@@ -591,6 +591,33 @@ Three times running somebody who only read had done as well as the simulation. S
 
 **What it does not say.** The readers gave one number each, for what is usual. Two of these boards stay dark with empty cells with some tolerances, and nobody was asked for that, nor said it. Our models are simple ones, close to what one calculates on paper, so the two agree more easily than either would with a real board. And that a thing is right today and after the next change, for nothing, only a program says.
 
+### 23. Where reading ends
+
+Somewhere a reader must fail: with a larger board, over all tolerances, or with two faults at once. So [the same again with can-node](../examples/can-node/examples/reads/main.rs), the board with the 161 faults and the car around it.
+*Dead if* the readers miss nothing there either, or if what they miss harms nobody.
+
+Four readers got [what the simulation gets](../examples/can-node/examples/reads/board.md): each part with its model, its tolerances and what it stands, and [what is done and asked](../examples/can-node/examples/reads/scenes.md). Two of them judged each kind of question, and none had a simulator.
+
+| Does it do harm? | answers | right | there is harm | missed |
+|---|---|---|---|---|
+| one fault, seven scenes | 232 | 232 | 136 | 0 |
+| the same at worst, over the tolerances | 96 | 96 | 0 | 0 |
+| two faults that do none alone | 112 | 112 | 28 | 0 |
+| what happens in a car and in a truck | 58 | 56 | 6 | 0 |
+
+**The idea is dead: we have not found where reading ends.** We had guessed that they miss a third of the pairs, and half of what tolerances do. But here no fault does harm only by its tolerances, so of these we know as little as before.
+
+**And the two wrong answers are right.** Both readers said that the node breaks when both lines of its bus touch 16 V: while it says a word, its transceiver feeds the bus into the supply, 6 V where 3.6 are allowed. Our simulation had found nothing. There were two mistakes in it, and the first hid the second:
+
+- **The world waited politely.** A node that only had to recover said no word while something happened to it. Now it goes on with what it does.
+- **The model had no limit.** A real SN65HVD233 lets 1 mA through backwards, says its datasheet, and ours let through what came. Now it holds to that, and the node outlives it. Our own [papers](../examples/can-node/papers.md) had long said of another fault that the supply gets 9.24 V by it, and nobody had asked why.
+
+It took somebody who does not play but asks what would happen if.
+
+**What follows for gruenspan.** Five times now reading was as good as playing, or better. What the readers lived on here was the board written down: each number with its limit and its origin, and what is asked of it. That is the part of gruenspan that carries weight. The simulation is good for saying it again after each change, for nothing, and for settling who is right when two disagree, as here.
+
+**What it does not say.** The readers judged our models and not a real board. They are all one kind of AI, and so is who wrote the models. Of the parts that a fault takes with it they named about a quarter, but nobody had asked them for a list.
+
 ### By-products
 
 - **A repair guide.** The same table read backwards leads from "it says nothing on the bus" with a voltmeter to 8 suspects on average, and says where one more test pad would help the most.
@@ -621,7 +648,7 @@ Nothing of this has been held against a real board. And the methods are not new:
 
 Each with the experiment that could kill it.
 
-- **Where reading ends.** Somewhere a reader must fail: with a larger board, over all tolerances, or with one fault after the other. [can-node](../examples/can-node) has 161 faults, a car around it and a firmware that answers, and we know what each fault does. Ask readers for that, and for the worst case and not the usual one, and see what they miss first. *Dead if* they miss nothing there either, or if what they miss harms nobody.
+- **Let readers at the models.** Four readers without a simulator missed nothing that ours finds, and two of them found an error in it without looking for one. So turn it round: give a reader one model and its datasheet, and ask what the datasheet says and the model denies. Then play every scene of both boards with each model mended. *Dead if* no finding changes a verdict, or if more than half of what they find is no error.
 
 ## What is taken over from Leiterbahn
 
@@ -728,6 +755,8 @@ Each with the experiment that could kill it.
     *Done (2026-12-25):* they do, and both readers knew it, see above.
 24. **Guess first, then play**: where is a reader wrong about a board? *Go on if* they know themselves where they are not to be trusted.
     *Done (2026-12-25):* nowhere, with thirty parts and the usual case, see above. It has to be a larger board, or the worst case.
+25. **Where reading ends**: what does a reader miss first on a larger board? *Go on if* they miss something that does harm.
+    *Done (2026-12-25):* nothing, and they have found two mistakes of ours, see above.
 
 ## Risks
 

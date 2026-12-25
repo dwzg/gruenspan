@@ -253,3 +253,28 @@ fn before_1_0_the_second_number_is_the_one_that_breaks() {
     assert_eq!(next(Weight::Patch, "1.1.4"), "1.1.5");
     assert!(Weight::Patch.after("1.1").is_err());
 }
+
+/// Once in a while it joins the middle to ground with 1 ohm for 50 us. That is 2 A at 10 V, and nothing for the resistor of 4 ohm above it. At 300 V it is 60 A, and too much. Without that it stands
+/// 300 V for 4 ms. Once a guest that only had to recover did nothing until all was over, and nobody saw what it does to itself.
+#[test]
+fn it_goes_on_with_what_it_does_while_something_happens() {
+    let mut c = Circuit::new();
+    let p = c.block("it", &Half { top: 4.0 });
+    let half = p.half;
+    let lazy = || Guest::new(&c, p.input, seconds(1e-3), seconds(1e-3));
+    let busy = lazy().busy(|sim, rounds| {
+        let points = rounds
+            .iter()
+            .flat_map(|at| [(1e-4, 0.0), (1.01e-4, 1.0), (1.5e-4, 1.0), (1.51e-4, 0.0)].map(|x| (at + x.0, x.1)));
+        sim.switch(half, p.gnd, ohms(1.0), Wave::Points([(0.0, 0.0)].into_iter().chain(points).collect()))
+    });
+    let rises = |guest: &Guest, to: f64| {
+        let shape = |v, rest| vec![(5e-5, v), (4e-3, v), (4.1e-3, rest)];
+        let event = Event::passing("rises to", volts(to), shape).asks(Asks::ToRecover).from(volts(10.0), volts(400.0));
+        Surroundings { events: vec![event], ..place() }.stands(guest).unwrap().remove(0)
+    };
+    assert_eq!(rises(&lazy(), 300.0), None);
+    assert_eq!(rises(&busy, 12.0), None);
+    let wrong = rises(&busy, 300.0).expect("60 A for 50 us are as much as 6.7 A for 8 ms");
+    assert!(wrong.starts_with("it.top takes at a in a surge"), "{wrong}");
+}
