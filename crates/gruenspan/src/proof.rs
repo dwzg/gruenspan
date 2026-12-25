@@ -39,6 +39,20 @@ pub struct Test {
     pub allowed: Vec<(f64, f64)>,
 }
 
+/// How a board does in a test.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reads {
+    /// As a good one.
+    Fits,
+    /// Something is beyond its limits, and no more than that.
+    Off,
+    /// So far beyond that it does not hang on how good the models are: see [`CLEAR`].
+    FarOff,
+}
+
+/// So far beyond its limit a reading is clear, whatever a diode has at some nanoampere, of which no datasheet speaks: volts, amperes, and of a current this share of its limit.
+pub const CLEAR: (f64, f64, f64) = (0.25, 5e-6, 0.5);
+
 /// What a search came to.
 pub struct Found {
     pub tests: Vec<Test>,
@@ -73,6 +87,11 @@ impl<'a> Bench<'a> {
     /// The number of a point.
     pub fn point(&self, what: &str) -> Option<usize> {
         self.points.iter().position(|p| p.0 == what)
+    }
+
+    /// What a point is called.
+    pub fn name(&self, point: usize) -> &str {
+        &self.points[point].0
     }
 
     fn grounded(&self, point: usize) -> bool {
@@ -191,8 +210,8 @@ impl<'a> Bench<'a> {
         Ok(doings.iter().zip(out).map(test).collect())
     }
 
-    /// For each of these boards (what is broken, and its tolerances) and each test: does it fail? `None` where nobody can tell.
-    pub fn fails(&self, tests: &[Test], boards: &[(Option<Fault>, Corner)]) -> Result<Vec<Vec<Option<bool>>>, String> {
+    /// For each of these boards (what is broken, and its tolerances) and each test: how does it read? `None` where nobody can tell.
+    pub fn reads(&self, tests: &[Test], boards: &[(Option<Fault>, Corner)]) -> Result<Vec<Vec<Option<Reads>>>, String> {
         let (mut sims, mut whose) = (vec![], vec![]);
         for (b, (fault, corner)) in boards.iter().enumerate() {
             for (n, test) in tests.iter().enumerate() {
@@ -211,7 +230,16 @@ impl<'a> Bench<'a> {
             let (b, n) = whose[i];
             out[b][n] = t.ok().map(|t| {
                 let read = self.read(&tests[n].doing, &t);
-                read.iter().zip(&tests[n].allowed).any(|(r, a)| r.1 < a.0 || r.0 > a.1)
+                let far = |(i, (r, a)): (usize, (&(f64, f64), &(f64, f64)))| {
+                    let beyond = (a.0 - r.1).max(r.0 - a.1);
+                    let clear = if i == 0 { CLEAR.1.max(CLEAR.2 * a.0.abs().max(a.1.abs())) } else { CLEAR.0 };
+                    if beyond > clear { 2 } else { u8::from(beyond > 0.0) }
+                };
+                match read.iter().zip(&tests[n].allowed).enumerate().map(far).max() {
+                    Some(2) => Reads::FarOff,
+                    Some(1) => Reads::Off,
+                    _ => Reads::Fits,
+                }
             });
         })?;
         Ok(out)
@@ -219,7 +247,7 @@ impl<'a> Bench<'a> {
 
     /// The fewest tests that show the most of these faults. What a good board does not stand is out. First with nothing joined, and for what nothing shows then with two points joined.
     ///
-    /// `boards`: so many good ones make the limits, and so many with each fault have to be found, all of them.
+    /// `boards`: so many good ones make the limits, and so many with each fault have to be found, all of them and clearly.
     pub fn search(&self, faults: &[Fault], boards: (u32, u32)) -> Result<Found, String> {
         let few = Corner::all(4);
         let (mut candidates, mut tried, mut left): (Vec<(Test, BTreeSet<usize>)>, _, BTreeSet<usize>) =
@@ -237,9 +265,9 @@ impl<'a> Bench<'a> {
             let tests: Vec<_> = self.limits(&stood, &few)?.into_iter().flatten().collect();
             let asked: Vec<_> = left.iter().copied().collect();
             let fail =
-                self.fails(&tests, &asked.iter().map(|f| (Some(faults[*f]), Corner::Middle)).collect::<Vec<_>>())?;
+                self.reads(&tests, &asked.iter().map(|f| (Some(faults[*f]), Corner::Middle)).collect::<Vec<_>>())?;
             let shows = |n: usize| -> BTreeSet<usize> {
-                asked.iter().zip(&fail).filter(|(_, fail)| fail[n] == Some(true)).map(|(f, _)| *f).collect()
+                asked.iter().zip(&fail).filter(|(_, fail)| fail[n] == Some(Reads::FarOff)).map(|(f, _)| *f).collect()
             };
             let hopeful: Vec<_> =
                 (0..tests.len()).map(|n| (tests[n].doing, shows(n))).filter(|t| !t.1.is_empty()).collect();
@@ -279,7 +307,7 @@ impl<'a> Bench<'a> {
                 |f: &usize| (0..boards.1).map(|i| (Some(faults[*f]), Corner::Mixed(1000 + i))).collect::<Vec<_>>();
             let found: Vec<bool> = {
                 let asked: Vec<_> = shows.iter().flat_map(all).collect();
-                self.fails(std::slice::from_ref(&test), &asked)?.iter().map(|f| f[0] == Some(true)).collect()
+                self.reads(std::slice::from_ref(&test), &asked)?.iter().map(|f| f[0] == Some(Reads::FarOff)).collect()
             };
             let each = found.chunks(boards.1 as usize);
             let shows: BTreeSet<_> =
@@ -293,7 +321,7 @@ impl<'a> Bench<'a> {
 
     /// What is done, in words.
     pub fn tell(&self, doing: &Doing) -> String {
-        let name = |p: usize| &self.points[p].0;
+        let name = |p| self.name(p);
         let joined = doing.joined.map_or(String::new(), |(a, b)| format!(", with {} and {} joined", name(a), name(b)));
         format!("{} behind {} at {}{joined}", volts(doing.volts), ohms(doing.behind), name(doing.at))
     }
