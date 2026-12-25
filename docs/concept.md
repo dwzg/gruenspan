@@ -637,7 +637,7 @@ Two readers had found an error in our simulation without looking for one. So [we
 - **A converter without its boot capacitor ran.** Nobody had missed the part, as the model knows no switching, and we had written that down as a reason. Now the model asks whether the capacitor is there and charged.
 - **Behind a broken divider** a pin sees up to 39 V. That changed 24 verdicts.
 
-**The device that knows itself knew our mistake as well.** Taught with the old models, can-node called each of 15 whole boards broken when the mended ones played them: our LED had always dropped 1.98 V, where the datasheet says 1.5 to 2.6. In our own test it had not raised one false alarm in 450, because teacher and examiner had the same model. It has learned again.
+**The device that knows itself knew our mistake as well.** Taught with the old models, can-node called each of 15 whole boards broken when the mended ones played them: our LED had always dropped 1.98 V, where the datasheet says 1.5 to 2.6. In our own test it had not raised one false alarm in 450, because teacher and examiner had the same model. It has learned again, and by the mended models it calls none of 450 whole boards broken and names no wrong part in 857 times. But of the faults that do harm it misses 13.3 now, where idea 13 said 9.2: two of them are the new diodes, and the rest was harm before as well, only we did not know.
 
 **What follows for gruenspan.** A model needs a second pair of eyes with the datasheet in hand, before anybody believes what it says. That is cheap, and worth more here than most of what we do with the models afterwards. And the worst error is not a wrong number but a missing one: of a limit that nobody has entered a simulation says "fine".
 

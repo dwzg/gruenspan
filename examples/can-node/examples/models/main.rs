@@ -30,7 +30,7 @@
 //!
 //! **The first line is a mistake of can-node itself**, with nothing broken: the dividers that listen to the ignition are before the diode that guards the rest. It has two more diodes now. [Played with them](played-now.tsv), 134 of the verdicts go back to no.
 //!
-//! What we did after we had seen the first result: a limit for each line of the bus guard, since its datasheet says "per line" and ours was for both together. That took back two verdicts, and the table is without them. And the scene `gap` goes on for 6 ms more in what is here now, as an old capacitor was still being filled at its end.
+//! What we did after we had seen the first result: a limit for each line of the bus guard, since its datasheet says "per line" and ours was for both together. That took back two verdicts, and the table is without them. ngspice takes sharper steps now, since a voltage went on by itself where a regulator shut; the same 205 change with and without. And the scene `gap` goes on for 6 ms more in what is here now, as an old capacitor was still being filled at its end.
 //!
 //! What it does not say: both readers of each part and who wrote the models are one kind of AI, and who judged the findings wrote the models. That the mended models are right only their datasheets say. The relay does not bounce, nothing turns itself off when it is too hot, and the 2N7002 follows its curve no better.
 //!

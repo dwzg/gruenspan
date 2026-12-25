@@ -48,6 +48,8 @@
 //! **What came of it**, on the same day, by the judge: 9.75 bad ones, 7.17 along the bus and 12.33 at its end. Asking is worth 0.58 of a fault, 0.17 and 1.0, so **it is in the firmware now**: 9.17 are left. No whole board was called broken, and with the bus cut further on the node never blamed itself alone. At the end it was worse than we had guessed, by two: the low line
 //! touches ground in four places and not in one. It named a wrong part twice in 517 times. More mixtures to learn from did not mend that, but 6 % more room around what a broken board reads did: none in 844, and with somebody holding the bus it no longer blames itself alone.
 //!
+//! **With the mended models** (`models/main.rs`), and two more diodes: 13.33 bad ones, 11.17 along the bus and 15.5 at its end. Without asking it is 13.83, so asking stays. No false alarm in 450, no wrong name in 857.
+//!
 //! `cargo run --release -p can-node --example neighbours` (`-- judge` also writes what the firmware knows, as `knows.rs` does: it learns the same.)
 use can_node::inside::{AWAKE, Bus, LEARNS_FROM, TOLD, insider, stuck, wakes};
 use can_node::scenes::{node, scenes};

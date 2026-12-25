@@ -4,6 +4,8 @@
 
 - `gruenspan-parts`: the models are mended where two readers with the datasheets found them wrong, in 51 points (the example `models` of can-node). Pins of chips have limits, the LMR16006 needs its boot capacitor and starts and stops where it should, the coil saturates, diodes, LED and NPN follow their datasheets, surge stoppers and guards take more in a short pulse and less when hot, electrolytic capacitors leak and have a limit for their ripple. A board that passed may fail now.
 - `gruenspan`: `Limit::PulseAt`, heat in one way through a part that has several. A pin that is declared `open` is not asked for its voltage.
+- `gruenspan`: ngspice takes sharper steps (`trtol=2`). Where a regulator shut, the voltage behind it went on by itself, by 0.2 V. It costs up to a third more time.
+- `gruenspan-parts` is 0.1.1: `CarSupply` goes further in four things that happen to it, as its models do.
 - `gruenspan-parts`: `SupplySense::below`, a diode for a divider that hangs before the one against a reversed battery.
 - `gruenspan`: a guest goes on with what it does (`Guest::busy`) while something happens from which it only has to recover. Before it did nothing until all was over.
 - `gruenspan-parts`: the SN65HVD233 gives 250 mA at most, and lets 1 mA through backwards, as its datasheet says. Before a battery at the bus fed the supply through it.
