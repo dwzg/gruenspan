@@ -80,6 +80,7 @@ most: there the coil may be past its limit for a moment. TI itself recommends a 
 - **The hum that a finger brings**: 1 uA, for 230 V through some 10 pF. Our estimate, and only for the example `word`.
 - **How much an empty cell may still give**: its maker names 0.8 V, and no current. The 0.1 mA are ours.
 - **The gate threshold of the 2N7002** is given at 25 degrees only.
+- **What the red LED holds at some 40 uA** nobody says: its datasheet has one point, at 20 mA. Our model goes down from there with 2 ohm in series, a guess. can-node looks at just that when it looks at itself, and with 8 ohm it calls a third of whole boards broken.
 - **The inductance of the relay's coil** (0.5 H) is a guess: the datasheet has none. The simulation uses it, the numbers do not.
 - **The models for the simulation** are our own. MOSFETs, zeners, surge stoppers, regulators, diodes, NPN, LED, relay,
   coil and the two chips at the bus are held against single numbers of their datasheets (`gruenspan-parts/tests/models.rs` and `sheets.rs`), few of them read off curves.

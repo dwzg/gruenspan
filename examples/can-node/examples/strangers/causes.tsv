@@ -10,3 +10,4 @@ IO9 with nothing on it	Esp32C3	2	45 k up	nothing	module 12	theirs is wrong	their
 a pin driven beyond its supply	Esp32C3	2	takes nothing, so -0.3 to 3.6 V is left	diodes hold it	module 21	open	open
 a line touches the battery	Nup2105	1	50 A at any moment, 245 W for 20 us	8 A at any moment	1	theirs is wrong	theirs is wrong
 at the highest threshold	Nmos2n7002	1	nothing flows with 2.5 V	250 uA with 2.5 V, 35 uA with 2.4 V	2	ours is wrong	ours is wrong
+held at some 40 uA	RedLed	0	2 ohm in series, so 1.1 to 2.2 V	8 ohm in series, so 1.0 to 2.1 V	1	open	not asked: found only in the exam

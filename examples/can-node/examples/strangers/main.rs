@@ -40,9 +40,17 @@
 //!
 //! So of 60 that we had guessed it was 160, of eight causes eleven; five times ours, where we had said three. And two of the five were on our own list of what is missing, where they did no good.
 //!
-//! **The exam.** With ours the device calls none of 300 whole boards broken, and names a wrong part in none of 531 times. With theirs it calls 246 of 300 broken, all for what it reads at IO4, and names a wrong part 15 times in 479. We had guessed 30. The cause is the one that
-//! had moved two verdicts: which way a pin leaks. At IO4 hangs the light, and while that is off nobody holds the line but 50 nA. In our model these went to ground, always, so the device had learned that a healthy board reads 0 there. The datasheet does not say which way.
-//! EXAM_AFTER
+//! **The exam.** With ours the device calls none of 300 whole boards broken, and never names a wrong part, in 531 times. With theirs it calls 246 of 300 broken, all for what it reads at IO4, and names a wrong part 15 times in 479. We had guessed 30. At IO4 hangs the light.
+//!
+//! - 214 of the 246: while the light is off nobody holds the line, so what a pin leaks says what is read there. Ours leaked to ground, always, and the device had learned that a healthy board reads 0. The datasheet does not say which way.
+//! - 108 of them, 32 only for that: a twelfth cause, which no verdict had shown. The device pulls at the light's line and reads what the LED holds at some 40 uA. Its datasheet has one point, at 20 mA. From there down one of us had taken 2 ohm in series and the other 8, and that is 0.1 V.
+//!
+//! **Once more, after the mending**, when the device had learned itself again, with ours leaking either way: 0 of 300 with ours. With theirs 115 of 300, and all of these for the LED: without theirs it is 0 of 60 (`alarms`, and once by hand). It names a wrong part 24 times in 803, with three faults, all
+//! at the transceiver. The LED stays as it is. Nobody can say who is right, and to choose what the examiner likes would only look like knowledge.
+//!
+//! How many harmful faults it does not notice says nothing with theirs: by their models as first played, nearly every fault was harmful, for the 123 of above.
+//!
+//! We were wrong about the cause twice before we looked at the voltages: first we had put all of it down to the leak, and then a switch that was to turn the leak off did not do that in their model.
 //!
 //! Two errors in the engine came to light before anything could be played: it took a node inside a model for a net of the board, and ngspice gave up where a pin floats between two diodes. Until these were mended first all and then 47 verdicts were missing. We mended them after we had
 //! seen that, and no model of theirs was touched.
@@ -103,12 +111,12 @@ fn main() -> Result<(), String> {
             Ok(())
         }
         Some("exam") => {
-            exam("ours", &Models::default(), OURS, false)?;
+            exam("ours", &Models::default(), &format!("{HERE}/mended.tsv"), false)?;
             exam("theirs", &theirs, &format!("{HERE}/played.tsv"), false)
         }
         // 60 whole boards for each part of theirs alone: which one does the device not know?
         Some("alarms") => {
-            exam("ours", &Models::default(), OURS, true)?;
+            exam("ours", &Models::default(), &format!("{HERE}/mended.tsv"), true)?;
             for name in theirs.names() {
                 exam(name, &theirs.only(&[name]), OURS, true)?;
             }

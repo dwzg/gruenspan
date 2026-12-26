@@ -665,15 +665,25 @@ A judge who was not told whose model is whose said the same as we did of [all el
 - **A transistor began 0.07 V above its threshold.** With it mended probe-wink knows that UP is live with an empty battery too. Here ours had been too strict.
 - **The controller's pins leaked to ground, always.** The datasheet has 50 nA and no direction.
 
-**That last one is the find.** It moved two verdicts, and it ruined all that the device knows of itself: with the strange models it called 246 of 300 whole boards broken, where with ours it calls none. The light's line is held by nobody while the light is off, so 50 nA say what is read there. In our model that was 0, on every board, and so the device had learned that 0 means healthy. EXAM_AFTER
+**That last one is the find.** It moved two verdicts, and it ruined what the device knows of itself:
+
+| it calls broken, of 300 whole boards | by our models | by theirs |
+|---|---|---|
+| taught with ours as they were | 0 | **246** |
+| taught with ours as mended | 0 | **115** |
+
+While the light is off nobody holds its line, so 50 nA say what is read there. In our model that was 0, on every board, and the device had learned that 0 means healthy. That explains 214 of the 246. Behind it was a twelfth cause that had turned no verdict at all, and it is all of the 115: the device pulls at the light's line and reads what the LED holds at some 40 uA.
+Its datasheet has one point, at 20 mA. How it goes on from there down, one of us had chosen with 2 ohm and the other with 8, and that is 0.1 V. The device had left itself 20 mV. We did not mend that: nobody can say who is right, and to choose what the examiner likes would only look like knowledge. It has to be measured, or the device must not look there.
 
 **What follows for gruenspan.**
 
-- **What a device learns is only as true as what the model says in passing.** A number that turns no verdict may be the one that all of its knowledge hangs on. So verdicts are no measure of a model for something that learns from it.
+- **What a device learns is only as true as what the model says in passing.** One that turned no verdict makes it call a third of whole boards broken. So verdicts are no measure of a model for something that learns from it, and 0 false alarms in 450, as we had said of it, was a word about our models and not about boards.
 - **A list of what is missing mends nothing.** The relay and the diode had been on ours, and [readers](#24-readers-at-the-models) had found the relay as well. The other three they had not found: these are behaviours and habits rather than numbers, and one sees them only by the side of another way to do it.
 - **A second set costs more than readers do** and finds less, five errors where they had found 51. It is worth it for what learns.
 
-**What it does not say.** All who took part, the judge too, are one kind of AI. Where both sets are wrong alike, nobody sees it. The three causes that the datasheets leave open stay open: a converter without its ground or with a short for a coil, and a pin that is driven beyond its supply. There our models go on with what we had chosen.
+**Our own mistakes on the way.** Two errors in the engine made the first plays useless. And we had put all false alarms down to the leak, until the second exam said no.
+
+**What it does not say.** All who took part, the judge too, are one kind of AI. The second exam is by the same examiner that our models had learned from by then. Where both sets are wrong alike, nobody sees it. The three causes that the datasheets leave open stay open: a converter without its ground or with a short for a coil, and a pin that is driven beyond its supply. There our models go on with what we had chosen.
 
 ### By-products
 
@@ -705,7 +715,7 @@ Nothing of this has been held against a real board. And the methods are not new:
 
 Each with the experiment that could kill it.
 
-- **The number that is worth measuring.** Every number here says where it is from, and some say: nobody has looked it up, it is a guess. Take each of these alone through all that it could be, a third of it to three times as much, and play everything. Where no verdict turns, nobody ever has to know that number. The others are a short list of what to measure on a real part, and to ask its maker. *Dead if* more than a third of the guesses turn a verdict, for then the list says only that one should know everything, or if none does. Before the first run two readers say which will.
+- **The number that is worth measuring.** Every number here says where it is from, and some say: nobody has looked it up, it is a guess. Take each of these alone through all that it could be, a third of it to three times as much, play everything, and let the device look at itself. Where no verdict turns and no whole board is called broken, nobody ever has to know that number. The others are a short list of what to measure on a real part, and to ask its maker. *Dead if* more than a third of the guesses turn something, for then the list says only that one should know everything, or if none does. Before the first run two readers say which will.
 
 ## What is taken over from Leiterbahn
 
@@ -817,7 +827,7 @@ Each with the experiment that could kill it.
 26. **Readers at the models**: does a reader with a datasheet find what is wrong with a model? *Go on if* it changes a verdict.
     *Done (2026-12-25):* it changes 205 of 1726, see above. can-node has two more diodes now.
 27. **A teacher that is not the examiner**: does the device know itself by somebody else's models as well? *Go on if* a verdict differs by an error of ours.
-    *Done (2026-12-26):* it does not, and five errors are ours, see above. The worst of them had moved two verdicts of 1754.
+    *Done (2026-12-26):* it does not, and five errors are ours, see above. It calls 115 of 300 whole boards broken by the strange models, for an LED that nobody has measured at 40 uA.
 
 ## Risks
 
