@@ -1,6 +1,6 @@
 # Copy a drawing into text
 
-`picture/` holds the drawing of a circuit: `whole.png` for the overview, and tiles that overlap (`row1-col1.png` ...), which are to be read. Work only in this folder, use no web, and look at nothing else on this machine.
+`picture/` holds the drawing of a circuit: `whole.png` for the overview, and tiles that overlap (`row1-col1.png` ...), which are to be read. If there are several sheets, their names begin with the sheet; a net name is the same net on all of them. Work only in this folder, use no web, and look at nothing else on this machine.
 
 Write `nets.json`:
 

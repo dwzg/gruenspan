@@ -174,3 +174,14 @@ Who wrote `round.md` met mistakes in gruenspan itself. They stay in until the la
 - `sabotage`, `edge` and `page` want a board on which nothing is wrong, and that is just what a strange board is not.
 - `Sim::corners` has no limit of time, and leaves its programs and folders behind when it is stopped.
 - A load in amperes pulls a dead net below ground.
+
+## The 15 folders
+
+Written on 2026-12-26, before the first of them was read. [`folders.tsv`](folders.tsv) has the SHA-256 of each file in them. The folders are called `q01` to `q15` in an order drawn by lot, so that a name tells the hands nothing. Which board is which is in a list whose checksum stands in the last line of that table, and which is shown with the results.
+
+- **Read by a program:** nine drawings. **Copied from a picture:** `a19`, `b03`, `b12`, `b23`, `b24`, `c09`, by two copyists each. In all six the two joined all pins alike, so no third one was needed.
+- **Cut:** `a19`, `b12`, `b23`, `c07`, `c09`, `c15`, `c21`, `d23`, `d24`. `b23` has 101 parts, and we kept to the line: the sheet with its sensors, buttons and lamps stays out. `c21` has 137 parts after the cut and `d23` 101, for the maker drew no smaller border.
+- **Not in our text of `c21`:** the sheet of its microcontroller. We have it neither as a file nor as a picture. The text names the nets that go there.
+- **The maker's few sentences** speak of no mistake on any of the 15. Names in them became "the board" or "the device".
+- **Datasheets not to be had:** the CP2102N of `b01` and the network socket of `b12`. The makers' pages keep programs out, and we did not get around that. In their lists they stand as not found. If the second half is played, the sheet of the CP2102N is to be fetched by a person first: it is the part that matters there. That is the one file that may still be added.
+- **Not hidden:** the datasheet of the processor of `b12` names the board as one that uses it. We do not change datasheets.
