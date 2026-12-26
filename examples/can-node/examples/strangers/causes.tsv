@@ -1,12 +1,12 @@
-cause	part	verdicts	ours	theirs	page	we say
-stand-off for good	Tvs SMCJ30A	125	no limit in volts, only heat and watts	30 V for good	2 and 3	ours is wrong
-without its diode	Lmr16006x	9	goes on as if nothing were wrong	sw goes to -3 V, and that kills it	4 and 3	ours is wrong
-its coil is a short	Lmr16006x	5	goes on as if nothing were wrong	2.4 to 3.3 V and 2 W	-	open
-its ground is cut off	Lmr16006x	9	goes on as if nothing were wrong	stops	-	open
-an ordinary start	Lmr16006x	3	comes up	may take what is there for a short	16, figure 17	theirs is wrong
-contacts for good	RelayIm06	1	no limit	2 A	1	ours is wrong
-a pin leaks	Esp32C3	2	50 nA to ground	50 nA to ground or from the supply	module 21	ours is wrong
-IO9 with nothing on it	Esp32C3	2	45 k up	nothing	module 12	theirs is wrong
-a pin driven beyond its supply	Esp32C3	2	takes nothing, so -0.3 to 3.6 V is left	diodes hold it	module 21	open
-a line touches the battery	Nup2105	1	50 A at any moment, 245 W for 20 us	8 A at any moment	1	theirs is wrong
-at the highest threshold	Nmos2n7002	1	nothing flows with 2.5 V	250 uA with 2.5 V, 35 uA with 2.4 V	2	ours is wrong
+cause	part	verdicts	ours	theirs	page	we say	a blind judge says
+stand-off for good	Tvs SMCJ30A	125	no limit in volts, only heat and watts	30 V for good	2 and 3	ours is wrong	ours is wrong
+without its diode	Lmr16006x	9	goes on as if nothing were wrong	sw goes to -3 V, and that kills it	4 and 3	ours is wrong	ours is wrong
+its coil is a short	Lmr16006x	5	goes on as if nothing were wrong	2.4 to 3.3 V and 2 W	-	open	open
+its ground is cut off	Lmr16006x	9	goes on as if nothing were wrong	stops	-	open	open
+an ordinary start	Lmr16006x	3	comes up	may take what is there for a short	16, figure 17	theirs is wrong	theirs is wrong
+contacts for good	RelayIm06	1	no limit	2 A	1	ours is wrong	ours is wrong
+a pin leaks	Esp32C3	2	50 nA to ground	50 nA to ground or from the supply	module 21	ours is wrong	ours is wrong
+IO9 with nothing on it	Esp32C3	2	45 k up	nothing	module 12	theirs is wrong	theirs is wrong
+a pin driven beyond its supply	Esp32C3	2	takes nothing, so -0.3 to 3.6 V is left	diodes hold it	module 21	open	open
+a line touches the battery	Nup2105	1	50 A at any moment, 245 W for 20 us	8 A at any moment	1	theirs is wrong	theirs is wrong
+at the highest threshold	Nmos2n7002	1	nothing flows with 2.5 V	250 uA with 2.5 V, 35 uA with 2.4 V	2	ours is wrong	ours is wrong
