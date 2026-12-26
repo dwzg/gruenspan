@@ -1,0 +1,1755 @@
+board	scene	fault	harm	what
+can-node	works	none	?	
+can-node	starts	none	?	
+can-node	parked	none	?	
+can-node	surge	none	?	
+can-node	harness	none	?	
+can-node	reversed	none	?	
+can-node	gap	none	?	
+can-node	works	input.reverse open	?	
+can-node	starts	input.reverse open	?	
+can-node	parked	input.reverse open	?	
+can-node	surge	input.reverse open	?	
+can-node	harness	input.reverse open	?	
+can-node	reversed	input.reverse open	?	
+can-node	gap	input.reverse open	?	
+can-node	works	input.reverse shorted	?	
+can-node	starts	input.reverse shorted	?	
+can-node	parked	input.reverse shorted	?	
+can-node	surge	input.reverse shorted	?	
+can-node	harness	input.reverse shorted	?	
+can-node	reversed	input.reverse shorted	?	
+can-node	gap	input.reverse shorted	?	
+can-node	works	input.surge open	?	
+can-node	starts	input.surge open	?	
+can-node	parked	input.surge open	?	
+can-node	surge	input.surge open	?	
+can-node	harness	input.surge open	?	
+can-node	reversed	input.surge open	?	
+can-node	gap	input.surge open	?	
+can-node	works	input.surge shorted	?	
+can-node	starts	input.surge shorted	?	
+can-node	parked	input.surge shorted	?	
+can-node	surge	input.surge shorted	?	
+can-node	harness	input.surge shorted	?	
+can-node	reversed	input.surge shorted	?	
+can-node	gap	input.surge shorted	?	
+can-node	works	input.bulk open	?	
+can-node	starts	input.bulk open	?	
+can-node	parked	input.bulk open	?	
+can-node	surge	input.bulk open	?	
+can-node	harness	input.bulk open	?	
+can-node	reversed	input.bulk open	?	
+can-node	gap	input.bulk open	?	
+can-node	works	input.bulk shorted	?	
+can-node	starts	input.bulk shorted	?	
+can-node	parked	input.bulk shorted	?	
+can-node	surge	input.bulk shorted	?	
+can-node	harness	input.bulk shorted	?	
+can-node	reversed	input.bulk shorted	?	
+can-node	gap	input.bulk shorted	?	
+can-node	works	input.surge2 open	?	
+can-node	starts	input.surge2 open	?	
+can-node	parked	input.surge2 open	?	
+can-node	surge	input.surge2 open	?	
+can-node	harness	input.surge2 open	?	
+can-node	reversed	input.surge2 open	?	
+can-node	gap	input.surge2 open	?	
+can-node	works	input.surge2 shorted	?	
+can-node	starts	input.surge2 shorted	?	
+can-node	parked	input.surge2 shorted	?	
+can-node	surge	input.surge2 shorted	?	
+can-node	harness	input.surge2 shorted	?	
+can-node	reversed	input.surge2 shorted	?	
+can-node	gap	input.surge2 shorted	?	
+can-node	works	input.bulk2 open	?	
+can-node	starts	input.bulk2 open	?	
+can-node	parked	input.bulk2 open	?	
+can-node	surge	input.bulk2 open	?	
+can-node	harness	input.bulk2 open	?	
+can-node	reversed	input.bulk2 open	?	
+can-node	gap	input.bulk2 open	?	
+can-node	works	input.bulk2 shorted	?	
+can-node	starts	input.bulk2 shorted	?	
+can-node	parked	input.bulk2 shorted	?	
+can-node	surge	input.bulk2 shorted	?	
+can-node	harness	input.bulk2 shorted	?	
+can-node	reversed	input.bulk2 shorted	?	
+can-node	gap	input.bulk2 shorted	?	
+can-node	works	converter.ic.cb open	?	
+can-node	starts	converter.ic.cb open	?	
+can-node	parked	converter.ic.cb open	?	
+can-node	surge	converter.ic.cb open	?	
+can-node	harness	converter.ic.cb open	?	
+can-node	reversed	converter.ic.cb open	?	
+can-node	gap	converter.ic.cb open	?	
+can-node	works	converter.ic.gnd open	?	
+can-node	starts	converter.ic.gnd open	?	
+can-node	parked	converter.ic.gnd open	?	
+can-node	surge	converter.ic.gnd open	?	
+can-node	harness	converter.ic.gnd open	?	
+can-node	reversed	converter.ic.gnd open	?	
+can-node	gap	converter.ic.gnd open	?	
+can-node	works	converter.ic.fb open	?	
+can-node	starts	converter.ic.fb open	?	
+can-node	parked	converter.ic.fb open	?	
+can-node	surge	converter.ic.fb open	?	
+can-node	harness	converter.ic.fb open	?	
+can-node	reversed	converter.ic.fb open	?	
+can-node	gap	converter.ic.fb open	?	
+can-node	works	converter.ic.shutdown open	?	
+can-node	starts	converter.ic.shutdown open	?	
+can-node	parked	converter.ic.shutdown open	?	
+can-node	surge	converter.ic.shutdown open	?	
+can-node	harness	converter.ic.shutdown open	?	
+can-node	reversed	converter.ic.shutdown open	?	
+can-node	gap	converter.ic.shutdown open	?	
+can-node	works	converter.ic.vin open	?	
+can-node	starts	converter.ic.vin open	?	
+can-node	parked	converter.ic.vin open	?	
+can-node	surge	converter.ic.vin open	?	
+can-node	harness	converter.ic.vin open	?	
+can-node	reversed	converter.ic.vin open	?	
+can-node	gap	converter.ic.vin open	?	
+can-node	works	converter.ic.sw open	?	
+can-node	starts	converter.ic.sw open	?	
+can-node	parked	converter.ic.sw open	?	
+can-node	surge	converter.ic.sw open	?	
+can-node	harness	converter.ic.sw open	?	
+can-node	reversed	converter.ic.sw open	?	
+can-node	gap	converter.ic.sw open	?	
+can-node	works	converter.ic.cb to gnd	?	
+can-node	starts	converter.ic.cb to gnd	?	
+can-node	parked	converter.ic.cb to gnd	?	
+can-node	surge	converter.ic.cb to gnd	?	
+can-node	harness	converter.ic.cb to gnd	?	
+can-node	reversed	converter.ic.cb to gnd	?	
+can-node	gap	converter.ic.cb to gnd	?	
+can-node	works	converter.ic.gnd to fb	?	
+can-node	starts	converter.ic.gnd to fb	?	
+can-node	parked	converter.ic.gnd to fb	?	
+can-node	surge	converter.ic.gnd to fb	?	
+can-node	harness	converter.ic.gnd to fb	?	
+can-node	reversed	converter.ic.gnd to fb	?	
+can-node	gap	converter.ic.gnd to fb	?	
+can-node	works	converter.ic.fb to shutdown	?	
+can-node	starts	converter.ic.fb to shutdown	?	
+can-node	parked	converter.ic.fb to shutdown	?	
+can-node	surge	converter.ic.fb to shutdown	?	
+can-node	harness	converter.ic.fb to shutdown	?	
+can-node	reversed	converter.ic.fb to shutdown	?	
+can-node	gap	converter.ic.fb to shutdown	?	
+can-node	works	converter.ic.shutdown to vin	?	
+can-node	starts	converter.ic.shutdown to vin	?	
+can-node	parked	converter.ic.shutdown to vin	?	
+can-node	surge	converter.ic.shutdown to vin	?	
+can-node	harness	converter.ic.shutdown to vin	?	
+can-node	reversed	converter.ic.shutdown to vin	?	
+can-node	gap	converter.ic.shutdown to vin	?	
+can-node	works	converter.ic.vin to sw	?	
+can-node	starts	converter.ic.vin to sw	?	
+can-node	parked	converter.ic.vin to sw	?	
+can-node	surge	converter.ic.vin to sw	?	
+can-node	harness	converter.ic.vin to sw	?	
+can-node	reversed	converter.ic.vin to sw	?	
+can-node	gap	converter.ic.vin to sw	?	
+can-node	works	converter.cin open	?	
+can-node	starts	converter.cin open	?	
+can-node	parked	converter.cin open	?	
+can-node	surge	converter.cin open	?	
+can-node	harness	converter.cin open	?	
+can-node	reversed	converter.cin open	?	
+can-node	gap	converter.cin open	?	
+can-node	works	converter.cin shorted	?	
+can-node	starts	converter.cin shorted	?	
+can-node	parked	converter.cin shorted	?	
+can-node	surge	converter.cin shorted	?	
+can-node	harness	converter.cin shorted	?	
+can-node	reversed	converter.cin shorted	?	
+can-node	gap	converter.cin shorted	?	
+can-node	works	converter.cin2 open	?	
+can-node	starts	converter.cin2 open	?	
+can-node	parked	converter.cin2 open	?	
+can-node	surge	converter.cin2 open	?	
+can-node	harness	converter.cin2 open	?	
+can-node	reversed	converter.cin2 open	?	
+can-node	gap	converter.cin2 open	?	
+can-node	works	converter.cin2 shorted	?	
+can-node	starts	converter.cin2 shorted	?	
+can-node	parked	converter.cin2 shorted	?	
+can-node	surge	converter.cin2 shorted	?	
+can-node	harness	converter.cin2 shorted	?	
+can-node	reversed	converter.cin2 shorted	?	
+can-node	gap	converter.cin2 shorted	?	
+can-node	works	converter.cin3 open	?	
+can-node	starts	converter.cin3 open	?	
+can-node	parked	converter.cin3 open	?	
+can-node	surge	converter.cin3 open	?	
+can-node	harness	converter.cin3 open	?	
+can-node	reversed	converter.cin3 open	?	
+can-node	gap	converter.cin3 open	?	
+can-node	works	converter.cin3 shorted	?	
+can-node	starts	converter.cin3 shorted	?	
+can-node	parked	converter.cin3 shorted	?	
+can-node	surge	converter.cin3 shorted	?	
+can-node	harness	converter.cin3 shorted	?	
+can-node	reversed	converter.cin3 shorted	?	
+can-node	gap	converter.cin3 shorted	?	
+can-node	works	converter.boot open	?	
+can-node	starts	converter.boot open	?	
+can-node	parked	converter.boot open	?	
+can-node	surge	converter.boot open	?	
+can-node	harness	converter.boot open	?	
+can-node	reversed	converter.boot open	?	
+can-node	gap	converter.boot open	?	
+can-node	works	converter.boot shorted	?	
+can-node	starts	converter.boot shorted	?	
+can-node	parked	converter.boot shorted	?	
+can-node	surge	converter.boot shorted	?	
+can-node	harness	converter.boot shorted	?	
+can-node	reversed	converter.boot shorted	?	
+can-node	gap	converter.boot shorted	?	
+can-node	works	converter.enable open	?	
+can-node	starts	converter.enable open	?	
+can-node	parked	converter.enable open	?	
+can-node	surge	converter.enable open	?	
+can-node	harness	converter.enable open	?	
+can-node	reversed	converter.enable open	?	
+can-node	gap	converter.enable open	?	
+can-node	works	converter.enable shorted	?	
+can-node	starts	converter.enable shorted	?	
+can-node	parked	converter.enable shorted	?	
+can-node	surge	converter.enable shorted	?	
+can-node	harness	converter.enable shorted	?	
+can-node	reversed	converter.enable shorted	?	
+can-node	gap	converter.enable shorted	?	
+can-node	works	converter.diode open	?	
+can-node	starts	converter.diode open	?	
+can-node	parked	converter.diode open	?	
+can-node	surge	converter.diode open	?	
+can-node	harness	converter.diode open	?	
+can-node	reversed	converter.diode open	?	
+can-node	gap	converter.diode open	?	
+can-node	works	converter.diode shorted	?	
+can-node	starts	converter.diode shorted	?	
+can-node	parked	converter.diode shorted	?	
+can-node	surge	converter.diode shorted	?	
+can-node	harness	converter.diode shorted	?	
+can-node	reversed	converter.diode shorted	?	
+can-node	gap	converter.diode shorted	?	
+can-node	works	converter.coil open	?	
+can-node	starts	converter.coil open	?	
+can-node	parked	converter.coil open	?	
+can-node	surge	converter.coil open	?	
+can-node	harness	converter.coil open	?	
+can-node	reversed	converter.coil open	?	
+can-node	gap	converter.coil open	?	
+can-node	works	converter.coil shorted	?	
+can-node	starts	converter.coil shorted	?	
+can-node	parked	converter.coil shorted	?	
+can-node	surge	converter.coil shorted	?	
+can-node	harness	converter.coil shorted	?	
+can-node	reversed	converter.coil shorted	?	
+can-node	gap	converter.coil shorted	?	
+can-node	works	converter.cout open	?	
+can-node	starts	converter.cout open	?	
+can-node	parked	converter.cout open	?	
+can-node	surge	converter.cout open	?	
+can-node	harness	converter.cout open	?	
+can-node	reversed	converter.cout open	?	
+can-node	gap	converter.cout open	?	
+can-node	works	converter.cout shorted	?	
+can-node	starts	converter.cout shorted	?	
+can-node	parked	converter.cout shorted	?	
+can-node	surge	converter.cout shorted	?	
+can-node	harness	converter.cout shorted	?	
+can-node	reversed	converter.cout shorted	?	
+can-node	gap	converter.cout shorted	?	
+can-node	works	converter.cout2 open	?	
+can-node	starts	converter.cout2 open	?	
+can-node	parked	converter.cout2 open	?	
+can-node	surge	converter.cout2 open	?	
+can-node	harness	converter.cout2 open	?	
+can-node	reversed	converter.cout2 open	?	
+can-node	gap	converter.cout2 open	?	
+can-node	works	converter.cout2 shorted	?	
+can-node	starts	converter.cout2 shorted	?	
+can-node	parked	converter.cout2 shorted	?	
+can-node	surge	converter.cout2 shorted	?	
+can-node	harness	converter.cout2 shorted	?	
+can-node	reversed	converter.cout2 shorted	?	
+can-node	gap	converter.cout2 shorted	?	
+can-node	works	converter.divider.high open	?	
+can-node	starts	converter.divider.high open	?	
+can-node	parked	converter.divider.high open	?	
+can-node	surge	converter.divider.high open	?	
+can-node	harness	converter.divider.high open	?	
+can-node	reversed	converter.divider.high open	?	
+can-node	gap	converter.divider.high open	?	
+can-node	works	converter.divider.high shorted	?	
+can-node	starts	converter.divider.high shorted	?	
+can-node	parked	converter.divider.high shorted	?	
+can-node	surge	converter.divider.high shorted	?	
+can-node	harness	converter.divider.high shorted	?	
+can-node	reversed	converter.divider.high shorted	?	
+can-node	gap	converter.divider.high shorted	?	
+can-node	works	converter.divider.low open	?	
+can-node	starts	converter.divider.low open	?	
+can-node	parked	converter.divider.low open	?	
+can-node	surge	converter.divider.low open	?	
+can-node	harness	converter.divider.low open	?	
+can-node	reversed	converter.divider.low open	?	
+can-node	gap	converter.divider.low open	?	
+can-node	works	converter.divider.low shorted	?	
+can-node	starts	converter.divider.low shorted	?	
+can-node	parked	converter.divider.low shorted	?	
+can-node	surge	converter.divider.low shorted	?	
+can-node	harness	converter.divider.low shorted	?	
+can-node	reversed	converter.divider.low shorted	?	
+can-node	gap	converter.divider.low shorted	?	
+can-node	works	mcu.ic.v33 open	?	
+can-node	starts	mcu.ic.v33 open	?	
+can-node	parked	mcu.ic.v33 open	?	
+can-node	surge	mcu.ic.v33 open	?	
+can-node	harness	mcu.ic.v33 open	?	
+can-node	reversed	mcu.ic.v33 open	?	
+can-node	gap	mcu.ic.v33 open	?	
+can-node	works	mcu.ic.en open	?	
+can-node	starts	mcu.ic.en open	?	
+can-node	parked	mcu.ic.en open	?	
+can-node	surge	mcu.ic.en open	?	
+can-node	harness	mcu.ic.en open	?	
+can-node	reversed	mcu.ic.en open	?	
+can-node	gap	mcu.ic.en open	?	
+can-node	works	mcu.ic.io4 open	?	
+can-node	starts	mcu.ic.io4 open	?	
+can-node	parked	mcu.ic.io4 open	?	
+can-node	surge	mcu.ic.io4 open	?	
+can-node	harness	mcu.ic.io4 open	?	
+can-node	reversed	mcu.ic.io4 open	?	
+can-node	gap	mcu.ic.io4 open	?	
+can-node	works	mcu.ic.io7 open	?	
+can-node	starts	mcu.ic.io7 open	?	
+can-node	parked	mcu.ic.io7 open	?	
+can-node	surge	mcu.ic.io7 open	?	
+can-node	harness	mcu.ic.io7 open	?	
+can-node	reversed	mcu.ic.io7 open	?	
+can-node	gap	mcu.ic.io7 open	?	
+can-node	works	mcu.ic.io8 open	?	
+can-node	starts	mcu.ic.io8 open	?	
+can-node	parked	mcu.ic.io8 open	?	
+can-node	surge	mcu.ic.io8 open	?	
+can-node	harness	mcu.ic.io8 open	?	
+can-node	reversed	mcu.ic.io8 open	?	
+can-node	gap	mcu.ic.io8 open	?	
+can-node	works	mcu.ic.io9 open	?	
+can-node	starts	mcu.ic.io9 open	?	
+can-node	parked	mcu.ic.io9 open	?	
+can-node	surge	mcu.ic.io9 open	?	
+can-node	harness	mcu.ic.io9 open	?	
+can-node	reversed	mcu.ic.io9 open	?	
+can-node	gap	mcu.ic.io9 open	?	
+can-node	works	mcu.ic.gnd open	?	
+can-node	starts	mcu.ic.gnd open	?	
+can-node	parked	mcu.ic.gnd open	?	
+can-node	surge	mcu.ic.gnd open	?	
+can-node	harness	mcu.ic.gnd open	?	
+can-node	reversed	mcu.ic.gnd open	?	
+can-node	gap	mcu.ic.gnd open	?	
+can-node	works	mcu.ic.io10 open	?	
+can-node	starts	mcu.ic.io10 open	?	
+can-node	parked	mcu.ic.io10 open	?	
+can-node	surge	mcu.ic.io10 open	?	
+can-node	harness	mcu.ic.io10 open	?	
+can-node	reversed	mcu.ic.io10 open	?	
+can-node	gap	mcu.ic.io10 open	?	
+can-node	works	mcu.ic.io20 open	?	
+can-node	starts	mcu.ic.io20 open	?	
+can-node	parked	mcu.ic.io20 open	?	
+can-node	surge	mcu.ic.io20 open	?	
+can-node	harness	mcu.ic.io20 open	?	
+can-node	reversed	mcu.ic.io20 open	?	
+can-node	gap	mcu.ic.io20 open	?	
+can-node	works	mcu.ic.io18 open	?	
+can-node	starts	mcu.ic.io18 open	?	
+can-node	parked	mcu.ic.io18 open	?	
+can-node	surge	mcu.ic.io18 open	?	
+can-node	harness	mcu.ic.io18 open	?	
+can-node	reversed	mcu.ic.io18 open	?	
+can-node	gap	mcu.ic.io18 open	?	
+can-node	works	mcu.ic.io19 open	?	
+can-node	starts	mcu.ic.io19 open	?	
+can-node	parked	mcu.ic.io19 open	?	
+can-node	surge	mcu.ic.io19 open	?	
+can-node	harness	mcu.ic.io19 open	?	
+can-node	reversed	mcu.ic.io19 open	?	
+can-node	gap	mcu.ic.io19 open	?	
+can-node	works	mcu.ic.io3 open	?	
+can-node	starts	mcu.ic.io3 open	?	
+can-node	parked	mcu.ic.io3 open	?	
+can-node	surge	mcu.ic.io3 open	?	
+can-node	harness	mcu.ic.io3 open	?	
+can-node	reversed	mcu.ic.io3 open	?	
+can-node	gap	mcu.ic.io3 open	?	
+can-node	works	mcu.ic.io2 open	?	
+can-node	starts	mcu.ic.io2 open	?	
+can-node	parked	mcu.ic.io2 open	?	
+can-node	surge	mcu.ic.io2 open	?	
+can-node	harness	mcu.ic.io2 open	?	
+can-node	reversed	mcu.ic.io2 open	?	
+can-node	gap	mcu.ic.io2 open	?	
+can-node	works	mcu.ic.io1 open	?	
+can-node	starts	mcu.ic.io1 open	?	
+can-node	parked	mcu.ic.io1 open	?	
+can-node	surge	mcu.ic.io1 open	?	
+can-node	harness	mcu.ic.io1 open	?	
+can-node	reversed	mcu.ic.io1 open	?	
+can-node	gap	mcu.ic.io1 open	?	
+can-node	works	mcu.ic.io0 open	?	
+can-node	starts	mcu.ic.io0 open	?	
+can-node	parked	mcu.ic.io0 open	?	
+can-node	surge	mcu.ic.io0 open	?	
+can-node	harness	mcu.ic.io0 open	?	
+can-node	reversed	mcu.ic.io0 open	?	
+can-node	gap	mcu.ic.io0 open	?	
+can-node	works	mcu.ic.v33 to en	?	
+can-node	starts	mcu.ic.v33 to en	?	
+can-node	parked	mcu.ic.v33 to en	?	
+can-node	surge	mcu.ic.v33 to en	?	
+can-node	harness	mcu.ic.v33 to en	?	
+can-node	reversed	mcu.ic.v33 to en	?	
+can-node	gap	mcu.ic.v33 to en	?	
+can-node	works	mcu.ic.en to io4	?	
+can-node	starts	mcu.ic.en to io4	?	
+can-node	parked	mcu.ic.en to io4	?	
+can-node	surge	mcu.ic.en to io4	?	
+can-node	harness	mcu.ic.en to io4	?	
+can-node	reversed	mcu.ic.en to io4	?	
+can-node	gap	mcu.ic.en to io4	?	
+can-node	works	mcu.ic.io7 to io8	?	
+can-node	starts	mcu.ic.io7 to io8	?	
+can-node	parked	mcu.ic.io7 to io8	?	
+can-node	surge	mcu.ic.io7 to io8	?	
+can-node	harness	mcu.ic.io7 to io8	?	
+can-node	reversed	mcu.ic.io7 to io8	?	
+can-node	gap	mcu.ic.io7 to io8	?	
+can-node	works	mcu.ic.io8 to io9	?	
+can-node	starts	mcu.ic.io8 to io9	?	
+can-node	parked	mcu.ic.io8 to io9	?	
+can-node	surge	mcu.ic.io8 to io9	?	
+can-node	harness	mcu.ic.io8 to io9	?	
+can-node	reversed	mcu.ic.io8 to io9	?	
+can-node	gap	mcu.ic.io8 to io9	?	
+can-node	works	mcu.ic.io9 to gnd	?	
+can-node	starts	mcu.ic.io9 to gnd	?	
+can-node	parked	mcu.ic.io9 to gnd	?	
+can-node	surge	mcu.ic.io9 to gnd	?	
+can-node	harness	mcu.ic.io9 to gnd	?	
+can-node	reversed	mcu.ic.io9 to gnd	?	
+can-node	gap	mcu.ic.io9 to gnd	?	
+can-node	works	mcu.ic.gnd to io10	?	
+can-node	starts	mcu.ic.gnd to io10	?	
+can-node	parked	mcu.ic.gnd to io10	?	
+can-node	surge	mcu.ic.gnd to io10	?	
+can-node	harness	mcu.ic.gnd to io10	?	
+can-node	reversed	mcu.ic.gnd to io10	?	
+can-node	gap	mcu.ic.gnd to io10	?	
+can-node	works	mcu.ic.io10 to io20	?	
+can-node	starts	mcu.ic.io10 to io20	?	
+can-node	parked	mcu.ic.io10 to io20	?	
+can-node	surge	mcu.ic.io10 to io20	?	
+can-node	harness	mcu.ic.io10 to io20	?	
+can-node	reversed	mcu.ic.io10 to io20	?	
+can-node	gap	mcu.ic.io10 to io20	?	
+can-node	works	mcu.ic.io18 to io19	?	
+can-node	starts	mcu.ic.io18 to io19	?	
+can-node	parked	mcu.ic.io18 to io19	?	
+can-node	surge	mcu.ic.io18 to io19	?	
+can-node	harness	mcu.ic.io18 to io19	?	
+can-node	reversed	mcu.ic.io18 to io19	?	
+can-node	gap	mcu.ic.io18 to io19	?	
+can-node	works	mcu.ic.io19 to io3	?	
+can-node	starts	mcu.ic.io19 to io3	?	
+can-node	parked	mcu.ic.io19 to io3	?	
+can-node	surge	mcu.ic.io19 to io3	?	
+can-node	harness	mcu.ic.io19 to io3	?	
+can-node	reversed	mcu.ic.io19 to io3	?	
+can-node	gap	mcu.ic.io19 to io3	?	
+can-node	works	mcu.ic.io3 to io2	?	
+can-node	starts	mcu.ic.io3 to io2	?	
+can-node	parked	mcu.ic.io3 to io2	?	
+can-node	surge	mcu.ic.io3 to io2	?	
+can-node	harness	mcu.ic.io3 to io2	?	
+can-node	reversed	mcu.ic.io3 to io2	?	
+can-node	gap	mcu.ic.io3 to io2	?	
+can-node	works	mcu.ic.io2 to io1	?	
+can-node	starts	mcu.ic.io2 to io1	?	
+can-node	parked	mcu.ic.io2 to io1	?	
+can-node	surge	mcu.ic.io2 to io1	?	
+can-node	harness	mcu.ic.io2 to io1	?	
+can-node	reversed	mcu.ic.io2 to io1	?	
+can-node	gap	mcu.ic.io2 to io1	?	
+can-node	works	mcu.ic.io1 to io0	?	
+can-node	starts	mcu.ic.io1 to io0	?	
+can-node	parked	mcu.ic.io1 to io0	?	
+can-node	surge	mcu.ic.io1 to io0	?	
+can-node	harness	mcu.ic.io1 to io0	?	
+can-node	reversed	mcu.ic.io1 to io0	?	
+can-node	gap	mcu.ic.io1 to io0	?	
+can-node	works	mcu.ic.io0 to gnd	?	
+can-node	starts	mcu.ic.io0 to gnd	?	
+can-node	parked	mcu.ic.io0 to gnd	?	
+can-node	surge	mcu.ic.io0 to gnd	?	
+can-node	harness	mcu.ic.io0 to gnd	?	
+can-node	reversed	mcu.ic.io0 to gnd	?	
+can-node	gap	mcu.ic.io0 to gnd	?	
+can-node	works	mcu.small open	?	
+can-node	starts	mcu.small open	?	
+can-node	parked	mcu.small open	?	
+can-node	surge	mcu.small open	?	
+can-node	harness	mcu.small open	?	
+can-node	reversed	mcu.small open	?	
+can-node	gap	mcu.small open	?	
+can-node	works	mcu.small shorted	?	
+can-node	starts	mcu.small shorted	?	
+can-node	parked	mcu.small shorted	?	
+can-node	surge	mcu.small shorted	?	
+can-node	harness	mcu.small shorted	?	
+can-node	reversed	mcu.small shorted	?	
+can-node	gap	mcu.small shorted	?	
+can-node	works	mcu.bulk open	?	
+can-node	starts	mcu.bulk open	?	
+can-node	parked	mcu.bulk open	?	
+can-node	surge	mcu.bulk open	?	
+can-node	harness	mcu.bulk open	?	
+can-node	reversed	mcu.bulk open	?	
+can-node	gap	mcu.bulk open	?	
+can-node	works	mcu.bulk shorted	?	
+can-node	starts	mcu.bulk shorted	?	
+can-node	parked	mcu.bulk shorted	?	
+can-node	surge	mcu.bulk shorted	?	
+can-node	harness	mcu.bulk shorted	?	
+can-node	reversed	mcu.bulk shorted	?	
+can-node	gap	mcu.bulk shorted	?	
+can-node	works	mcu.wait open	?	
+can-node	starts	mcu.wait open	?	
+can-node	parked	mcu.wait open	?	
+can-node	surge	mcu.wait open	?	
+can-node	harness	mcu.wait open	?	
+can-node	reversed	mcu.wait open	?	
+can-node	gap	mcu.wait open	?	
+can-node	works	mcu.wait shorted	?	
+can-node	starts	mcu.wait shorted	?	
+can-node	parked	mcu.wait shorted	?	
+can-node	surge	mcu.wait shorted	?	
+can-node	harness	mcu.wait shorted	?	
+can-node	reversed	mcu.wait shorted	?	
+can-node	gap	mcu.wait shorted	?	
+can-node	works	mcu.pull_en open	?	
+can-node	starts	mcu.pull_en open	?	
+can-node	parked	mcu.pull_en open	?	
+can-node	surge	mcu.pull_en open	?	
+can-node	harness	mcu.pull_en open	?	
+can-node	reversed	mcu.pull_en open	?	
+can-node	gap	mcu.pull_en open	?	
+can-node	works	mcu.pull_en shorted	?	
+can-node	starts	mcu.pull_en shorted	?	
+can-node	parked	mcu.pull_en shorted	?	
+can-node	surge	mcu.pull_en shorted	?	
+can-node	harness	mcu.pull_en shorted	?	
+can-node	reversed	mcu.pull_en shorted	?	
+can-node	gap	mcu.pull_en shorted	?	
+can-node	works	mcu.strap2 open	?	
+can-node	starts	mcu.strap2 open	?	
+can-node	parked	mcu.strap2 open	?	
+can-node	surge	mcu.strap2 open	?	
+can-node	harness	mcu.strap2 open	?	
+can-node	reversed	mcu.strap2 open	?	
+can-node	gap	mcu.strap2 open	?	
+can-node	works	mcu.strap2 shorted	?	
+can-node	starts	mcu.strap2 shorted	?	
+can-node	parked	mcu.strap2 shorted	?	
+can-node	surge	mcu.strap2 shorted	?	
+can-node	harness	mcu.strap2 shorted	?	
+can-node	reversed	mcu.strap2 shorted	?	
+can-node	gap	mcu.strap2 shorted	?	
+can-node	works	mcu.strap8 open	?	
+can-node	starts	mcu.strap8 open	?	
+can-node	parked	mcu.strap8 open	?	
+can-node	surge	mcu.strap8 open	?	
+can-node	harness	mcu.strap8 open	?	
+can-node	reversed	mcu.strap8 open	?	
+can-node	gap	mcu.strap8 open	?	
+can-node	works	mcu.strap8 shorted	?	
+can-node	starts	mcu.strap8 shorted	?	
+can-node	parked	mcu.strap8 shorted	?	
+can-node	surge	mcu.strap8 shorted	?	
+can-node	harness	mcu.strap8 shorted	?	
+can-node	reversed	mcu.strap8 shorted	?	
+can-node	gap	mcu.strap8 shorted	?	
+can-node	works	mcu.strap9 open	?	
+can-node	starts	mcu.strap9 open	?	
+can-node	parked	mcu.strap9 open	?	
+can-node	surge	mcu.strap9 open	?	
+can-node	harness	mcu.strap9 open	?	
+can-node	reversed	mcu.strap9 open	?	
+can-node	gap	mcu.strap9 open	?	
+can-node	works	mcu.strap9 shorted	?	
+can-node	starts	mcu.strap9 shorted	?	
+can-node	parked	mcu.strap9 shorted	?	
+can-node	surge	mcu.strap9 shorted	?	
+can-node	harness	mcu.strap9 shorted	?	
+can-node	reversed	mcu.strap9 shorted	?	
+can-node	gap	mcu.strap9 shorted	?	
+can-node	works	mcu.led open	?	
+can-node	starts	mcu.led open	?	
+can-node	parked	mcu.led open	?	
+can-node	surge	mcu.led open	?	
+can-node	harness	mcu.led open	?	
+can-node	reversed	mcu.led open	?	
+can-node	gap	mcu.led open	?	
+can-node	works	mcu.led shorted	?	
+can-node	starts	mcu.led shorted	?	
+can-node	parked	mcu.led shorted	?	
+can-node	surge	mcu.led shorted	?	
+can-node	harness	mcu.led shorted	?	
+can-node	reversed	mcu.led shorted	?	
+can-node	gap	mcu.led shorted	?	
+can-node	works	mcu.led_r open	?	
+can-node	starts	mcu.led_r open	?	
+can-node	parked	mcu.led_r open	?	
+can-node	surge	mcu.led_r open	?	
+can-node	harness	mcu.led_r open	?	
+can-node	reversed	mcu.led_r open	?	
+can-node	gap	mcu.led_r open	?	
+can-node	works	mcu.led_r shorted	?	
+can-node	starts	mcu.led_r shorted	?	
+can-node	parked	mcu.led_r shorted	?	
+can-node	surge	mcu.led_r shorted	?	
+can-node	harness	mcu.led_r shorted	?	
+can-node	reversed	mcu.led_r shorted	?	
+can-node	gap	mcu.led_r shorted	?	
+can-node	works	bus.ic.d open	?	
+can-node	starts	bus.ic.d open	?	
+can-node	parked	bus.ic.d open	?	
+can-node	surge	bus.ic.d open	?	
+can-node	harness	bus.ic.d open	?	
+can-node	reversed	bus.ic.d open	?	
+can-node	gap	bus.ic.d open	?	
+can-node	works	bus.ic.gnd open	?	
+can-node	starts	bus.ic.gnd open	?	
+can-node	parked	bus.ic.gnd open	?	
+can-node	surge	bus.ic.gnd open	?	
+can-node	harness	bus.ic.gnd open	?	
+can-node	reversed	bus.ic.gnd open	?	
+can-node	gap	bus.ic.gnd open	?	
+can-node	works	bus.ic.vcc open	?	
+can-node	starts	bus.ic.vcc open	?	
+can-node	parked	bus.ic.vcc open	?	
+can-node	surge	bus.ic.vcc open	?	
+can-node	harness	bus.ic.vcc open	?	
+can-node	reversed	bus.ic.vcc open	?	
+can-node	gap	bus.ic.vcc open	?	
+can-node	works	bus.ic.r open	?	
+can-node	starts	bus.ic.r open	?	
+can-node	parked	bus.ic.r open	?	
+can-node	surge	bus.ic.r open	?	
+can-node	harness	bus.ic.r open	?	
+can-node	reversed	bus.ic.r open	?	
+can-node	gap	bus.ic.r open	?	
+can-node	works	bus.ic.loopback open	?	
+can-node	starts	bus.ic.loopback open	?	
+can-node	parked	bus.ic.loopback open	?	
+can-node	surge	bus.ic.loopback open	?	
+can-node	harness	bus.ic.loopback open	?	
+can-node	reversed	bus.ic.loopback open	?	
+can-node	gap	bus.ic.loopback open	?	
+can-node	works	bus.ic.canl open	?	
+can-node	starts	bus.ic.canl open	?	
+can-node	parked	bus.ic.canl open	?	
+can-node	surge	bus.ic.canl open	?	
+can-node	harness	bus.ic.canl open	?	
+can-node	reversed	bus.ic.canl open	?	
+can-node	gap	bus.ic.canl open	?	
+can-node	works	bus.ic.canh open	?	
+can-node	starts	bus.ic.canh open	?	
+can-node	parked	bus.ic.canh open	?	
+can-node	surge	bus.ic.canh open	?	
+can-node	harness	bus.ic.canh open	?	
+can-node	reversed	bus.ic.canh open	?	
+can-node	gap	bus.ic.canh open	?	
+can-node	works	bus.ic.slope open	?	
+can-node	starts	bus.ic.slope open	?	
+can-node	parked	bus.ic.slope open	?	
+can-node	surge	bus.ic.slope open	?	
+can-node	harness	bus.ic.slope open	?	
+can-node	reversed	bus.ic.slope open	?	
+can-node	gap	bus.ic.slope open	?	
+can-node	works	bus.ic.d to gnd	?	
+can-node	starts	bus.ic.d to gnd	?	
+can-node	parked	bus.ic.d to gnd	?	
+can-node	surge	bus.ic.d to gnd	?	
+can-node	harness	bus.ic.d to gnd	?	
+can-node	reversed	bus.ic.d to gnd	?	
+can-node	gap	bus.ic.d to gnd	?	
+can-node	works	bus.ic.gnd to vcc	?	
+can-node	starts	bus.ic.gnd to vcc	?	
+can-node	parked	bus.ic.gnd to vcc	?	
+can-node	surge	bus.ic.gnd to vcc	?	
+can-node	harness	bus.ic.gnd to vcc	?	
+can-node	reversed	bus.ic.gnd to vcc	?	
+can-node	gap	bus.ic.gnd to vcc	?	
+can-node	works	bus.ic.vcc to r	?	
+can-node	starts	bus.ic.vcc to r	?	
+can-node	parked	bus.ic.vcc to r	?	
+can-node	surge	bus.ic.vcc to r	?	
+can-node	harness	bus.ic.vcc to r	?	
+can-node	reversed	bus.ic.vcc to r	?	
+can-node	gap	bus.ic.vcc to r	?	
+can-node	works	bus.ic.r to loopback	?	
+can-node	starts	bus.ic.r to loopback	?	
+can-node	parked	bus.ic.r to loopback	?	
+can-node	surge	bus.ic.r to loopback	?	
+can-node	harness	bus.ic.r to loopback	?	
+can-node	reversed	bus.ic.r to loopback	?	
+can-node	gap	bus.ic.r to loopback	?	
+can-node	works	bus.ic.loopback to canl	?	
+can-node	starts	bus.ic.loopback to canl	?	
+can-node	parked	bus.ic.loopback to canl	?	
+can-node	surge	bus.ic.loopback to canl	?	
+can-node	harness	bus.ic.loopback to canl	?	
+can-node	reversed	bus.ic.loopback to canl	?	
+can-node	gap	bus.ic.loopback to canl	?	
+can-node	works	bus.ic.canl to canh	?	
+can-node	starts	bus.ic.canl to canh	?	
+can-node	parked	bus.ic.canl to canh	?	
+can-node	surge	bus.ic.canl to canh	?	
+can-node	harness	bus.ic.canl to canh	?	
+can-node	reversed	bus.ic.canl to canh	?	
+can-node	gap	bus.ic.canl to canh	?	
+can-node	works	bus.ic.canh to slope	?	
+can-node	starts	bus.ic.canh to slope	?	
+can-node	parked	bus.ic.canh to slope	?	
+can-node	surge	bus.ic.canh to slope	?	
+can-node	harness	bus.ic.canh to slope	?	
+can-node	reversed	bus.ic.canh to slope	?	
+can-node	gap	bus.ic.canh to slope	?	
+can-node	works	bus.guard.one open	?	
+can-node	starts	bus.guard.one open	?	
+can-node	parked	bus.guard.one open	?	
+can-node	surge	bus.guard.one open	?	
+can-node	harness	bus.guard.one open	?	
+can-node	reversed	bus.guard.one open	?	
+can-node	gap	bus.guard.one open	?	
+can-node	works	bus.guard.two open	?	
+can-node	starts	bus.guard.two open	?	
+can-node	parked	bus.guard.two open	?	
+can-node	surge	bus.guard.two open	?	
+can-node	harness	bus.guard.two open	?	
+can-node	reversed	bus.guard.two open	?	
+can-node	gap	bus.guard.two open	?	
+can-node	works	bus.guard.gnd open	?	
+can-node	starts	bus.guard.gnd open	?	
+can-node	parked	bus.guard.gnd open	?	
+can-node	surge	bus.guard.gnd open	?	
+can-node	harness	bus.guard.gnd open	?	
+can-node	reversed	bus.guard.gnd open	?	
+can-node	gap	bus.guard.gnd open	?	
+can-node	works	bus.guard.one to two	?	
+can-node	starts	bus.guard.one to two	?	
+can-node	parked	bus.guard.one to two	?	
+can-node	surge	bus.guard.one to two	?	
+can-node	harness	bus.guard.one to two	?	
+can-node	reversed	bus.guard.one to two	?	
+can-node	gap	bus.guard.one to two	?	
+can-node	works	bus.guard.one to gnd	?	
+can-node	starts	bus.guard.one to gnd	?	
+can-node	parked	bus.guard.one to gnd	?	
+can-node	surge	bus.guard.one to gnd	?	
+can-node	harness	bus.guard.one to gnd	?	
+can-node	reversed	bus.guard.one to gnd	?	
+can-node	gap	bus.guard.one to gnd	?	
+can-node	works	bus.guard.two to gnd	?	
+can-node	starts	bus.guard.two to gnd	?	
+can-node	parked	bus.guard.two to gnd	?	
+can-node	surge	bus.guard.two to gnd	?	
+can-node	harness	bus.guard.two to gnd	?	
+can-node	reversed	bus.guard.two to gnd	?	
+can-node	gap	bus.guard.two to gnd	?	
+can-node	works	bus.small open	?	
+can-node	starts	bus.small open	?	
+can-node	parked	bus.small open	?	
+can-node	surge	bus.small open	?	
+can-node	harness	bus.small open	?	
+can-node	reversed	bus.small open	?	
+can-node	gap	bus.small open	?	
+can-node	works	bus.small shorted	?	
+can-node	starts	bus.small shorted	?	
+can-node	parked	bus.small shorted	?	
+can-node	surge	bus.small shorted	?	
+can-node	harness	bus.small shorted	?	
+can-node	reversed	bus.small shorted	?	
+can-node	gap	bus.small shorted	?	
+can-node	works	bus.slope open	?	
+can-node	starts	bus.slope open	?	
+can-node	parked	bus.slope open	?	
+can-node	surge	bus.slope open	?	
+can-node	harness	bus.slope open	?	
+can-node	reversed	bus.slope open	?	
+can-node	gap	bus.slope open	?	
+can-node	works	bus.slope shorted	?	
+can-node	starts	bus.slope shorted	?	
+can-node	parked	bus.slope shorted	?	
+can-node	surge	bus.slope shorted	?	
+can-node	harness	bus.slope shorted	?	
+can-node	reversed	bus.slope shorted	?	
+can-node	gap	bus.slope shorted	?	
+can-node	works	bus.end open	?	
+can-node	starts	bus.end open	?	
+can-node	parked	bus.end open	?	
+can-node	surge	bus.end open	?	
+can-node	harness	bus.end open	?	
+can-node	reversed	bus.end open	?	
+can-node	gap	bus.end open	?	
+can-node	works	bus.end shorted	?	
+can-node	starts	bus.end shorted	?	
+can-node	parked	bus.end shorted	?	
+can-node	surge	bus.end shorted	?	
+can-node	harness	bus.end shorted	?	
+can-node	reversed	bus.end shorted	?	
+can-node	gap	bus.end shorted	?	
+can-node	works	bus.ends open	?	
+can-node	starts	bus.ends open	?	
+can-node	parked	bus.ends open	?	
+can-node	surge	bus.ends open	?	
+can-node	harness	bus.ends open	?	
+can-node	reversed	bus.ends open	?	
+can-node	gap	bus.ends open	?	
+can-node	works	bus.ends shorted	?	
+can-node	starts	bus.ends shorted	?	
+can-node	parked	bus.ends shorted	?	
+can-node	surge	bus.ends shorted	?	
+can-node	harness	bus.ends shorted	?	
+can-node	reversed	bus.ends shorted	?	
+can-node	gap	bus.ends shorted	?	
+can-node	works	bus.quiet open	?	
+can-node	starts	bus.quiet open	?	
+can-node	parked	bus.quiet open	?	
+can-node	surge	bus.quiet open	?	
+can-node	harness	bus.quiet open	?	
+can-node	reversed	bus.quiet open	?	
+can-node	gap	bus.quiet open	?	
+can-node	works	bus.quiet shorted	?	
+can-node	starts	bus.quiet shorted	?	
+can-node	parked	bus.quiet shorted	?	
+can-node	surge	bus.quiet shorted	?	
+can-node	harness	bus.quiet shorted	?	
+can-node	reversed	bus.quiet shorted	?	
+can-node	gap	bus.quiet shorted	?	
+can-node	works	bus.guard2.one open	?	
+can-node	starts	bus.guard2.one open	?	
+can-node	parked	bus.guard2.one open	?	
+can-node	surge	bus.guard2.one open	?	
+can-node	harness	bus.guard2.one open	?	
+can-node	reversed	bus.guard2.one open	?	
+can-node	gap	bus.guard2.one open	?	
+can-node	works	bus.guard2.two open	?	
+can-node	starts	bus.guard2.two open	?	
+can-node	parked	bus.guard2.two open	?	
+can-node	surge	bus.guard2.two open	?	
+can-node	harness	bus.guard2.two open	?	
+can-node	reversed	bus.guard2.two open	?	
+can-node	gap	bus.guard2.two open	?	
+can-node	works	bus.guard2.gnd open	?	
+can-node	starts	bus.guard2.gnd open	?	
+can-node	parked	bus.guard2.gnd open	?	
+can-node	surge	bus.guard2.gnd open	?	
+can-node	harness	bus.guard2.gnd open	?	
+can-node	reversed	bus.guard2.gnd open	?	
+can-node	gap	bus.guard2.gnd open	?	
+can-node	works	bus.guard2.one to two	?	
+can-node	starts	bus.guard2.one to two	?	
+can-node	parked	bus.guard2.one to two	?	
+can-node	surge	bus.guard2.one to two	?	
+can-node	harness	bus.guard2.one to two	?	
+can-node	reversed	bus.guard2.one to two	?	
+can-node	gap	bus.guard2.one to two	?	
+can-node	works	bus.guard2.one to gnd	?	
+can-node	starts	bus.guard2.one to gnd	?	
+can-node	parked	bus.guard2.one to gnd	?	
+can-node	surge	bus.guard2.one to gnd	?	
+can-node	harness	bus.guard2.one to gnd	?	
+can-node	reversed	bus.guard2.one to gnd	?	
+can-node	gap	bus.guard2.one to gnd	?	
+can-node	works	bus.guard2.two to gnd	?	
+can-node	starts	bus.guard2.two to gnd	?	
+can-node	parked	bus.guard2.two to gnd	?	
+can-node	surge	bus.guard2.two to gnd	?	
+can-node	harness	bus.guard2.two to gnd	?	
+can-node	reversed	bus.guard2.two to gnd	?	
+can-node	gap	bus.guard2.two to gnd	?	
+can-node	works	level.divider.high open	?	
+can-node	starts	level.divider.high open	?	
+can-node	parked	level.divider.high open	?	
+can-node	surge	level.divider.high open	?	
+can-node	harness	level.divider.high open	?	
+can-node	reversed	level.divider.high open	?	
+can-node	gap	level.divider.high open	?	
+can-node	works	level.divider.high shorted	?	
+can-node	starts	level.divider.high shorted	?	
+can-node	parked	level.divider.high shorted	?	
+can-node	surge	level.divider.high shorted	?	
+can-node	harness	level.divider.high shorted	?	
+can-node	reversed	level.divider.high shorted	?	
+can-node	gap	level.divider.high shorted	?	
+can-node	works	level.divider.low open	?	
+can-node	starts	level.divider.low open	?	
+can-node	parked	level.divider.low open	?	
+can-node	surge	level.divider.low open	?	
+can-node	harness	level.divider.low open	?	
+can-node	reversed	level.divider.low open	?	
+can-node	gap	level.divider.low open	?	
+can-node	works	level.divider.low shorted	?	
+can-node	starts	level.divider.low shorted	?	
+can-node	parked	level.divider.low shorted	?	
+can-node	surge	level.divider.low shorted	?	
+can-node	harness	level.divider.low shorted	?	
+can-node	reversed	level.divider.low shorted	?	
+can-node	gap	level.divider.low shorted	?	
+can-node	works	level.filter open	?	
+can-node	starts	level.filter open	?	
+can-node	parked	level.filter open	?	
+can-node	surge	level.filter open	?	
+can-node	harness	level.filter open	?	
+can-node	reversed	level.filter open	?	
+can-node	gap	level.filter open	?	
+can-node	works	level.filter shorted	?	
+can-node	starts	level.filter shorted	?	
+can-node	parked	level.filter shorted	?	
+can-node	surge	level.filter shorted	?	
+can-node	harness	level.filter shorted	?	
+can-node	reversed	level.filter shorted	?	
+can-node	gap	level.filter shorted	?	
+can-node	works	plug.battery open	?	
+can-node	starts	plug.battery open	?	
+can-node	parked	plug.battery open	?	
+can-node	surge	plug.battery open	?	
+can-node	harness	plug.battery open	?	
+can-node	reversed	plug.battery open	?	
+can-node	gap	plug.battery open	?	
+can-node	works	plug.gnd open	?	
+can-node	starts	plug.gnd open	?	
+can-node	parked	plug.gnd open	?	
+can-node	surge	plug.gnd open	?	
+can-node	harness	plug.gnd open	?	
+can-node	reversed	plug.gnd open	?	
+can-node	gap	plug.gnd open	?	
+can-node	works	plug.ignition open	?	
+can-node	starts	plug.ignition open	?	
+can-node	parked	plug.ignition open	?	
+can-node	surge	plug.ignition open	?	
+can-node	harness	plug.ignition open	?	
+can-node	reversed	plug.ignition open	?	
+can-node	gap	plug.ignition open	?	
+can-node	works	plug.high open	?	
+can-node	starts	plug.high open	?	
+can-node	parked	plug.high open	?	
+can-node	surge	plug.high open	?	
+can-node	harness	plug.high open	?	
+can-node	reversed	plug.high open	?	
+can-node	gap	plug.high open	?	
+can-node	works	plug.low open	?	
+can-node	starts	plug.low open	?	
+can-node	parked	plug.low open	?	
+can-node	surge	plug.low open	?	
+can-node	harness	plug.low open	?	
+can-node	reversed	plug.low open	?	
+can-node	gap	plug.low open	?	
+can-node	works	plug.shield open	?	
+can-node	starts	plug.shield open	?	
+can-node	parked	plug.shield open	?	
+can-node	surge	plug.shield open	?	
+can-node	harness	plug.shield open	?	
+can-node	reversed	plug.shield open	?	
+can-node	gap	plug.shield open	?	
+can-node	works	plug.battery to gnd	?	
+can-node	starts	plug.battery to gnd	?	
+can-node	parked	plug.battery to gnd	?	
+can-node	surge	plug.battery to gnd	?	
+can-node	harness	plug.battery to gnd	?	
+can-node	reversed	plug.battery to gnd	?	
+can-node	gap	plug.battery to gnd	?	
+can-node	works	plug.gnd to ignition	?	
+can-node	starts	plug.gnd to ignition	?	
+can-node	parked	plug.gnd to ignition	?	
+can-node	surge	plug.gnd to ignition	?	
+can-node	harness	plug.gnd to ignition	?	
+can-node	reversed	plug.gnd to ignition	?	
+can-node	gap	plug.gnd to ignition	?	
+can-node	works	plug.ignition to high	?	
+can-node	starts	plug.ignition to high	?	
+can-node	parked	plug.ignition to high	?	
+can-node	surge	plug.ignition to high	?	
+can-node	harness	plug.ignition to high	?	
+can-node	reversed	plug.ignition to high	?	
+can-node	gap	plug.ignition to high	?	
+can-node	works	plug.high to low	?	
+can-node	starts	plug.high to low	?	
+can-node	parked	plug.high to low	?	
+can-node	surge	plug.high to low	?	
+can-node	harness	plug.high to low	?	
+can-node	reversed	plug.high to low	?	
+can-node	gap	plug.high to low	?	
+can-node	works	plug.low to shield	?	
+can-node	starts	plug.low to shield	?	
+can-node	parked	plug.low to shield	?	
+can-node	surge	plug.low to shield	?	
+can-node	harness	plug.low to shield	?	
+can-node	reversed	plug.low to shield	?	
+can-node	gap	plug.low to shield	?	
+can-node	works	en.pad open	?	
+can-node	starts	en.pad open	?	
+can-node	parked	en.pad open	?	
+can-node	surge	en.pad open	?	
+can-node	harness	en.pad open	?	
+can-node	reversed	en.pad open	?	
+can-node	gap	en.pad open	?	
+can-node	works	boot.pad open	?	
+can-node	starts	boot.pad open	?	
+can-node	parked	boot.pad open	?	
+can-node	surge	boot.pad open	?	
+can-node	harness	boot.pad open	?	
+can-node	reversed	boot.pad open	?	
+can-node	gap	boot.pad open	?	
+can-node	works	dm.pad open	?	
+can-node	starts	dm.pad open	?	
+can-node	parked	dm.pad open	?	
+can-node	surge	dm.pad open	?	
+can-node	harness	dm.pad open	?	
+can-node	reversed	dm.pad open	?	
+can-node	gap	dm.pad open	?	
+can-node	works	dp.pad open	?	
+can-node	starts	dp.pad open	?	
+can-node	parked	dp.pad open	?	
+can-node	surge	dp.pad open	?	
+can-node	harness	dp.pad open	?	
+can-node	reversed	dp.pad open	?	
+can-node	gap	dp.pad open	?	
+can-node	works	t3v3.pad open	?	
+can-node	starts	t3v3.pad open	?	
+can-node	parked	t3v3.pad open	?	
+can-node	surge	t3v3.pad open	?	
+can-node	harness	t3v3.pad open	?	
+can-node	reversed	t3v3.pad open	?	
+can-node	gap	t3v3.pad open	?	
+can-node	works	tgnd.pad open	?	
+can-node	starts	tgnd.pad open	?	
+can-node	parked	tgnd.pad open	?	
+can-node	surge	tgnd.pad open	?	
+can-node	harness	tgnd.pad open	?	
+can-node	reversed	tgnd.pad open	?	
+can-node	gap	tgnd.pad open	?	
+can-node	works	ear.divider.high open	?	
+can-node	starts	ear.divider.high open	?	
+can-node	parked	ear.divider.high open	?	
+can-node	surge	ear.divider.high open	?	
+can-node	harness	ear.divider.high open	?	
+can-node	reversed	ear.divider.high open	?	
+can-node	gap	ear.divider.high open	?	
+can-node	works	ear.divider.high shorted	?	
+can-node	starts	ear.divider.high shorted	?	
+can-node	parked	ear.divider.high shorted	?	
+can-node	surge	ear.divider.high shorted	?	
+can-node	harness	ear.divider.high shorted	?	
+can-node	reversed	ear.divider.high shorted	?	
+can-node	gap	ear.divider.high shorted	?	
+can-node	works	ear.divider.low open	?	
+can-node	starts	ear.divider.low open	?	
+can-node	parked	ear.divider.low open	?	
+can-node	surge	ear.divider.low open	?	
+can-node	harness	ear.divider.low open	?	
+can-node	reversed	ear.divider.low open	?	
+can-node	gap	ear.divider.low open	?	
+can-node	works	ear.divider.low shorted	?	
+can-node	starts	ear.divider.low shorted	?	
+can-node	parked	ear.divider.low shorted	?	
+can-node	surge	ear.divider.low shorted	?	
+can-node	harness	ear.divider.low shorted	?	
+can-node	reversed	ear.divider.low shorted	?	
+can-node	gap	ear.divider.low shorted	?	
+can-node	works	ear.filter open	?	
+can-node	starts	ear.filter open	?	
+can-node	parked	ear.filter open	?	
+can-node	surge	ear.filter open	?	
+can-node	harness	ear.filter open	?	
+can-node	reversed	ear.filter open	?	
+can-node	gap	ear.filter open	?	
+can-node	works	ear.filter shorted	?	
+can-node	starts	ear.filter shorted	?	
+can-node	parked	ear.filter shorted	?	
+can-node	surge	ear.filter shorted	?	
+can-node	harness	ear.filter shorted	?	
+can-node	reversed	ear.filter shorted	?	
+can-node	gap	ear.filter shorted	?	
+can-node	works	ear.below open	?	
+can-node	starts	ear.below open	?	
+can-node	parked	ear.below open	?	
+can-node	surge	ear.below open	?	
+can-node	harness	ear.below open	?	
+can-node	reversed	ear.below open	?	
+can-node	gap	ear.below open	?	
+can-node	works	ear.below shorted	?	
+can-node	starts	ear.below shorted	?	
+can-node	parked	ear.below shorted	?	
+can-node	surge	ear.below shorted	?	
+can-node	harness	ear.below shorted	?	
+can-node	reversed	ear.below shorted	?	
+can-node	gap	ear.below shorted	?	
+can-node	works	twin.divider.high open	?	
+can-node	starts	twin.divider.high open	?	
+can-node	parked	twin.divider.high open	?	
+can-node	surge	twin.divider.high open	?	
+can-node	harness	twin.divider.high open	?	
+can-node	reversed	twin.divider.high open	?	
+can-node	gap	twin.divider.high open	?	
+can-node	works	twin.divider.high shorted	?	
+can-node	starts	twin.divider.high shorted	?	
+can-node	parked	twin.divider.high shorted	?	
+can-node	surge	twin.divider.high shorted	?	
+can-node	harness	twin.divider.high shorted	?	
+can-node	reversed	twin.divider.high shorted	?	
+can-node	gap	twin.divider.high shorted	?	
+can-node	works	twin.divider.low open	?	
+can-node	starts	twin.divider.low open	?	
+can-node	parked	twin.divider.low open	?	
+can-node	surge	twin.divider.low open	?	
+can-node	harness	twin.divider.low open	?	
+can-node	reversed	twin.divider.low open	?	
+can-node	gap	twin.divider.low open	?	
+can-node	works	twin.divider.low shorted	?	
+can-node	starts	twin.divider.low shorted	?	
+can-node	parked	twin.divider.low shorted	?	
+can-node	surge	twin.divider.low shorted	?	
+can-node	harness	twin.divider.low shorted	?	
+can-node	reversed	twin.divider.low shorted	?	
+can-node	gap	twin.divider.low shorted	?	
+can-node	works	twin.filter open	?	
+can-node	starts	twin.filter open	?	
+can-node	parked	twin.filter open	?	
+can-node	surge	twin.filter open	?	
+can-node	harness	twin.filter open	?	
+can-node	reversed	twin.filter open	?	
+can-node	gap	twin.filter open	?	
+can-node	works	twin.filter shorted	?	
+can-node	starts	twin.filter shorted	?	
+can-node	parked	twin.filter shorted	?	
+can-node	surge	twin.filter shorted	?	
+can-node	harness	twin.filter shorted	?	
+can-node	reversed	twin.filter shorted	?	
+can-node	gap	twin.filter shorted	?	
+can-node	works	twin.below open	?	
+can-node	starts	twin.below open	?	
+can-node	parked	twin.below open	?	
+can-node	surge	twin.below open	?	
+can-node	harness	twin.below open	?	
+can-node	reversed	twin.below open	?	
+can-node	gap	twin.below open	?	
+can-node	works	twin.below shorted	?	
+can-node	starts	twin.below shorted	?	
+can-node	parked	twin.below shorted	?	
+can-node	surge	twin.below shorted	?	
+can-node	harness	twin.below shorted	?	
+can-node	reversed	twin.below shorted	?	
+can-node	gap	twin.below shorted	?	
+probe-wink	an ordinary day 14 V	none	?	
+probe-wink	the battery comes off while it is charged 35 V	none	?	
+probe-wink	the relay swaps	none	?	
+probe-wink	an ordinary day 14 V	input.reverse open	?	
+probe-wink	the battery comes off while it is charged 35 V	input.reverse open	?	
+probe-wink	the relay swaps	input.reverse open	?	
+probe-wink	an ordinary day 14 V	input.reverse shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	input.reverse shorted	?	
+probe-wink	the relay swaps	input.reverse shorted	?	
+probe-wink	an ordinary day 14 V	input.surge open	?	
+probe-wink	the battery comes off while it is charged 35 V	input.surge open	?	
+probe-wink	the relay swaps	input.surge open	?	
+probe-wink	an ordinary day 14 V	input.surge shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	input.surge shorted	?	
+probe-wink	the relay swaps	input.surge shorted	?	
+probe-wink	an ordinary day 14 V	input.bulk open	?	
+probe-wink	the battery comes off while it is charged 35 V	input.bulk open	?	
+probe-wink	the relay swaps	input.bulk open	?	
+probe-wink	an ordinary day 14 V	input.bulk shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	input.bulk shorted	?	
+probe-wink	the relay swaps	input.bulk shorted	?	
+probe-wink	an ordinary day 14 V	converter.ic.cb open	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.ic.cb open	?	
+probe-wink	the relay swaps	converter.ic.cb open	?	
+probe-wink	an ordinary day 14 V	converter.ic.gnd open	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.ic.gnd open	?	
+probe-wink	the relay swaps	converter.ic.gnd open	?	
+probe-wink	an ordinary day 14 V	converter.ic.fb open	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.ic.fb open	?	
+probe-wink	the relay swaps	converter.ic.fb open	?	
+probe-wink	an ordinary day 14 V	converter.ic.shutdown open	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.ic.shutdown open	?	
+probe-wink	the relay swaps	converter.ic.shutdown open	?	
+probe-wink	an ordinary day 14 V	converter.ic.vin open	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.ic.vin open	?	
+probe-wink	the relay swaps	converter.ic.vin open	?	
+probe-wink	an ordinary day 14 V	converter.ic.sw open	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.ic.sw open	?	
+probe-wink	the relay swaps	converter.ic.sw open	?	
+probe-wink	an ordinary day 14 V	converter.ic.cb to gnd	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.ic.cb to gnd	?	
+probe-wink	the relay swaps	converter.ic.cb to gnd	?	
+probe-wink	an ordinary day 14 V	converter.ic.gnd to fb	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.ic.gnd to fb	?	
+probe-wink	the relay swaps	converter.ic.gnd to fb	?	
+probe-wink	an ordinary day 14 V	converter.ic.fb to shutdown	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.ic.fb to shutdown	?	
+probe-wink	the relay swaps	converter.ic.fb to shutdown	?	
+probe-wink	an ordinary day 14 V	converter.ic.shutdown to vin	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.ic.shutdown to vin	?	
+probe-wink	the relay swaps	converter.ic.shutdown to vin	?	
+probe-wink	an ordinary day 14 V	converter.ic.vin to sw	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.ic.vin to sw	?	
+probe-wink	the relay swaps	converter.ic.vin to sw	?	
+probe-wink	an ordinary day 14 V	converter.cin open	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.cin open	?	
+probe-wink	the relay swaps	converter.cin open	?	
+probe-wink	an ordinary day 14 V	converter.cin shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.cin shorted	?	
+probe-wink	the relay swaps	converter.cin shorted	?	
+probe-wink	an ordinary day 14 V	converter.cin2 open	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.cin2 open	?	
+probe-wink	the relay swaps	converter.cin2 open	?	
+probe-wink	an ordinary day 14 V	converter.cin2 shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.cin2 shorted	?	
+probe-wink	the relay swaps	converter.cin2 shorted	?	
+probe-wink	an ordinary day 14 V	converter.cin3 open	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.cin3 open	?	
+probe-wink	the relay swaps	converter.cin3 open	?	
+probe-wink	an ordinary day 14 V	converter.cin3 shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.cin3 shorted	?	
+probe-wink	the relay swaps	converter.cin3 shorted	?	
+probe-wink	an ordinary day 14 V	converter.boot open	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.boot open	?	
+probe-wink	the relay swaps	converter.boot open	?	
+probe-wink	an ordinary day 14 V	converter.boot shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.boot shorted	?	
+probe-wink	the relay swaps	converter.boot shorted	?	
+probe-wink	an ordinary day 14 V	converter.enable open	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.enable open	?	
+probe-wink	the relay swaps	converter.enable open	?	
+probe-wink	an ordinary day 14 V	converter.enable shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.enable shorted	?	
+probe-wink	the relay swaps	converter.enable shorted	?	
+probe-wink	an ordinary day 14 V	converter.diode open	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.diode open	?	
+probe-wink	the relay swaps	converter.diode open	?	
+probe-wink	an ordinary day 14 V	converter.diode shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.diode shorted	?	
+probe-wink	the relay swaps	converter.diode shorted	?	
+probe-wink	an ordinary day 14 V	converter.coil open	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.coil open	?	
+probe-wink	the relay swaps	converter.coil open	?	
+probe-wink	an ordinary day 14 V	converter.coil shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.coil shorted	?	
+probe-wink	the relay swaps	converter.coil shorted	?	
+probe-wink	an ordinary day 14 V	converter.cout open	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.cout open	?	
+probe-wink	the relay swaps	converter.cout open	?	
+probe-wink	an ordinary day 14 V	converter.cout shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.cout shorted	?	
+probe-wink	the relay swaps	converter.cout shorted	?	
+probe-wink	an ordinary day 14 V	converter.cout2 open	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.cout2 open	?	
+probe-wink	the relay swaps	converter.cout2 open	?	
+probe-wink	an ordinary day 14 V	converter.cout2 shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.cout2 shorted	?	
+probe-wink	the relay swaps	converter.cout2 shorted	?	
+probe-wink	an ordinary day 14 V	converter.divider.high open	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.divider.high open	?	
+probe-wink	the relay swaps	converter.divider.high open	?	
+probe-wink	an ordinary day 14 V	converter.divider.high shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.divider.high shorted	?	
+probe-wink	the relay swaps	converter.divider.high shorted	?	
+probe-wink	an ordinary day 14 V	converter.divider.low open	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.divider.low open	?	
+probe-wink	the relay swaps	converter.divider.low open	?	
+probe-wink	an ordinary day 14 V	converter.divider.low shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	converter.divider.low shorted	?	
+probe-wink	the relay swaps	converter.divider.low shorted	?	
+probe-wink	an ordinary day 14 V	mcu.ic.v33 open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.v33 open	?	
+probe-wink	the relay swaps	mcu.ic.v33 open	?	
+probe-wink	an ordinary day 14 V	mcu.ic.en open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.en open	?	
+probe-wink	the relay swaps	mcu.ic.en open	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io6 open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io6 open	?	
+probe-wink	the relay swaps	mcu.ic.io6 open	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io7 open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io7 open	?	
+probe-wink	the relay swaps	mcu.ic.io7 open	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io8 open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io8 open	?	
+probe-wink	the relay swaps	mcu.ic.io8 open	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io9 open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io9 open	?	
+probe-wink	the relay swaps	mcu.ic.io9 open	?	
+probe-wink	an ordinary day 14 V	mcu.ic.gnd open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.gnd open	?	
+probe-wink	the relay swaps	mcu.ic.gnd open	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io10 open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io10 open	?	
+probe-wink	the relay swaps	mcu.ic.io10 open	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io18 open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io18 open	?	
+probe-wink	the relay swaps	mcu.ic.io18 open	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io19 open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io19 open	?	
+probe-wink	the relay swaps	mcu.ic.io19 open	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io3 open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io3 open	?	
+probe-wink	the relay swaps	mcu.ic.io3 open	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io2 open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io2 open	?	
+probe-wink	the relay swaps	mcu.ic.io2 open	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io1 open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io1 open	?	
+probe-wink	the relay swaps	mcu.ic.io1 open	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io0 open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io0 open	?	
+probe-wink	the relay swaps	mcu.ic.io0 open	?	
+probe-wink	an ordinary day 14 V	mcu.ic.v33 to en	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.v33 to en	?	
+probe-wink	the relay swaps	mcu.ic.v33 to en	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io6 to io7	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io6 to io7	?	
+probe-wink	the relay swaps	mcu.ic.io6 to io7	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io7 to io8	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io7 to io8	?	
+probe-wink	the relay swaps	mcu.ic.io7 to io8	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io8 to io9	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io8 to io9	?	
+probe-wink	the relay swaps	mcu.ic.io8 to io9	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io9 to gnd	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io9 to gnd	?	
+probe-wink	the relay swaps	mcu.ic.io9 to gnd	?	
+probe-wink	an ordinary day 14 V	mcu.ic.gnd to io10	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.gnd to io10	?	
+probe-wink	the relay swaps	mcu.ic.gnd to io10	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io18 to io19	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io18 to io19	?	
+probe-wink	the relay swaps	mcu.ic.io18 to io19	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io19 to io3	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io19 to io3	?	
+probe-wink	the relay swaps	mcu.ic.io19 to io3	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io3 to io2	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io3 to io2	?	
+probe-wink	the relay swaps	mcu.ic.io3 to io2	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io2 to io1	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io2 to io1	?	
+probe-wink	the relay swaps	mcu.ic.io2 to io1	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io1 to io0	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io1 to io0	?	
+probe-wink	the relay swaps	mcu.ic.io1 to io0	?	
+probe-wink	an ordinary day 14 V	mcu.ic.io0 to gnd	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.ic.io0 to gnd	?	
+probe-wink	the relay swaps	mcu.ic.io0 to gnd	?	
+probe-wink	an ordinary day 14 V	mcu.small open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.small open	?	
+probe-wink	the relay swaps	mcu.small open	?	
+probe-wink	an ordinary day 14 V	mcu.small shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.small shorted	?	
+probe-wink	the relay swaps	mcu.small shorted	?	
+probe-wink	an ordinary day 14 V	mcu.bulk open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.bulk open	?	
+probe-wink	the relay swaps	mcu.bulk open	?	
+probe-wink	an ordinary day 14 V	mcu.bulk shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.bulk shorted	?	
+probe-wink	the relay swaps	mcu.bulk shorted	?	
+probe-wink	an ordinary day 14 V	mcu.wait open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.wait open	?	
+probe-wink	the relay swaps	mcu.wait open	?	
+probe-wink	an ordinary day 14 V	mcu.wait shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.wait shorted	?	
+probe-wink	the relay swaps	mcu.wait shorted	?	
+probe-wink	an ordinary day 14 V	mcu.pull_en open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.pull_en open	?	
+probe-wink	the relay swaps	mcu.pull_en open	?	
+probe-wink	an ordinary day 14 V	mcu.pull_en shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.pull_en shorted	?	
+probe-wink	the relay swaps	mcu.pull_en shorted	?	
+probe-wink	an ordinary day 14 V	mcu.strap2 open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.strap2 open	?	
+probe-wink	the relay swaps	mcu.strap2 open	?	
+probe-wink	an ordinary day 14 V	mcu.strap2 shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.strap2 shorted	?	
+probe-wink	the relay swaps	mcu.strap2 shorted	?	
+probe-wink	an ordinary day 14 V	mcu.strap8 open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.strap8 open	?	
+probe-wink	the relay swaps	mcu.strap8 open	?	
+probe-wink	an ordinary day 14 V	mcu.strap8 shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.strap8 shorted	?	
+probe-wink	the relay swaps	mcu.strap8 shorted	?	
+probe-wink	an ordinary day 14 V	mcu.strap9 open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.strap9 open	?	
+probe-wink	the relay swaps	mcu.strap9 open	?	
+probe-wink	an ordinary day 14 V	mcu.strap9 shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.strap9 shorted	?	
+probe-wink	the relay swaps	mcu.strap9 shorted	?	
+probe-wink	an ordinary day 14 V	mcu.led open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.led open	?	
+probe-wink	the relay swaps	mcu.led open	?	
+probe-wink	an ordinary day 14 V	mcu.led shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.led shorted	?	
+probe-wink	the relay swaps	mcu.led shorted	?	
+probe-wink	an ordinary day 14 V	mcu.led_r open	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.led_r open	?	
+probe-wink	the relay swaps	mcu.led_r open	?	
+probe-wink	an ordinary day 14 V	mcu.led_r shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	mcu.led_r shorted	?	
+probe-wink	the relay swaps	mcu.led_r shorted	?	
+probe-wink	an ordinary day 14 V	swap.relay.coil_plus open	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.relay.coil_plus open	?	
+probe-wink	the relay swaps	swap.relay.coil_plus open	?	
+probe-wink	an ordinary day 14 V	swap.relay.nc1 open	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.relay.nc1 open	?	
+probe-wink	the relay swaps	swap.relay.nc1 open	?	
+probe-wink	an ordinary day 14 V	swap.relay.com1 open	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.relay.com1 open	?	
+probe-wink	the relay swaps	swap.relay.com1 open	?	
+probe-wink	an ordinary day 14 V	swap.relay.no1 open	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.relay.no1 open	?	
+probe-wink	the relay swaps	swap.relay.no1 open	?	
+probe-wink	an ordinary day 14 V	swap.relay.no2 open	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.relay.no2 open	?	
+probe-wink	the relay swaps	swap.relay.no2 open	?	
+probe-wink	an ordinary day 14 V	swap.relay.com2 open	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.relay.com2 open	?	
+probe-wink	the relay swaps	swap.relay.com2 open	?	
+probe-wink	an ordinary day 14 V	swap.relay.nc2 open	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.relay.nc2 open	?	
+probe-wink	the relay swaps	swap.relay.nc2 open	?	
+probe-wink	an ordinary day 14 V	swap.relay.coil_minus open	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.relay.coil_minus open	?	
+probe-wink	the relay swaps	swap.relay.coil_minus open	?	
+probe-wink	an ordinary day 14 V	swap.relay.coil_plus to nc1	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.relay.coil_plus to nc1	?	
+probe-wink	the relay swaps	swap.relay.coil_plus to nc1	?	
+probe-wink	an ordinary day 14 V	swap.relay.nc1 to com1	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.relay.nc1 to com1	?	
+probe-wink	the relay swaps	swap.relay.nc1 to com1	?	
+probe-wink	an ordinary day 14 V	swap.relay.com1 to no1	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.relay.com1 to no1	?	
+probe-wink	the relay swaps	swap.relay.com1 to no1	?	
+probe-wink	an ordinary day 14 V	swap.relay.no1 to no2	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.relay.no1 to no2	?	
+probe-wink	the relay swaps	swap.relay.no1 to no2	?	
+probe-wink	an ordinary day 14 V	swap.relay.no2 to com2	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.relay.no2 to com2	?	
+probe-wink	the relay swaps	swap.relay.no2 to com2	?	
+probe-wink	an ordinary day 14 V	swap.relay.com2 to nc2	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.relay.com2 to nc2	?	
+probe-wink	the relay swaps	swap.relay.com2 to nc2	?	
+probe-wink	an ordinary day 14 V	swap.relay.nc2 to coil_minus	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.relay.nc2 to coil_minus	?	
+probe-wink	the relay swaps	swap.relay.nc2 to coil_minus	?	
+probe-wink	an ordinary day 14 V	swap.switch.base open	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.switch.base open	?	
+probe-wink	the relay swaps	swap.switch.base open	?	
+probe-wink	an ordinary day 14 V	swap.switch.emitter open	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.switch.emitter open	?	
+probe-wink	the relay swaps	swap.switch.emitter open	?	
+probe-wink	an ordinary day 14 V	swap.switch.collector open	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.switch.collector open	?	
+probe-wink	the relay swaps	swap.switch.collector open	?	
+probe-wink	an ordinary day 14 V	swap.switch.base to emitter	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.switch.base to emitter	?	
+probe-wink	the relay swaps	swap.switch.base to emitter	?	
+probe-wink	an ordinary day 14 V	swap.switch.base to collector	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.switch.base to collector	?	
+probe-wink	the relay swaps	swap.switch.base to collector	?	
+probe-wink	an ordinary day 14 V	swap.switch.emitter to collector	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.switch.emitter to collector	?	
+probe-wink	the relay swaps	swap.switch.emitter to collector	?	
+probe-wink	an ordinary day 14 V	swap.series open	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.series open	?	
+probe-wink	the relay swaps	swap.series open	?	
+probe-wink	an ordinary day 14 V	swap.series shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.series shorted	?	
+probe-wink	the relay swaps	swap.series shorted	?	
+probe-wink	an ordinary day 14 V	swap.hold_off open	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.hold_off open	?	
+probe-wink	the relay swaps	swap.hold_off open	?	
+probe-wink	an ordinary day 14 V	swap.hold_off shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.hold_off shorted	?	
+probe-wink	the relay swaps	swap.hold_off shorted	?	
+probe-wink	an ordinary day 14 V	swap.catch open	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.catch open	?	
+probe-wink	the relay swaps	swap.catch open	?	
+probe-wink	an ordinary day 14 V	swap.catch shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	swap.catch shorted	?	
+probe-wink	the relay swaps	swap.catch shorted	?	
+probe-wink	an ordinary day 14 V	up.divider.high open	?	
+probe-wink	the battery comes off while it is charged 35 V	up.divider.high open	?	
+probe-wink	the relay swaps	up.divider.high open	?	
+probe-wink	an ordinary day 14 V	up.divider.high shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	up.divider.high shorted	?	
+probe-wink	the relay swaps	up.divider.high shorted	?	
+probe-wink	an ordinary day 14 V	up.divider.low open	?	
+probe-wink	the battery comes off while it is charged 35 V	up.divider.low open	?	
+probe-wink	the relay swaps	up.divider.low open	?	
+probe-wink	an ordinary day 14 V	up.divider.low shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	up.divider.low shorted	?	
+probe-wink	the relay swaps	up.divider.low shorted	?	
+probe-wink	an ordinary day 14 V	up.filter open	?	
+probe-wink	the battery comes off while it is charged 35 V	up.filter open	?	
+probe-wink	the relay swaps	up.filter open	?	
+probe-wink	an ordinary day 14 V	up.filter shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	up.filter shorted	?	
+probe-wink	the relay swaps	up.filter shorted	?	
+probe-wink	an ordinary day 14 V	up.clamp open	?	
+probe-wink	the battery comes off while it is charged 35 V	up.clamp open	?	
+probe-wink	the relay swaps	up.clamp open	?	
+probe-wink	an ordinary day 14 V	up.clamp shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	up.clamp shorted	?	
+probe-wink	the relay swaps	up.clamp shorted	?	
+probe-wink	an ordinary day 14 V	up.switch.gate open	?	
+probe-wink	the battery comes off while it is charged 35 V	up.switch.gate open	?	
+probe-wink	the relay swaps	up.switch.gate open	?	
+probe-wink	an ordinary day 14 V	up.switch.source open	?	
+probe-wink	the battery comes off while it is charged 35 V	up.switch.source open	?	
+probe-wink	the relay swaps	up.switch.source open	?	
+probe-wink	an ordinary day 14 V	up.switch.drain open	?	
+probe-wink	the battery comes off while it is charged 35 V	up.switch.drain open	?	
+probe-wink	the relay swaps	up.switch.drain open	?	
+probe-wink	an ordinary day 14 V	up.switch.gate to source	?	
+probe-wink	the battery comes off while it is charged 35 V	up.switch.gate to source	?	
+probe-wink	the relay swaps	up.switch.gate to source	?	
+probe-wink	an ordinary day 14 V	up.switch.gate to drain	?	
+probe-wink	the battery comes off while it is charged 35 V	up.switch.gate to drain	?	
+probe-wink	the relay swaps	up.switch.gate to drain	?	
+probe-wink	an ordinary day 14 V	up.switch.source to drain	?	
+probe-wink	the battery comes off while it is charged 35 V	up.switch.source to drain	?	
+probe-wink	the relay swaps	up.switch.source to drain	?	
+probe-wink	an ordinary day 14 V	up.pull_up open	?	
+probe-wink	the battery comes off while it is charged 35 V	up.pull_up open	?	
+probe-wink	the relay swaps	up.pull_up open	?	
+probe-wink	an ordinary day 14 V	up.pull_up shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	up.pull_up shorted	?	
+probe-wink	the relay swaps	up.pull_up shorted	?	
+probe-wink	an ordinary day 14 V	down.divider.high open	?	
+probe-wink	the battery comes off while it is charged 35 V	down.divider.high open	?	
+probe-wink	the relay swaps	down.divider.high open	?	
+probe-wink	an ordinary day 14 V	down.divider.high shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	down.divider.high shorted	?	
+probe-wink	the relay swaps	down.divider.high shorted	?	
+probe-wink	an ordinary day 14 V	down.divider.low open	?	
+probe-wink	the battery comes off while it is charged 35 V	down.divider.low open	?	
+probe-wink	the relay swaps	down.divider.low open	?	
+probe-wink	an ordinary day 14 V	down.divider.low shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	down.divider.low shorted	?	
+probe-wink	the relay swaps	down.divider.low shorted	?	
+probe-wink	an ordinary day 14 V	down.filter open	?	
+probe-wink	the battery comes off while it is charged 35 V	down.filter open	?	
+probe-wink	the relay swaps	down.filter open	?	
+probe-wink	an ordinary day 14 V	down.filter shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	down.filter shorted	?	
+probe-wink	the relay swaps	down.filter shorted	?	
+probe-wink	an ordinary day 14 V	down.clamp open	?	
+probe-wink	the battery comes off while it is charged 35 V	down.clamp open	?	
+probe-wink	the relay swaps	down.clamp open	?	
+probe-wink	an ordinary day 14 V	down.clamp shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	down.clamp shorted	?	
+probe-wink	the relay swaps	down.clamp shorted	?	
+probe-wink	an ordinary day 14 V	down.switch.gate open	?	
+probe-wink	the battery comes off while it is charged 35 V	down.switch.gate open	?	
+probe-wink	the relay swaps	down.switch.gate open	?	
+probe-wink	an ordinary day 14 V	down.switch.source open	?	
+probe-wink	the battery comes off while it is charged 35 V	down.switch.source open	?	
+probe-wink	the relay swaps	down.switch.source open	?	
+probe-wink	an ordinary day 14 V	down.switch.drain open	?	
+probe-wink	the battery comes off while it is charged 35 V	down.switch.drain open	?	
+probe-wink	the relay swaps	down.switch.drain open	?	
+probe-wink	an ordinary day 14 V	down.switch.gate to source	?	
+probe-wink	the battery comes off while it is charged 35 V	down.switch.gate to source	?	
+probe-wink	the relay swaps	down.switch.gate to source	?	
+probe-wink	an ordinary day 14 V	down.switch.gate to drain	?	
+probe-wink	the battery comes off while it is charged 35 V	down.switch.gate to drain	?	
+probe-wink	the relay swaps	down.switch.gate to drain	?	
+probe-wink	an ordinary day 14 V	down.switch.source to drain	?	
+probe-wink	the battery comes off while it is charged 35 V	down.switch.source to drain	?	
+probe-wink	the relay swaps	down.switch.source to drain	?	
+probe-wink	an ordinary day 14 V	down.pull_up open	?	
+probe-wink	the battery comes off while it is charged 35 V	down.pull_up open	?	
+probe-wink	the relay swaps	down.pull_up open	?	
+probe-wink	an ordinary day 14 V	down.pull_up shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	down.pull_up shorted	?	
+probe-wink	the relay swaps	down.pull_up shorted	?	
+probe-wink	an ordinary day 14 V	level.divider.high open	?	
+probe-wink	the battery comes off while it is charged 35 V	level.divider.high open	?	
+probe-wink	the relay swaps	level.divider.high open	?	
+probe-wink	an ordinary day 14 V	level.divider.high shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	level.divider.high shorted	?	
+probe-wink	the relay swaps	level.divider.high shorted	?	
+probe-wink	an ordinary day 14 V	level.divider.low open	?	
+probe-wink	the battery comes off while it is charged 35 V	level.divider.low open	?	
+probe-wink	the relay swaps	level.divider.low open	?	
+probe-wink	an ordinary day 14 V	level.divider.low shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	level.divider.low shorted	?	
+probe-wink	the relay swaps	level.divider.low shorted	?	
+probe-wink	an ordinary day 14 V	level.filter open	?	
+probe-wink	the battery comes off while it is charged 35 V	level.filter open	?	
+probe-wink	the relay swaps	level.filter open	?	
+probe-wink	an ordinary day 14 V	level.filter shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	level.filter shorted	?	
+probe-wink	the relay swaps	level.filter shorted	?	
+probe-wink	an ordinary day 14 V	lead.harness_down open	?	
+probe-wink	the battery comes off while it is charged 35 V	lead.harness_down open	?	
+probe-wink	the relay swaps	lead.harness_down open	?	
+probe-wink	an ordinary day 14 V	lead.retractor_up open	?	
+probe-wink	the battery comes off while it is charged 35 V	lead.retractor_up open	?	
+probe-wink	the relay swaps	lead.retractor_up open	?	
+probe-wink	an ordinary day 14 V	lead.harness_up open	?	
+probe-wink	the battery comes off while it is charged 35 V	lead.harness_up open	?	
+probe-wink	the relay swaps	lead.harness_up open	?	
+probe-wink	an ordinary day 14 V	lead.retractor_down open	?	
+probe-wink	the battery comes off while it is charged 35 V	lead.retractor_down open	?	
+probe-wink	the relay swaps	lead.retractor_down open	?	
+probe-wink	an ordinary day 14 V	lead.battery open	?	
+probe-wink	the battery comes off while it is charged 35 V	lead.battery open	?	
+probe-wink	the relay swaps	lead.battery open	?	
+probe-wink	an ordinary day 14 V	lead.gnd open	?	
+probe-wink	the battery comes off while it is charged 35 V	lead.gnd open	?	
+probe-wink	the relay swaps	lead.gnd open	?	
+probe-wink	an ordinary day 14 V	lead.harness_down to retractor_up	?	
+probe-wink	the battery comes off while it is charged 35 V	lead.harness_down to retractor_up	?	
+probe-wink	the relay swaps	lead.harness_down to retractor_up	?	
+probe-wink	an ordinary day 14 V	lead.retractor_up to harness_up	?	
+probe-wink	the battery comes off while it is charged 35 V	lead.retractor_up to harness_up	?	
+probe-wink	the relay swaps	lead.retractor_up to harness_up	?	
+probe-wink	an ordinary day 14 V	lead.harness_up to retractor_down	?	
+probe-wink	the battery comes off while it is charged 35 V	lead.harness_up to retractor_down	?	
+probe-wink	the relay swaps	lead.harness_up to retractor_down	?	
+probe-wink	an ordinary day 14 V	lead.retractor_down to battery	?	
+probe-wink	the battery comes off while it is charged 35 V	lead.retractor_down to battery	?	
+probe-wink	the relay swaps	lead.retractor_down to battery	?	
+probe-wink	an ordinary day 14 V	lead.battery to gnd	?	
+probe-wink	the battery comes off while it is charged 35 V	lead.battery to gnd	?	
+probe-wink	the relay swaps	lead.battery to gnd	?	
+probe-wink	an ordinary day 14 V	clip.en open	?	
+probe-wink	the battery comes off while it is charged 35 V	clip.en open	?	
+probe-wink	the relay swaps	clip.en open	?	
+probe-wink	an ordinary day 14 V	clip.v33 open	?	
+probe-wink	the battery comes off while it is charged 35 V	clip.v33 open	?	
+probe-wink	the relay swaps	clip.v33 open	?	
+probe-wink	an ordinary day 14 V	clip.boot open	?	
+probe-wink	the battery comes off while it is charged 35 V	clip.boot open	?	
+probe-wink	the relay swaps	clip.boot open	?	
+probe-wink	an ordinary day 14 V	clip.gnd open	?	
+probe-wink	the battery comes off while it is charged 35 V	clip.gnd open	?	
+probe-wink	the relay swaps	clip.gnd open	?	
+probe-wink	an ordinary day 14 V	clip.en to v33	?	
+probe-wink	the battery comes off while it is charged 35 V	clip.en to v33	?	
+probe-wink	the relay swaps	clip.en to v33	?	
+probe-wink	an ordinary day 14 V	clip.v33 to boot	?	
+probe-wink	the battery comes off while it is charged 35 V	clip.v33 to boot	?	
+probe-wink	the relay swaps	clip.v33 to boot	?	
+probe-wink	an ordinary day 14 V	clip.boot to gnd	?	
+probe-wink	the battery comes off while it is charged 35 V	clip.boot to gnd	?	
+probe-wink	the relay swaps	clip.boot to gnd	?	
+probe-wink	an ordinary day 14 V	is_right open	?	
+probe-wink	the battery comes off while it is charged 35 V	is_right open	?	
+probe-wink	the relay swaps	is_right open	?	
+probe-wink	an ordinary day 14 V	is_right shorted	?	
+probe-wink	the battery comes off while it is charged 35 V	is_right shorted	?	
+probe-wink	the relay swaps	is_right shorted	?	
+probe-wink	an ordinary day 14 V	dm.pad open	?	
+probe-wink	the battery comes off while it is charged 35 V	dm.pad open	?	
+probe-wink	the relay swaps	dm.pad open	?	
+probe-wink	an ordinary day 14 V	dp.pad open	?	
+probe-wink	the battery comes off while it is charged 35 V	dp.pad open	?	
+probe-wink	the relay swaps	dp.pad open	?	
+probe-wink	an ordinary day 14 V	t3v3.pad open	?	
+probe-wink	the battery comes off while it is charged 35 V	t3v3.pad open	?	
+probe-wink	the relay swaps	t3v3.pad open	?	
+probe-wink	an ordinary day 14 V	t12v.pad open	?	
+probe-wink	the battery comes off while it is charged 35 V	t12v.pad open	?	
+probe-wink	the relay swaps	t12v.pad open	?	
+probe-wink	an ordinary day 14 V	tgnd.pad open	?	
+probe-wink	the battery comes off while it is charged 35 V	tgnd.pad open	?	
+probe-wink	the relay swaps	tgnd.pad open	?	
+can-node	works, all low	none	?	
+can-node	starts, all low	none	?	
+can-node	parked, all low	none	?	
+can-node	surge, all low	none	?	
+can-node	harness, all low	none	?	
+can-node	reversed, all low	none	?	
+can-node	gap, all low	none	?	
+probe-wink	the relay swaps, all low	none	?	
+can-node	works, all high	none	?	
+can-node	starts, all high	none	?	
+can-node	parked, all high	none	?	
+can-node	surge, all high	none	?	
+can-node	harness, all high	none	?	
+can-node	reversed, all high	none	?	
+can-node	gap, all high	none	?	
+probe-wink	the relay swaps, all high	none	?	
+can-node	a car with 12 V: an ordinary day	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a car with 12 V: the battery is low	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a car with 12 V: the battery is full	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a car with 12 V: the alternator's regulator is broken	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a car with 12 V: a fuse blows somewhere else	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a car with 12 V: the engine starts, warm	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a car with 12 V: the engine starts, ice-cold	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a car with 12 V: the battery comes off while it is charged	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a car with 12 V: the battery is the wrong way round	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a car with 12 V: a loose contact, for	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a car with 12 V: the supply is cut off beside a motor	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a car with 12 V: somebody beside it is switched off	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a car with 12 V: a signal's line is chafed and touches the battery's	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a car with 12 V: a signal's line is chafed and touches ground	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a car with 12 V: somebody helps with a truck's battery	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a truck with 24 V: an ordinary day	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a truck with 24 V: the battery is low	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a truck with 24 V: the battery is full	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a truck with 24 V: the alternator's regulator is broken	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a truck with 24 V: a fuse blows somewhere else	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a truck with 24 V: the engine starts, warm	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a truck with 24 V: the engine starts, ice-cold	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a truck with 24 V: the battery comes off while it is charged	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a truck with 24 V: the battery is the wrong way round	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a truck with 24 V: a loose contact, for	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a truck with 24 V: the supply is cut off beside a motor	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a truck with 24 V: somebody beside it is switched off	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a truck with 24 V: a signal's line is chafed and touches the battery's	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+can-node	a truck with 24 V: a signal's line is chafed and touches ground	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a car with 12 V: an ordinary day	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a car with 12 V: the battery is low	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a car with 12 V: the battery is full	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a car with 12 V: the alternator's regulator is broken	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a car with 12 V: a fuse blows somewhere else	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a car with 12 V: the engine starts, warm	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a car with 12 V: the engine starts, ice-cold	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a car with 12 V: the battery comes off while it is charged	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a car with 12 V: the battery is the wrong way round	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a car with 12 V: a loose contact, for	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a car with 12 V: the supply is cut off beside a motor	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a car with 12 V: somebody beside it is switched off	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a car with 12 V: somebody helps with a truck's battery	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a truck with 24 V: an ordinary day	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a truck with 24 V: the battery is low	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a truck with 24 V: the battery is full	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a truck with 24 V: the alternator's regulator is broken	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a truck with 24 V: a fuse blows somewhere else	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a truck with 24 V: the engine starts, warm	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a truck with 24 V: the engine starts, ice-cold	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a truck with 24 V: the battery comes off while it is charged	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a truck with 24 V: the battery is the wrong way round	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a truck with 24 V: a loose contact, for	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a truck with 24 V: the supply is cut off beside a motor	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
+probe-wink	a truck with 24 V: somebody beside it is switched off	none	?	nobody can tell: with everything in the middle: ngspice gave no result: [with everything calm: nobody can tell]
