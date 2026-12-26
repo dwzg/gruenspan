@@ -25,7 +25,31 @@
 //! Our guess: 60 of the 1754 verdicts differ, for some eight causes: three times ours is wrong, three times theirs, and twice the datasheet leaves it open. Most are limits that one has entered and the other has not. In the exam it calls 30 of the 300
 //! whole boards broken, mostly for the LED and for what leaks at the dividers, and names a wrong part 3 times in a hundred. So the device does not do as well, and the idea is not dead.
 //!
-//! `cargo run --release -p can-node --example strangers -- play`, `-- exam` (minutes each)
+//! **What came of it.** It is not dead: 160 of the 1754 verdicts differ, for [eleven causes](causes.tsv), and five of these are errors of ours. We judged them by the datasheets, wrote it down, and then asked [somebody who was not told whose
+//! model is whose](judge.md): they said the same of all eleven.
+//!
+//! | whose error | causes | verdicts |
+//! |---|---|---|
+//! | ours | 5 | 15 |
+//! | ours, but seen only as the bench ends too soon | (the first of these five) | 123 |
+//! | theirs | 3 | 6 |
+//! | the datasheet leaves it open | 3 | 16 |
+//!
+//! The 123 are one line of a datasheet: a surge stopper stands off 30 V for good. Our scene with the surge ends 7 ms after it, when the bulk capacitors still hold 34 V, and that counted as for good. A scene can say now that it only ebbs away. What is left are two boards
+//! in a truck whose battery is full, 31.2 V. [With our models mended](mended.tsv) 15 verdicts have changed from what they were, each for one of the five causes.
+//!
+//! So of 60 that we had guessed it was 160, of eight causes eleven; five times ours, where we had said three. And two of the five were on our own list of what is missing, where they did no good.
+//!
+//! **The exam.** With ours the device calls none of 300 whole boards broken, and names a wrong part in none of 531 times. With theirs it calls 246 of 300 broken, all for what it reads at IO4, and names a wrong part 15 times in 479. We had guessed 30. The cause is the one that
+//! had moved two verdicts: which way a pin leaks. At IO4 hangs the light, and while that is off nobody holds the line but 50 nA. In our model these went to ground, always, so the device had learned that a healthy board reads 0 there. The datasheet does not say which way.
+//! EXAM_AFTER
+//!
+//! Two errors in the engine came to light before anything could be played: it took a node inside a model for a net of the board, and ngspice gave up where a pin floats between two diodes. Until these were mended first all and then 47 verdicts were missing. We mended them after we had
+//! seen that, and no model of theirs was touched.
+//!
+//! What it does not say: whoever wrote these models, ours, and judged them is one kind of AI. Where both sets are wrong in the same way nobody sees it. And after the mending ours are no longer strange to theirs in five points, so a second exam with the same examiner says less than the first.
+//!
+//! `cargo run --release -p can-node --example strangers -- play`, `-- mended`, `-- exam` (up to an hour each)
 #[path = "../models/play.rs"]
 mod play;
 
@@ -79,10 +103,18 @@ fn main() -> Result<(), String> {
             Ok(())
         }
         Some("exam") => {
-            exam("ours", &Models::default(), OURS)?;
-            exam("theirs", &theirs, &format!("{HERE}/played.tsv"))
+            exam("ours", &Models::default(), OURS, false)?;
+            exam("theirs", &theirs, &format!("{HERE}/played.tsv"), false)
         }
-        _ => Err("play, mended, whole or exam".into()),
+        // 60 whole boards for each part of theirs alone: which one does the device not know?
+        Some("alarms") => {
+            exam("ours", &Models::default(), OURS, true)?;
+            for name in theirs.names() {
+                exam(name, &theirs.only(&[name]), OURS, true)?;
+            }
+            Ok(())
+        }
+        _ => Err("play, mended, whole, exam or alarms".into()),
     }
 }
 
@@ -103,7 +135,7 @@ fn unlike() -> Result<BTreeSet<String>, String> {
 }
 
 /// The firmware looks at boards that it has not learned from, with these models.
-fn exam(whose: &str, models: &Models, played: &str) -> Result<(), String> {
+fn exam(whose: &str, models: &Models, played: &str, alarms_only: bool) -> Result<(), String> {
     let (mut c, p) = circuit(&CanNode::default());
     c.play_with(models)?;
     let c = c;
@@ -139,12 +171,18 @@ fn exam(whose: &str, models: &Models, played: &str) -> Result<(), String> {
     let mut all = vec![];
     let mut who = vec![];
     // the last one is what may be broken beyond the plug
-    for (n, names) in names.iter().enumerate().take(names.len() - 1) {
+    for (n, names) in names.iter().enumerate().take(if alarms_only { 1 } else { names.len() - 1 }) {
         let fault = faults.iter().copied().find(|f| names.contains(&f.name(&c).as_str()));
         if n > 0 && fault.is_none() {
             return Err(format!("nobody knows {names:?}"));
         }
-        for round in 0..if n == 0 { 50 } else { 2 } {
+        for round in 0..if alarms_only {
+            10
+        } else if n == 0 {
+            50
+        } else {
+            2
+        } {
             for (i, (battery, on)) in boards.iter().enumerate() {
                 let corner = Corner::Mixed(700_000 + 1000 * n as u32 + 6 * round + i as u32);
                 all.push((fault, wakes(&c, &p, *battery, *on, buses[(round as usize + i) % 2]), corner));
@@ -193,6 +231,9 @@ fn exam(whose: &str, models: &Models, played: &str) -> Result<(), String> {
     let bad: Vec<(&str, f64)> =
         quiet.iter().flat_map(|(n, q)| names[*n].iter().map(|f| (*f, *q))).filter(|(f, _)| harm.contains(f)).collect();
     println!("\n## {whose}\n\n{alarms} of {whole} whole boards called broken: {unlike:?}");
+    if alarms_only {
+        return Ok(());
+    }
     println!("{said} times it said what is wrong, {} times wrongly: {}", wrong.len(), wrong.join(", "));
     println!("{strange} times only that something is");
     let list: Vec<String> = bad.iter().map(|(f, q)| format!("{f} ({q:.2})")).collect();

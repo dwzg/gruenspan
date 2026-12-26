@@ -68,7 +68,9 @@ most: there the coil may be past its limit for a moment. TI itself recommends a 
 - **The voltage of resistors** is not checked: 150 V for UNI-ROYAL's 0805 (page 5 of its datasheet). Their heat is, in the simulation.
 - **How long a surge stopper takes how much**: ST's curve ends at 100 ms. For the 400 ms of a battery that comes off it is drawn on, to 39 W.
 - **Numbers for ordering** (LCSC) are missing for most surge stoppers, the 5.6 V zener, the IRLML0060 and the DMP6023LE.
-- **What the relay stands** in currents and heat nobody has entered yet; the simulation says so. It does not bounce either (1 to 5 ms, says page 1).
+- **What the relay's contacts switch** nobody has entered: it falls with the voltage (page 1, a curve). What they carry for good is there, 2 A. It does not bounce either (1 to 5 ms, says page 1).
+- **An ESP32-C3's pin beyond its supply:** whether diodes hold it there no datasheet says, so the model lets it go as far as it is driven, and says that this is too far.
+- **An LMR16006 without its ground, or with a short for a coil**: its datasheet does not say what it does then. The model goes on as if nothing were wrong, and that is hardly right.
 - **Turning off when too hot**: the LMR16006 and the SN65HVD233 do it, and their models do not. The simulation reports the heat before.
 - **The slopes and delays of the SN65HVD233**, and what its RS pin makes of them. The 2N7002 gives less in the middle than the curve on page 3 once it saturates.
 - **What the ESP32-C3 finds at IO2, IO8 and IO9 when it starts** its model does not ask. The scenes of both boards do.

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `gruenspan`: `models::Models` reads models that somebody else has written, in the language of ngspice, with what the part stands in lines that begin with `*!`. `Circuit::play_with` puts them in the place of the parts' own. The example `strangers` of can-node has sixteen.
+- `gruenspan-parts`: five models mended by what those have shown. A surge stopper has a voltage for good, the relay has limits, the ESP32-C3's pins leak either way, the 2N7002 begins at its threshold, and the LMR16006 dies without its diode. A board that passed may fail now: in a truck with a full battery, 31.2 V are too much for a stopper for 30 V.
+- `gruenspan`: `Scene::ebbs`, for a scene that ends before the capacitors are empty: what is left in them is no voltage for good. All events that pass are played like that.
+- `gruenspan`: where ngspice's steps get too small, it looks less closely at picoamperes. Some boards had no solution for that.
 - `gruenspan-parts`: the models are mended where two readers with the datasheets found them wrong, in 51 points (the example `models` of can-node). Pins of chips have limits, the LMR16006 needs its boot capacitor and starts and stops where it should, the coil saturates, diodes, LED and NPN follow their datasheets, surge stoppers and guards take more in a short pulse and less when hot, electrolytic capacitors leak and have a limit for their ripple. A board that passed may fail now.
 - `gruenspan`: `Limit::PulseAt`, heat in one way through a part that has several. A pin that is declared `open` is not asked for its voltage.
 - `gruenspan`: ngspice takes sharper steps (`trtol=2`). Where a regulator shut, the voltage behind it went on by itself, by 0.2 V. It costs up to a third more time.

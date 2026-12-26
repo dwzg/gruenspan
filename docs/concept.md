@@ -47,7 +47,7 @@ So the direction turns round. The AI, or whoever else, writes the circuit. gruen
 A state is never better than what is known: *met*, *met by unchecked numbers*, *leans on something else* (firmware, say),
 *not checked*, *failed*.
 
-## Twenty-four ideas, tried
+## Twenty-five ideas, tried
 
 What `cargo run --release -p can-node --example papers` finds in some six minutes is in [papers.md](../examples/can-node/papers.md). Nobody has typed a line of it.
 
@@ -104,8 +104,8 @@ and whether the device has to go on working or only to recover. `truck_24v().rec
 
 - **can-node** [lives in the car](../examples/can-node/papers.md#where-it-lives) but for an empty battery, 6 V, with every value at its highest: then it takes the ignition for off. For a day this said that it lives there without an exception. The
   test had not waited long enough, and the enemy (7) found it. A battery that comes off leaves it little: asked are 35 V, and it goes to 37.3.
-- **probe-wink** has the same weakness: with an empty battery it no longer knows that UP is live. It is made for 9 to 16 V.
-- **In a truck** can-node dies, of a broken alternator's 36 V, of 58 V when the battery comes off, and of a bus line that touches the battery's.
+- **probe-wink** had the same weakness: with an empty battery it no longer knew that UP is live. That was our transistor's fault, which began a little above its threshold (25), and it is close still. It is made for 9 to 16 V.
+- **In a truck** can-node dies, of the 31.2 V of a full battery (its surge stopper stands off 30 V for good; we know that since 25), of a broken alternator's 36 V, of 58 V when the battery comes off, and of a bus line that touches the battery's.
 - **Our own example was wrong.** `CarInput`'s documentation had an input "for a truck", with a 33 V surge stopper. It passed all numbers and a test. In the truck its stopper has to turn 384 W into heat for a third of a second.
 - **The way out is the opposite of what one reaches for.** [25 inputs](../crates/gruenspan-parts/examples/truck.rs) were tried. A stopper that begins later gets less hot, but up to 48 V each of them burns. The one for 58 V lives, as it
   does not try: it lets the long surge pass to a converter that stands it, and leaves the short ones to the bulk capacitor. That had to have 22 to 100 uF. With 4.7 the converter sees 71 V, and with 220 the current into it is too much for the diode. (That was a capacitor without losses. Since 14 there are two of 47 uF.)
@@ -643,6 +643,38 @@ Two readers had found an error in our simulation without looking for one. So [we
 
 **What it does not say.** Readers, judge and author are one kind of AI. The [mended models](datasheets.md) agree with their datasheets in 18 more tests, and with no real part.
 
+### 25. A teacher that is not the examiner
+
+What can-node knows of itself it had learned from the models that also examine it. So [four others](../examples/can-node/examples/strangers/main.rs), who knew nothing of us, of the boards or of each other, wrote a second model for sixteen parts, from the same datasheets. All 1754 verdicts were played with those, and then they examined the device.
+*Dead if* no verdict differs and the device does as well with them, or if verdicts differ and none by an error of ours.
+
+| 160 of 1754 verdicts differ | causes | verdicts |
+|---|---|---|
+| our model is wrong | 5 | 15 |
+| our model is wrong, but it shows only as a bench ended too soon | the same | 123 |
+| theirs is wrong | 3 | 6 |
+| the datasheet does not say | 3 | 16 |
+
+A judge who was not told whose model is whose said the same as we did of [all eleven](../examples/can-node/examples/strangers/judge.md).
+
+**It is not dead. The five errors of ours** are mended, and exactly those 15 verdicts have turned:
+
+- **A converter ran without its diode.** Ours is a mean over many switchings, in which the diode never conducts. Now the model opens its switch once before each start, and without a diode that kills it.
+- **A relay's contacts carried anything**, where the datasheet says 2 A.
+- **A surge stopper had no voltage that it stands for good.** It is 30 V. can-node and probe-wink do not live with the 31.2 V of a truck's full battery, and we had said they do.
+- **A transistor began 0.07 V above its threshold.** With it mended probe-wink knows that UP is live with an empty battery too. Here ours had been too strict.
+- **The controller's pins leaked to ground, always.** The datasheet has 50 nA and no direction.
+
+**That last one is the find.** It moved two verdicts, and it ruined all that the device knows of itself: with the strange models it called 246 of 300 whole boards broken, where with ours it calls none. The light's line is held by nobody while the light is off, so 50 nA say what is read there. In our model that was 0, on every board, and so the device had learned that 0 means healthy. EXAM_AFTER
+
+**What follows for gruenspan.**
+
+- **What a device learns is only as true as what the model says in passing.** A number that turns no verdict may be the one that all of its knowledge hangs on. So verdicts are no measure of a model for something that learns from it.
+- **A list of what is missing mends nothing.** The relay and the diode had been on ours, and [readers](#24-readers-at-the-models) had found the relay as well. The other three they had not found: these are behaviours and habits rather than numbers, and one sees them only by the side of another way to do it.
+- **A second set costs more than readers do** and finds less, five errors where they had found 51. It is worth it for what learns.
+
+**What it does not say.** All who took part, the judge too, are one kind of AI. Where both sets are wrong alike, nobody sees it. The three causes that the datasheets leave open stay open: a converter without its ground or with a short for a coil, and a pin that is driven beyond its supply. There our models go on with what we had chosen.
+
 ### By-products
 
 - **A repair guide.** The same table read backwards leads from "it says nothing on the bus" with a voltmeter to 8 suspects on average, and says where one more test pad would help the most.
@@ -651,7 +683,7 @@ Two readers had found an error in our simulation without looking for one. So [we
 ### What this does not show
 
 Whoever wrote the scenes also wrote the circuit. Only single faults are tried, and in idea 13 two that do no harm alone, with everything in the middle of its tolerances unless a scene says otherwise. A loose pin is taken to lie at 0 V. The converter's model knows
-no switching, so of 11 faults there sabotage learns nothing but that.
+no switching, so of 6 faults there sabotage learns nothing but that.
 
 Of the worlds there are three, two of them on wheels, and each is only what is electrical about its place. The levels are what others say of ISO 16750-2 and ISO 7637-2; we have not read the standards. Of IEC 62115 it is an old edition, and what salt water and a mouth have between two contacts is our estimate. Whether a device has to work or to recover is our choice. Heat, radio, bursts of nanoseconds and
 static discharge are left out, and each world says so. How long the surge stopper takes 39 W is drawn on from a curve that ends at a quarter of that time, and can-node's life in the car hangs on it. A version's number was tried on one block, by those who wrote it, and it means something only for the world it was measured in.
@@ -673,7 +705,7 @@ Nothing of this has been held against a real board. And the methods are not new:
 
 Each with the experiment that could kill it.
 
-- **A teacher that is not the examiner.** What can-node knows of itself it learned from the models that also examine it, so an error in them cannot show. Let somebody else write a second set of models, from the same datasheets and without seeing ours, and examine the device with those. Where the two sets disagree about a verdict, one of them is wrong, and the datasheet says which. *Dead if* the device does as well with the strange models as with ours, and no verdict differs.
+- **The number that is worth measuring.** Every number here says where it is from, and some say: nobody has looked it up, it is a guess. Take each of these alone through all that it could be, a third of it to three times as much, and play everything. Where no verdict turns, nobody ever has to know that number. The others are a short list of what to measure on a real part, and to ask its maker. *Dead if* more than a third of the guesses turn a verdict, for then the list says only that one should know everything, or if none does. Before the first run two readers say which will.
 
 ## What is taken over from Leiterbahn
 
@@ -784,6 +816,8 @@ Each with the experiment that could kill it.
     *Done (2026-12-25):* nothing, and they have found two mistakes of ours, see above.
 26. **Readers at the models**: does a reader with a datasheet find what is wrong with a model? *Go on if* it changes a verdict.
     *Done (2026-12-25):* it changes 205 of 1726, see above. can-node has two more diodes now.
+27. **A teacher that is not the examiner**: does the device know itself by somebody else's models as well? *Go on if* a verdict differs by an error of ours.
+    *Done (2026-12-26):* it does not, and five errors are ours, see above. The worst of them had moved two verdicts of 1754.
 
 ## Risks
 
