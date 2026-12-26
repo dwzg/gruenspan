@@ -2,7 +2,7 @@
 
 Everything here has been judged by our own models so far. This is to hold it against mistakes that others have made on real boards, found on real boards, and written down. Nothing is ordered for it.
 
-First only the question whether there are enough of them. The rules for the test itself come after that, and before anybody plays a board.
+First only the question whether there are enough of them. The rules for the test itself come after that, and before anybody plays a board: [rules.md](rules.md).
 
 ## Which mistakes count
 
