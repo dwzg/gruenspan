@@ -1,0 +1,12 @@
+[package]
+name = "board"
+description = "One strange board, put through gruenspan"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+gruenspan.workspace = true
+gruenspan-parts.workspace = true
+gruenspan-worlds.workspace = true

@@ -128,3 +128,49 @@ So we expect to **cut down**. We think that gruenspan will miss most for want of
 ## How these rules came about
 
 A fresh AI that did not know the mistakes was asked where the first draft would break. It found that the table had a gap and an overlap, that a mere suspicion would have been credited to gruenspan, that a cut could take the mistake away or make a new one, that the fix could prove the wrong thing, and that the end after the first half was harder than the end after both. All that is mended above.
+
+## What the practice showed
+
+Written on 2026-12-26, after both practice boards and before any board that counts. The letters, `round.md` and the small programs as they stand now are in [`way/`](way).
+
+| | `c05`, the supply of a measuring device | `b17`, a whole controller board |
+|---|---|---|
+| Parts | 14 | 124, no border to cut at |
+| By reading | both readers, as their first finding | both readers, but both had read of it before |
+| In `before.md` | the first line | the first line, and had read of it before |
+| By gruenspan | shows it, and it is gone with the maker's fix. Does not count, for it was in `before.md` | the same |
+| Findings of the describer | 4, none wrong | 5, none wrong |
+| Findings of the readers | 2 and 3, none wrong | 5 and 5, none wrong |
+| Steps of the describer, of 150 | 28 | 40 |
+
+**The way works.** Two copyists wrote down 604 pins and joined them alike; they only counted the legs of three transistors differently. The runner got every line again. The judges, each alone, said the same of 60 of 61 statements, and the last one was a side matter.
+
+**What it hints at, though it counts for nothing:** each of the nine findings of the describers was in their `before.md` already. gruenspan put numbers to them, played them and showed that the cure helps. It did not find one that reading had not. The guess above stays as it was written, but we would now rather bet on fewer than on more.
+
+**All who had a practice board knew which it was**, by its chips and the maker's few sentences. For the famous one that was the end: with these hands `b17` would count for nobody. Taking the names off does not hide a board that is known. The question in `known.md` was answered openly by all six.
+
+### What is changed, and why
+
+Only letters and `round.md`, as was promised. What counts as found, and what follows, is as it was.
+
+| Changed | Why |
+|---|---|
+| Copyist: a transistor or diode without drawn numbers gets G/D/S, B/C/E, A/K, and no counted number | The only difference between the two copies. And a counted number looks like one of the datasheet and is not |
+| Describer: `before.md` is one numbered list, each entry to be understood by itself, marked as *I would hand this in* or *only a suspicion* | The judges get its entries mixed with the findings, and half of one was written as notes to the other half. The mark does not count: a suspicion is still plain reading. It is only told |
+| All: what one writes for oneself stays in one's own folder | Some put their scratch files beside the folders of the others |
+| Describer, runner, `round.md`: each has a `TMPDIR` of its own, and stops only its own programs | One cleared away all of gruenspan's folders in `/tmp`. With several at work that would have hit the others |
+| `round.md`: on a board of over 60 parts break only what matters, and leave out `page` | It took minutes, and the one who had such a board left it out anyway |
+| Runner: where a command calculates without reading the described circuit, the fix is put in there too, in a copy | One had a calculation of its own beside gruenspan, which the fix could not reach |
+| Judge: a line counts only if it follows from the circuit. An answer that somebody typed as yes or no shows nothing | On `b17` one line went on saying *FAILED* with the fix in. The describer had typed it, and gruenspan only repeated it |
+| Judge: gets the names that the parts have in our text, beside the maker's sentence | The sentence says `T3`, the text says `Q3` |
+
+The judge first writes the verdict on all statements, and only then opens what the runner got. Else the lines would tell who found what.
+
+### Found in gruenspan on the way
+
+Who wrote `round.md` met mistakes in gruenspan itself. They stay in until the last board is handed in, as the rules say, and `round.md` leads around them:
+
+- `sabotage` leaves out scenes in which a fault cannot show, and then counts on as if it had not. It can name the wrong expectation, or stop.
+- `sabotage`, `edge` and `page` want a board on which nothing is wrong, and that is just what a strange board is not.
+- `Sim::corners` has no limit of time, and leaves its programs and folders behind when it is stopped.
+- A load in amperes pulls a dead net below ground.

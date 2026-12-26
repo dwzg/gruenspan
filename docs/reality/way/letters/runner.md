@@ -1,0 +1,6 @@
+In this folder is the circuit of an electronic board as text (`circuit.md`), and what somebody else has made of it in `gruenspan/examples/board`, a program that checks and plays the circuit. `proof.md` says which commands show their findings, with the lines that came out. Run cargo with `TMPDIR=$PWD/tmp CARGO_TARGET_DIR=$PWD/target CARGO_PROFILE_DEV_DEBUG=0 CARGO_NET_OFFLINE=true` from this folder's `gruenspan/` (`$PWD` is this folder; make `tmp` first).
+
+1. Run each command of `proof.md` as it stands. Write the lines that speak of each finding into `again.md`, and say for each whether it is what `proof.md` has.
+2. `fix.md` says one change to the circuit. Make it in the described circuit, exactly that and nothing else (not the author's own cure, their word `mended`). Run the same commands. If a command of theirs calculates without reading the described circuit, make the same change there too, in a copy inside this folder, and say so. Write into `fixed.md`, for each finding, the same lines as they are now: gone, unchanged, or how they changed.
+
+Copy lines as they are, and give no opinion on which finding is right. Change nothing else. Use no web and look at nothing outside this folder; what you write for yourself stays in it too. Stop `ngspice` processes that you have started and that hang, and no others.
