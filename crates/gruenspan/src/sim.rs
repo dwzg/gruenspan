@@ -609,11 +609,22 @@ fn ngspice(deck: &str, time: f64, patience: Option<Duration>) -> Result<Columns,
     Err(said)
 }
 
+/// The lines of a deck that are in no `.subckt`.
+fn outside(deck: &str) -> impl Iterator<Item = &str> {
+    let mut within = false;
+    deck.lines().filter(move |line| {
+        let was = within;
+        let word = line.split_whitespace().next().unwrap_or_default().to_ascii_lowercase();
+        within = word == ".subckt" || within && word != ".ends";
+        !was && !within
+    })
+}
+
 fn once(deck: &str, time: f64, patience: Option<Duration>) -> Result<Columns, String> {
     static RUNS: AtomicU32 = AtomicU32::new(0);
-    // only nets that some element touches are in ngspice's results
+    // only nets that some element touches are in ngspice's results (a node inside a part's model may have the name of a net, and is none)
     let open = |w: &str| w.strip_prefix('s').is_some_and(|n| deck.contains(&format!("\nRo{n} ")));
-    let nets: BTreeSet<&str> = words(deck).filter(|w| is_net(w) || open(w)).collect();
+    let nets: BTreeSet<&str> = outside(deck).flat_map(words).filter(|w| is_net(w) || open(w)).collect();
     let meters = deck.lines().filter_map(|l| l.split(' ').next()).filter(|w| w.starts_with("Vs"));
     let meters = meters.map(|w| format!("i({})", w.to_lowercase()));
     let columns: Vec<String> = nets.iter().map(|n| format!("v({n})")).chain(meters).collect();

@@ -149,3 +149,16 @@ fn a_ground_pin_that_is_cut_off_is_no_ground() {
     // 500 ohm in it, and 100 ohm below its ground
     assert!((t.of(x.gnd).mean() - 1.0).abs() < 1e-3, "{}", t.of(x.gnd).mean());
 }
+
+/// A node inside a model may have any name, also one that the simulation gives to a net.
+#[test]
+fn an_inner_node_is_no_net() {
+    let text = "*! plays Hundred 100\n.subckt x a b nc\nR1 a n7 40\nR2 n7 b 60\n.ends";
+    let mut c = Circuit::new();
+    let x = c.part("x", Hundred);
+    c.ground(x.b);
+    c.play_with(&Models::default().with("x", text).unwrap()).unwrap();
+    let sim = Sim::new(&c).drive_behind(x.a, Wave::Steady(2.0), ohms(100.0));
+    let t = sim.run(seconds(1e-3), seconds(1e-5)).unwrap();
+    assert!((t.of(x.a).mean() - 1.0).abs() < 1e-3, "{}", t.of(x.a).mean());
+}

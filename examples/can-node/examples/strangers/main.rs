@@ -59,11 +59,18 @@ fn main() -> Result<(), String> {
             println!("{to}");
             Ok(())
         }
+        // both boards whole, with all of theirs or with these: does it find a solution?
+        Some("whole") => {
+            let names: Vec<&str> = all[1..].iter().map(String::as_str).collect();
+            let with = if names.is_empty() { theirs } else { theirs.only(&names) };
+            println!("{}", play::whole(&CanNode::default(), &with)?);
+            Ok(())
+        }
         Some("exam") => {
             exam("ours", &Models::default(), OURS)?;
             exam("theirs", &theirs, &format!("{HERE}/played.tsv"))
         }
-        _ => Err("play or exam".into()),
+        _ => Err("play, whole or exam".into()),
     }
 }
 

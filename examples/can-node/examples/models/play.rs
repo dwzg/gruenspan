@@ -136,3 +136,21 @@ pub fn played(node: &CanNode, with: &Models, only: Option<&BTreeSet<String>>) ->
     lives("probe-wink", &wink)?;
     Ok(out)
 }
+
+/// Both boards whole, in the scenes that they are built for, with these models: what comes of it, in ngspice's words if it finds no solution.
+#[allow(dead_code)]
+pub fn whole(node: &CanNode, with: &Models) -> Result<String, String> {
+    let (mut c, p) = circuit(node);
+    let (mut wc, wp) = probe_wink::circuit(&ProbeWink::default());
+    c.play_with(with)?;
+    wc.play_with(with)?;
+    let mut out = String::new();
+    for (board, c, all) in [("can-node", &c, scenes(&c, &p)), ("probe-wink", &wc, vec![swaps(&wc, &wp)])] {
+        for (scene, v) in all.iter().zip(&play(c, &all, &[vec![]])?[0]) {
+            let said =
+                v.as_ref().map_or_else(|e| format!("NOTHING: {e}"), |v| format!("{} {}", v.held(), scene.tell(v)));
+            let _ = writeln!(out, "{board}, {}: {said}", scene.name);
+        }
+    }
+    Ok(out)
+}
