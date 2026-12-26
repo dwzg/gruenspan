@@ -1,6 +1,6 @@
 # gruenspan
 
-> **This experiment is finished** (2026-12-26). We held gruenspan against eight real open-hardware boards with nine known mistakes. It found none that an AI had not found by reading alone.
+> **This experiment is finished** (2026-12-26). We held gruenspan against eight real open-hardware boards with nine known mistakes. It found none that the same AI had not found without it.
 > By rules that we had written before, that closes it: [what came out](docs/reality/result.md). The code works as described below, and is not developed further.
 
 Electronics as code, in Rust. Parts and circuits are types. A type says once what is known about the thing: its pins, what

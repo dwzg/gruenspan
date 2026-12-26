@@ -8,7 +8,7 @@
 
 | Board | What was wrong with it | Readers who found it, of 2 | On the describer's first list, before gruenspan ran | gruenspan's output shows it |
 |---|---|---|---|---|
-| `a21` guitar tuner | A pull-up of 10 k is too weak for the gates of the output transistors | 1 | yes | yes |
+| `a21` guitar tuner | A pull-up of 10 k is too weak for the gates of the output transistors | 1 | yes, as a suspicion | yes |
 | `b05` RED-V Thing Plus | 100 k instead of 100 ohm in the supply of a PLL | 2 | yes | yes |
 | `b23` XIAO nRF54L15 | On battery the main chip feeds the dead helper chip through the serial lines | 2 | yes | yes |
 | `c22` Kirdy | An op-amp input floats when no position of a switch is chosen | 2 | yes | yes |
@@ -42,11 +42,18 @@ We had guessed before that scenes would be missing, and the cable among them. Th
 
 ## What reading gave
 
-One reader has five of the nine, the other seven, both together seven. The describers' first lists have eight, three of them only as suspicions. But they are longer: 11 to 20 entries, and not five.
+One reader has five of the nine, the other seven, both together seven. The describers' first lists have eight, four of them only as suspicions. But they are longer: 11 to 20 entries, and not five.
 
 Nearly everything that was said is right. Of 77 findings of the readers none is wrong and two cannot be told. Of the describers' 37 one is wrong. So the condition on wrong findings (at most one a board more than a reader) would have been met: 0.1 a board against none.
 
 The two judges agreed on all 230 statements whether they are the mistake. On whether a statement is right they differed three times, each time on an entry of a first list. No third judge was needed for the result. All of it is in [`results.tsv`](results.tsv).
+
+**Added later the same day, when we went through the commands again:**
+
+- **"Reading" was not reading alone.** The rules let the readers simulate with whatever is on the machine, and five of the 16 whose findings count did run ngspice. Three of them did so for other parts of the circuit. The two of `a21` had its output stage in it, where the mistake is, and only one of them then named it. So this compares gruenspan with an AI that has datasheets and ordinary tools, and not simulating with not simulating.
+- **`a21` is a weak one, on both sides.** The reader and the describer both write mainly that the output stage is wired the wrong way round, and name the slow pull-up beside it. Both judges let both pass. Whoever is stricter has to be so with both: then it is six for the readers and three that gruenspan shows, and its own are still none.
+- **All nine were on some list that was written before gruenspan ran, or without it:** eight on the describers' first lists, and the ninth with both readers. No mistake was first named because gruenspan had run.
+- **The table above said three suspicions, and it is four.** The slow pull-up of `a21` was one as well.
 
 ## What went differently from the plan
 
@@ -59,6 +66,10 @@ The two judges agreed on all 230 statements whether they are the mistake. On whe
 - **Nobody looked elsewhere.** The commands of all hands were searched: no web, and nothing about the boards outside their own folders.
 
 Which board was in which folder is in [`folders.json`](folders.json). Its checksum is the last line of [`folders.tsv`](folders.tsv), from before the first reading.
+
+## How little it could have shown
+
+The readers left two of the nine, so gruenspan could win two at most. And had our guess been right to the letter, with one own find among 16, the first half would still have shown none in 7 cases of 16, and we would have stopped. The rule was chosen to save work, and it is a hard one. A first list that takes in every suspicion is hard on gruenspan too: to make a finding out of a suspicion is a good use of a simulation, and it counts for nothing here.
 
 ## What this says, and what not
 
