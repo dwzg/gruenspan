@@ -673,7 +673,7 @@ A judge who was not told whose model is whose said the same as we did of [all el
 | taught with ours as mended | 0 | **115** |
 
 While the light is off nobody holds its line, so 50 nA say what is read there. In our model that was 0, on every board, and the device had learned that 0 means healthy. That explains 214 of the 246. Behind it was a twelfth cause that had turned no verdict at all, and it is all of the 115: the device pulls at the light's line and reads what the LED holds at some 40 uA.
-Its datasheet has one point, at 20 mA. How it goes on from there down, one of us had chosen with 2 ohm and the other with 8, and that is 0.1 V. The device had left itself 20 mV. We did not mend that: nobody can say who is right, and to choose what the examiner likes would only look like knowledge. It has to be measured, or the device must not look there.
+Its datasheet has one point, at 20 mA. How it goes on from there down, one of us had chosen with 2 ohm and the other with 8, and that is 0.1 V. The device had left itself 20 mV. We did not mend that: nobody can say who is right, and to choose what the examiner likes would only look like knowledge. It has to be measured, or the device must not look there. By our own models, together with its neighbours, it calls none of 450 whole boards broken now, names no wrong part in 884 times, and misses 13.5 of the faults that do harm, where it was 13.3.
 
 **What follows for gruenspan.**
 
