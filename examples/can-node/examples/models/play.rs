@@ -41,7 +41,14 @@ fn swaps<'a>(c: &'a Circuit, p: &'a probe_wink::Ports) -> Scene<'a> {
 
 /// `yes` if there is harm, and what.
 fn harm(scene: &Scene, fault: &str, v: &Result<Verdict, String>) -> (&'static str, String) {
-    let Ok(v) = v else { return ("?", String::new()) };
+    let v = match v {
+        Ok(v) => v,
+        // where it stops, and what ngspice says of that
+        Err(e) => {
+            let says = |l: &&str| ["stopped at", "too small", "trouble", "ingular"].iter().any(|w| l.contains(w));
+            return ("?", e.lines().filter(says).map(str::trim).collect::<Vec<_>>().join("; "));
+        }
+    };
     // that a part suffers from its own fault is no news
     let own = |who: &str| fault.strip_prefix(who).is_some_and(|rest| rest.starts_with(['.', ' ']));
     let mut v = v.clone();

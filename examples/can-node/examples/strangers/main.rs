@@ -46,9 +46,16 @@ fn main() -> Result<(), String> {
     let theirs = Models::read(format!("{HERE}/theirs"))?;
     match all.first().map(String::as_str) {
         Some("play") => {
-            // or only with these of theirs, and what is not as it is with ours
-            let names: Vec<&str> = all[1..].iter().map(String::as_str).collect();
-            let (with, to, only) = if names.is_empty() {
+            // or only with these of theirs, and what is not as it is with ours, or what a file with such lines (`@file`) says
+            let (files, names): (Vec<&str>, Vec<&str>) =
+                all[1..].iter().map(String::as_str).partition(|a| a.starts_with('@'));
+            let unlike = || match files.first() {
+                Some(f) => first_three(&f[1..]),
+                None => unlike(),
+            };
+            let (with, to, only) = if names == ["all"] {
+                (theirs, format!("{}/played-all.tsv", std::env::temp_dir().display()), Some(unlike()?))
+            } else if names.is_empty() {
                 (theirs, format!("{HERE}/played.tsv"), None)
             } else {
                 let to = format!("{}/played-{}.tsv", std::env::temp_dir().display(), names.join("-"));
@@ -72,6 +79,12 @@ fn main() -> Result<(), String> {
         }
         _ => Err("play, whole or exam".into()),
     }
+}
+
+/// Board, scene and fault of each line.
+fn first_three(path: &str) -> Result<BTreeSet<String>, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+    Ok(text.lines().map(|l| l.split('\t').take(3).collect::<Vec<_>>().join("\t")).collect())
 }
 
 /// Board, scene and fault of all verdicts that are not the same with ours and with theirs.

@@ -592,8 +592,10 @@ pub(crate) fn each(
 /// Run a deck. Where its equations cannot be solved in the usual way, try others that are slower or a bit less sharp.
 fn ngspice(deck: &str, time: f64, patience: Option<Duration>) -> Result<Columns, String> {
     // Gear's method first: the trapezoidal one rings at every step where a current source works against a coil, and takes thirty times as long
-    const OTHERS: [&str; 4] = [
+    // Then what lets it go on where a wave turns a corner while a pin floats between two diodes: it looks at a picoampere there, and makes its steps smaller for nothing
+    const OTHERS: [&str; 5] = [
         ".options method=gear\n",
+        ".options method=gear itl4=50 abstol=1e-9 minbreak=1e-9\n",
         ".options method=gear itl4=50\n",
         ".options method=gear itl4=100 cshunt=1e-12\n",
         "",
