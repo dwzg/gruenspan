@@ -763,6 +763,11 @@ impl Traces<'_> {
 ///
 /// A part that says nothing of what it stands is reported as not checked.
 pub fn stands(runs: &[Traces], steady: (f64, f64)) -> Report {
+    outlives(runs, steady, false)
+}
+
+/// The same. If all `ebbs`, the volts at the end are what is left in the capacitors: no part has to stand them for good.
+pub(crate) fn outlives(runs: &[Traces], steady: (f64, f64), ebbs: bool) -> Report {
     let Some(c) = runs.first().map(|r| r.circuit) else { return Report::default() };
     let mut claims = vec![];
     for (path, r) in &c.ratings {
@@ -782,6 +787,9 @@ pub fn stands(runs: &[Traces], steady: (f64, f64)) -> Report {
     for (id, limit) in &c.limits {
         let path = &named[id.0].path;
         if let Limit::Across(from, to, most) = *limit {
+            if ebbs {
+                continue;
+            }
             let what = format!("sees from {} to {} for good", c.field(from), c.field(to));
             if runs.iter().any(|t| t.get(from).is_none() || t.get(to).is_none()) {
                 claims.push(Claim::plain(path.clone(), format!("{what}: not in the simulation"), None));

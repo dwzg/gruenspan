@@ -1,7 +1,7 @@
 //! Something that is done to a circuit, and what is expected of it then.
 use crate::fault::Fault;
 use crate::quantity::{Quantity, Seconds, Unit};
-use crate::sim::{Columns, Sim, Traces, stands};
+use crate::sim::{Columns, Sim, Traces, outlives};
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -9,7 +9,7 @@ use std::time::Duration;
 pub(crate) const PATIENCE: Duration = Duration::from_secs(20);
 
 /// Something that is done to a circuit, and what is expected of it then. Besides what is said here, every part is expected to
-/// outlive it: see [`stands`].
+/// outlive it: see [`stands`](crate::sim::stands).
 ///
 /// A test says the same and gets a yes or a no. A scene can be played again and again, with something broken
 /// ([`sabotage`](crate::fault::sabotage)) or with other surroundings ([`World`](crate::edge::World)).
@@ -19,6 +19,7 @@ pub struct Scene<'a> {
     pub(crate) time: Seconds,
     step: Seconds,
     steady: (f64, f64),
+    ebbs: bool,
     pub(crate) expected: Vec<Expected<'a>>,
 }
 
@@ -64,7 +65,12 @@ impl Verdict {
 impl<'a> Scene<'a> {
     /// `sim` is what is done, and `steady` the stretch, in seconds, that would go on for ever.
     pub fn new(name: &str, sim: Sim<'a>, time: Seconds, step: Seconds, steady: (f64, f64)) -> Self {
-        Scene { name: name.into(), sim: sim.metered(), time, step, steady, expected: vec![] }
+        Scene { name: name.into(), sim: sim.metered(), time, step, steady, ebbs: false, expected: vec![] }
+    }
+
+    /// It ends before the capacitors are empty: what is left in them then goes on to fall. So the volts at the end are nothing that a part has to stand for good. What it takes and how hot it gets still is.
+    pub fn ebbs(self) -> Self {
+        Scene { ebbs: true, ..self }
     }
 
     /// What `seen` finds, from its lowest to its highest, has to stay within `allowed`.
@@ -129,7 +135,7 @@ impl<'a> Scene<'a> {
                 out.unmet.push((i, if known { (e.show)(seen(lo), seen(hi)) } else { "never".into() }));
             }
         }
-        let report = stands(std::slice::from_ref(&t), self.steady);
+        let report = outlives(std::slice::from_ref(&t), self.steady, self.ebbs);
         out.dead = report.failed().map(|c| (c.path.clone(), c.text.clone())).collect();
         let parts =
             report.claims.iter().map(|c| (format!("{}: {}", c.path, c.text.split(": ").next().unwrap_or("")), c.left));

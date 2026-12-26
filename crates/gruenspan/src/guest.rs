@@ -284,6 +284,7 @@ impl<'a> Guest<'a> {
         };
         let name = acts.iter().map(Act::to_string).collect::<Vec<_>>().join(", then ");
         let scene = Scene::new(&name, sim, seconds(till), seconds((till / 1500.0).min(2e-4)), steady);
+        let scene = if acts.iter().all(|a| a.event.stays()) { scene } else { scene.ebbs() };
         self.expected.iter().fold(scene, |scene, e| e.on(scene, from, till, rounds.clone()))
     }
 }

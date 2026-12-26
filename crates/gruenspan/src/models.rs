@@ -183,8 +183,8 @@ impl Model {
 /// With another name for `gnd`.
 fn with_ground(text: &str) -> String {
     let mut out = String::new();
-    let (mut rest, mut word) = (text, words(text));
-    while let Some(w) = word.next() {
+    let mut rest = text;
+    for w in words(text) {
         let at = rest.find(w).expect("a word of this text");
         out += &rest[..at];
         out += if w.eq_ignore_ascii_case("gnd") { "gnd_pin" } else { w };

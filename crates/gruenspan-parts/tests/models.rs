@@ -1,6 +1,7 @@
 //! The models against the numbers of their datasheets.
 use gruenspan::guest::Surroundings;
 use gruenspan::prelude::*;
+use gruenspan::scene::Scene;
 use gruenspan::sim::{Sim, Wave};
 use gruenspan::version::Record;
 use gruenspan_parts::*;
@@ -166,11 +167,11 @@ fn the_numbers_find_a_regulator_that_gets_too_little_or_too_hot() {
 }
 
 /// The converter with its SHDN on nothing, as its datasheet allows (page 11, 8.3.4).
-#[test]
-fn a_converter_runs_with_shutdown_left_open() {
+/// 24 V into 3.3 V, with SHDN left open. With another part in the place of its diode, or not.
+fn converted(diode: impl Part<Pins = DiodePins>) -> Vec<f64> {
     let mut c = Circuit::new();
     let ic = c.part("ic", Lmr16006x);
-    let (coil, diode) = (c.part("coil", Coil22u), c.part("diode", SchottkyPmeg10010));
+    let (coil, diode) = (c.part("coil", Coil22u), c.part("diode", diode));
     let (cin, boot) = (c.part("cin", Capacitor::ceramic(2.2e-6, 100.0)), c.part("boot", Capacitor::small()));
     let cout = c.part("cout", Capacitor::ceramic(22e-6, 25.0));
     let d = c.block("divider", &Divider { high: 330e3, low: 100e3 });
@@ -182,7 +183,96 @@ fn a_converter_runs_with_shutdown_left_open() {
     c.join((ic.gnd, diode.anode, cin.b, cout.b, d.gnd));
     c.open([ic.shutdown]);
     c.ground(ic.gnd);
-    all_within(&settled(&c, &[(ic.vin.into(), 24.0)], coil.b.into(), ic.gnd.into()), 3.15, 3.45, "3.3 V");
+    settled(&c, &[(ic.vin.into(), 24.0)], coil.b.into(), ic.gnd.into())
+}
+
+#[test]
+fn a_converter_runs_with_shutdown_left_open() {
+    all_within(&converted(SchottkyPmeg10010), 3.15, 3.45, "3.3 V");
+}
+
+/// Its model is a mean over many switchings, in which the diode never conducts. For long it ran as well without one; somebody else's model of the same converter did not.
+#[test]
+fn a_converter_dies_without_its_diode() {
+    struct Gone;
+    impl Part for Gone {
+        type Pins = DiodePins;
+        fn prefix(&self) -> &str {
+            "D"
+        }
+        fn footprint(&self) -> &str {
+            ""
+        }
+        fn spice(&self) -> Option<&dyn Spice<DiodePins>> {
+            Some(self)
+        }
+    }
+    impl Spice<DiodePins> for Gone {
+        fn spice(&self, pins: &DiodePins, deck: &mut Deck) {
+            deck.resistor(&deck.net(pins.cathode), &deck.net(pins.anode), ohms(1e9));
+        }
+    }
+    all_within(&converted(Gone), -0.5, 0.5, "0 V");
+}
+
+/// At its threshold of at most 2.5 V 250 uA flow: page 2.
+#[test]
+fn a_mosfet_begins_where_its_datasheet_says() {
+    // 9.9 V across 40 k
+    let most = switch(Nmos2n7002, |p| [p.gate, p.source, p.drain], false, 2.5, 40e3);
+    all_within(&most, 0.0, 0.6, "volts with 2.5 V at the gate");
+}
+
+/// Datasheet, table 6-3: 50 nA at most, high or low.
+#[test]
+fn a_pin_that_only_listens_leaks_either_way() {
+    let mut c = Circuit::new();
+    let (ic, r) = (c.part("ic", Esp32C3), c.part("r", Resistor { ohms: ohms(1e6) }));
+    let half = c.node("half");
+    c.ground(ic.gnd);
+    c.join((ic.io4, r.a));
+    c.join((r.b, half));
+    let seen: Vec<f64> = settled(&c, &[(ic.v33.into(), 3.3), (half.into(), 1.65)], ic.io4.into(), half.into());
+    // 1 M and at most 50 nA; with half the supply across the leak it is half of that
+    all_within(&seen, -26e-3, 26e-3, "volts across 1 M");
+    assert!(seen.iter().any(|v| *v > 5e-3) && seen.iter().any(|v| *v < -5e-3), "only one way: {seen:?}");
+}
+
+fn dead(sim: Sim, ebbs: bool) -> String {
+    let scene = Scene::new("for good", sim, seconds(20e-3), seconds(2e-5), (15e-3, 20e-3));
+    let scene = if ebbs { scene.ebbs() } else { scene };
+    let v = scene.play().unwrap();
+    v.dead.iter().map(|(who, how)| format!("{who} {how}")).collect::<Vec<_>>().join("; ")
+}
+
+/// Datasheet, page 1: 2 A for good through each contact.
+#[test]
+fn a_relay_says_what_its_contacts_carry() {
+    let with = |load: f64| {
+        let mut c = Circuit::new();
+        let k = c.part("k", RelayIm06);
+        let gnd = c.node("gnd");
+        c.ground(gnd);
+        c.join((k.coil_plus, k.coil_minus, gnd));
+        let sim = Sim::new(&c).drive(k.com1, Wave::step(0.0, 12.0, 0.0, 1e-4)).load(k.nc1, ohms(load));
+        dead(sim, false)
+    };
+    assert_eq!(with(8.0), "");
+    assert!(with(4.0).contains("k takes at com1 for good"), "{}", with(4.0));
+}
+
+/// Datasheet, page 2: it stands off 30 V, and begins somewhere from 33.3 V on. What a capacitor still holds at the end of a surge is nothing for good.
+#[test]
+fn a_surge_stopper_says_what_it_stands_off() {
+    let with = |volts: f64, ebbs: bool| {
+        let mut c = Circuit::new();
+        let d = c.part("d", Tvs::SMCJ30A);
+        c.ground(d.anode);
+        dead(Sim::new(&c).drive_behind(d.cathode, Wave::step(0.0, volts, 0.0, 1e-4), ohms(1.0)), ebbs)
+    };
+    assert_eq!(with(29.0, false), "");
+    assert!(with(31.2, false).contains("d sees from cathode to anode for good"), "{}", with(31.2, false));
+    assert_eq!(with(31.2, true), "");
 }
 
 /// Figure 11 on page 15 of its datasheet: 5 V, 10 uF, 22 uH, and a load that goes from 0.1 to 0.6 A in 85 us, as its coil's current shows. Until it was held against that it sank five times

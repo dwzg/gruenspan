@@ -66,6 +66,11 @@ fn main() -> Result<(), String> {
             println!("{to}");
             Ok(())
         }
+        // with ours, after what theirs has shown us
+        Some("mended") => {
+            let told = play::played(&CanNode::default(), &Models::default(), None)?;
+            std::fs::write(format!("{HERE}/mended.tsv"), told).map_err(|e| e.to_string())
+        }
         // both boards whole, with all of theirs or with these: does it find a solution?
         Some("whole") => {
             let names: Vec<&str> = all[1..].iter().map(String::as_str).collect();
@@ -77,7 +82,7 @@ fn main() -> Result<(), String> {
             exam("ours", &Models::default(), OURS)?;
             exam("theirs", &theirs, &format!("{HERE}/played.tsv"))
         }
-        _ => Err("play, whole or exam".into()),
+        _ => Err("play, mended, whole or exam".into()),
     }
 }
 

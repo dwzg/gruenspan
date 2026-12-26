@@ -701,7 +701,7 @@ impl Part for Tvs {
         }
     }
     fn ratings(&self, _: &TvsPins) -> Vec<Rating> {
-        vec![] // it may see more than it passes for a moment: that is what it is for
+        vec![] // it may see more than it passes for a moment: that is what it is for. For good: see its limits
     }
     fn limits(&self, pins: &TvsPins) -> Vec<Limit> {
         // forwards one that works one way is a diode: 200 A for 8.3 ms, page 1
@@ -709,7 +709,10 @@ impl Part for Tvs {
         // what it takes at the most is said for a pulse of 1 ms. Of a shorter one it takes more: 11 kW for 10 us
         let short = 11e3 / self.leaves.hi;
         let back = if self.both_ways { short } else { back };
+        // what it stands off: the most that may lie at it for good
+        let passes = if self.both_ways { self.passes.either_way() } else { self.passes.up_to() };
         vec![
+            Limit::Across(pins.cathode, pins.anode, passes),
             Limit::Peak(pins.cathode, amps(-back).to(short).source(sheet!(SMCJ, "page 1, and page 3, figure 2"))),
             Limit::Pulse(watts(4000.0).source(sheet!(SMCJ, "page 3, figure 2")), seconds(1e-4)),
             Limit::Pulse(watts(1500.0).source(sheet!(SMCJ, "page 1")), seconds(1e-3)),
@@ -802,6 +805,8 @@ pub struct Fet {
     pub stands: Volts,
     pub gate: Volts,
     pub threshold: Volts,
+    /// With so many amperes it is at its threshold, where somebody has looked it up.
+    pub begins: Option<f64>,
     /// While on, with so many volts at the gate: from the typical to the most.
     pub on: Ohms,
     pub on_at: Volts,
@@ -835,6 +840,10 @@ impl Fet {
     /// whatever the threshold.
     fn spice(&self, p_channel: bool, [g, s, d]: [String; 3], deck: &mut Deck) {
         let (threshold, on) = (deck.pick(self.threshold), deck.pick(self.on));
+        // at its threshold a little flows already: the channel of the model, where nothing does, lies so much lower
+        let ohmic = self.begins.unwrap_or(0.0) * on;
+        let threshold =
+            threshold - (ohmic + (ohmic * ohmic + 4.0 * ohmic * (self.on_at.mid() - threshold)).sqrt()) / 2.0;
         let gain = 2.0 / on / (self.on_at.mid() - threshold);
         let (kind, vto) = if p_channel { ("PMOS", -threshold) } else { ("NMOS", threshold) };
         let inner = deck.inner("channel");
@@ -898,6 +907,7 @@ fets! {
         stands: volts(60.0).source(sheet!(N7002, "page 1")),
         gate: volts(20.0).source(sheet!(N7002, "page 1")),
         threshold: Nmos2n7002::THRESHOLD,
+        begins: Some(250e-6), // page 2
         on: ohms(1.1).to(7.0).source(sheet!(N7002, "page 2")),
         on_at: volts(5.0),
         carries: amps(0.115).source(sheet!(N7002, "page 1")),
@@ -911,6 +921,7 @@ fets! {
         stands: volts(30.0).source(sheet!(AO3400, "page 1")),
         gate: volts(12.0).source(sheet!(AO3400, "page 1")),
         threshold: volts(0.65).to(1.45).source(sheet!(AO3400, "page 2")),
+        begins: None,
         on: ohms(0.024).to(0.048).source(sheet!(AO3400, "page 2")),
         on_at: volts(2.5),
         carries: amps(4.7).source(sheet!(AO3400, "page 1, at 70 degrees")),
@@ -924,6 +935,7 @@ fets! {
         stands: volts(60.0).source(sheet!(IRLML0060, "page 1")),
         gate: volts(16.0).source(sheet!(IRLML0060, "page 1")),
         threshold: volts(1.0).to(2.5).source(sheet!(IRLML0060, "page 2")),
+        begins: None,
         on: ohms(0.098).to(0.116).source(sheet!(IRLML0060, "page 2")),
         on_at: volts(4.5),
         carries: amps(2.1).source(sheet!(IRLML0060, "page 1, at 70 degrees")),
@@ -937,6 +949,7 @@ fets! {
         stands: volts(30.0).source(sheet!(AO3401, "page 1")),
         gate: volts(12.0).source(sheet!(AO3401, "page 1")),
         threshold: volts(0.5).to(1.3).source(sheet!(AO3401, "page 2")),
+        begins: None,
         on: ohms(0.060).to(0.085).source(sheet!(AO3401, "page 2")),
         on_at: volts(2.5),
         carries: amps(3.2).source(sheet!(AO3401, "page 1, at 70 degrees")),
@@ -950,6 +963,7 @@ fets! {
         stands: volts(60.0).source(sheet!(DMP6023, "page 2")),
         gate: volts(20.0).source(sheet!(DMP6023, "page 2")),
         threshold: volts(1.0).to(3.0).source(sheet!(DMP6023, "page 2")),
+        begins: None,
         on: ohms(0.025).to(0.035).source(sheet!(DMP6023, "page 2")),
         on_at: volts(4.5),
         carries: amps(5.6).source(sheet!(DMP6023, "page 2, at 70 degrees")),
@@ -989,11 +1003,21 @@ impl RelayIm06 {
         volts(1.2).to(5.0).unchecked("1.2 V: IM relay, 108-98001, page 1, coil code 06; 5 V is a guess");
     /// At 85 degrees, with 1 A through each contact. (20 V without.)
     pub const MOST: Volts = volts(16.8).source(sheet!(IM, "page 1, curve of its operating range"));
+    /// Through each contact, for good.
+    pub const CARRIES: Amps = amps(2.0).source(sheet!(IM, "page 1, contact data: limiting continuous current"));
 }
 
 impl Part for RelayIm06 {
     type Pins = RelayPins;
     sold_as!("K", "Relay_SMD:Relay_2P2T_10x6mm_TE_IMxxG", "IM06GR", "C2153106", "IM06GR");
+    fn limits(&self, pins: &RelayPins) -> Vec<Limit> {
+        let carries = Self::CARRIES.either_way();
+        vec![
+            Limit::Steady(pins.com1, carries),
+            Limit::Steady(pins.com2, carries),
+            Limit::Across(pins.coil_plus, pins.coil_minus, Self::MOST.either_way()),
+        ]
+    }
     simulated!();
 }
 
@@ -1092,7 +1116,7 @@ impl Part for Lmr16006x {
     simulated!();
 }
 
-/// Averaged, without the switching: a current into the coil that keeps FB where it belongs, and the power it takes. So its diode has nothing to do. It does not turn itself off when it is too hot.
+/// Averaged, without the switching: a current into the coil that keeps FB where it belongs, and the power it takes. So its diode has nothing to do but once before each start. It does not turn itself off when it is too hot.
 impl Spice<Lmr16006Pins> for Lmr16006x {
     fn spice(&self, pins: &Lmr16006Pins, deck: &mut Deck) {
         let [vin, sw, fb, on, cb] = [pins.vin, pins.sw, pins.fb, pins.shutdown, pins.cb].map(|p| deck.net(p));
@@ -1110,7 +1134,18 @@ impl Spice<Lmr16006Pins> for Lmr16006x {
         // left open, its own current pulls SHDN up: 1 uA, and 3 more once it is on (page 5, 7.5; page 11, 8.3.4)
         let told = slope(&format!("(v({on})-{})/0.02+0.5", deck.pick(Self::TURNS_ON)));
         deck.element('B', format!("0 {on} I = (1u+3u*{told})*max(0, min(1, v({vin})-v({on})))"));
-        let awake = once(deck, "awake", format!("{live}*{told}"));
+        let dead = deck.inner("dead");
+        let awake = once(deck, "awake", format!("{live}*{told}*max(0, 1-v({dead}))"));
+        // A mean has no moment in which the switch opens and the coil's current wants to go on through the diode. So before each start there is one: within a few us 0.3 A are pulled out of SW and let
+        // go. With the diode SW stays where it is. Without it the coil takes SW some volts below ground, for longer than the 30 ns for which it stands 2 V (page 4, 7.1), and then the chip is dead
+        let kick = deck.inner("kick");
+        deck.element('B', format!("0 {kick} I = {awake}*1m*(1.05-v({kick})) - (1-{awake})*10m*v({kick})"));
+        deck.element('C', format!("{kick} 0 2n"));
+        deck.element('B', format!("{sw} 0 I = {awake}*max(0, 1.2*v({kick})*(1-v({kick})))"));
+        let gnd = deck.net(pins.gnd);
+        let below = slope(&format!("(v({gnd})-v({sw})-1.9)/0.2"));
+        deck.element('B', format!("0 {dead} I = 10m*{below}*(1-v({dead}))"));
+        deck.element('C', format!("{dead} 0 1n"));
         // Its switch lives from the capacitor between CB and SW: with less than 3 V there it does not turn on (page 9, 8.3.2). What charges that, some 5 V, does so while SW is low, and here
         // at any time. As in each round it takes some charge from there, a bare pin will not do: here it wants to have put 0.2 uC into something
         let charge = deck.inner("charge");
@@ -1367,8 +1402,8 @@ impl Esp32C3Pins {
     }
 }
 
-/// 70 mA while EN is high, and pins that only listen: what they say is for the test bench. They leak 50 nA at most (v1.7, page 21, table 6-3), here to
-/// ground, and IO9 has a weak pull-up of its own, 45 k. Inside the module are capacitors at its supply (page 31, figure 8-1). Which program it starts, by IO9, IO8 and IO2, is for the scene to ask.
+/// 70 mA while EN is high, and pins that only listen: what they say is for the test bench. They leak 50 nA at most, high or low (v1.7, page 21, table 6-3): each one
+/// to ground or from the supply, nobody says which. IO9 has a weak pull-up of its own, 45 k. Inside the module are capacitors at its supply (page 31, figure 8-1). Which program it starts, by IO9, IO8 and IO2, is for the scene to ask.
 impl Spice<Esp32C3Pins> for Esp32C3 {
     fn spice(&self, p: &Esp32C3Pins, deck: &mut Deck) {
         let (v33, gnd, en) = (deck.net(p.v33), deck.net(p.gnd), deck.net(p.en));
@@ -1378,7 +1413,10 @@ impl Spice<Esp32C3Pins> for Esp32C3 {
         deck.element('B', format!("{v33} {gnd} I = {supply}*({on}/47+0.3u)"));
         deck.capacitor(&v33, &gnd, farads(11.2e-6).tol(0.2));
         for pin in p.listens() {
-            deck.resistor(&deck.net(pin), &gnd, ohms(66e6));
+            // 50 nA with the whole supply across it. In the middle it is nothing, one way as well as the other
+            let leaks = deck.pick(ratio(-1.0).to(1.0));
+            let to = if leaks < 0.0 { &v33 } else { &gnd };
+            deck.resistor(&deck.net(pin), to, ohms(66e6 / leaks.abs().max(1e-3)));
         }
         deck.resistor(&v33, &deck.net(p.io9), ohms(45e3));
     }

@@ -153,7 +153,8 @@ pub fn surge<'a>(c: &'a Circuit, p: &'a Ports) -> Scene<'a> {
         .drive_behind(p.plug.ignition, wave(13.9), ohms(4.0))
         .drive_behind(p.mcu.ic.io10, Wave::Steady(3.3), PIN)
         .across(p.plug.high, p.plug.low, BUS);
-    scene("surge", sim, 22.0, p)
+    // (7 ms later the bulk capacitors still have half of it)
+    scene("surge", sim, 22.0, p).ebbs()
 }
 
 /// The harness is chafed: a surge gets on both lines of the bus, and after it the battery.
@@ -234,7 +235,6 @@ pub fn broken(c: &Circuit, p: &Ports) -> Result<Sabotage, String> {
     let could_go = "the converter pulls the pin up by itself: the resistor could go";
     let guard = "it runs, but TI recommends 100 k between the pin and VIN to protect it";
     let answers = [
-        ("converter.diode open", mean),
         ("converter.coil shorted", mean),
         ("converter.cin open", mean),
         ("converter.cin2 open", mean),
