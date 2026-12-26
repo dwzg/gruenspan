@@ -4,6 +4,8 @@
 without KiCad. gruenspan puts a framework in front of that: circuits as types, with their electrical limits and behaviour.
 Everything is to be Rust in the end, the board part too.
 
+**Finished on 2026-12-26.** Held against real boards, gruenspan found nothing that reading had not found, and by our own rules that closes the experiment: [what came out](reality/result.md). What follows is the way there.
+
 ## What it is for
 
 It began as a help for an AI that writes circuits: quick, exact answers, so that it does not guess. The [two pilots](measurement.md) say that this AI needs no such help
@@ -706,7 +708,7 @@ No false alarm with 300 boards still allows for one in a hundred. What it makes 
 
 The two persons of ideas 18 and 19 are of one kind, so that they agree says less than it would of two people. That the readers of idea 18 would do what they said is their word, and neither has built or bought anything. The page of the toys was written by one designer and played by us, and what counts as right we had written down before; which way a sentence is meant is still ours to say, and of two it was hard to tell. How strong the hum is that a finger brings (1 uA) is a guess.
 
-Nothing of this has been held against a real board. And the methods are not new:
+Until 2026-12-26 nothing of this had been held against a real board. When it was, it found nothing that reading had not found: [what came out](reality/result.md). And the methods are not new:
 [for chips](https://iris.univr.it/bitstream/11562/1100426/1/Analog_Defect_Injection_and_Fault_Simulation_Techniques_A_Systematic_Literature_Review.pdf),
 [for tests of analogue models](https://ics.jku.at/files/2018DATE_TestbenchQualificationForSystemCAMSTDF.pdf) and
 [for controlled systems](https://arxiv.org/abs/1709.02555) they are well known. What we have not found elsewhere, in a short search, is all of them in one language for boards, and used to find out what nobody has said.
@@ -828,6 +830,8 @@ Each with the experiment that could kill it.
     *Done (2026-12-25):* it changes 205 of 1726, see above. can-node has two more diodes now.
 27. **A teacher that is not the examiner**: does the device know itself by somebody else's models as well? *Go on if* a verdict differs by an error of ours.
     *Done (2026-12-26):* it does not, and five errors are ours, see above. It calls 115 of 300 whole boards broken by the strange models, for an LED that nobody has measured at 40 uA.
+28. **Real boards**: does gruenspan find mistakes in the boards of others that a reader does not? *Go on if* three of 16 are its own. After eight boards *stop* if none is.
+    *Done (2026-12-26):* none of nine, so it stops here: [rules](reality/rules.md), [result](reality/result.md). The readers found seven.
 
 ## Risks
 

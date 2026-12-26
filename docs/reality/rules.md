@@ -1,5 +1,7 @@
 # The rules of the test
 
+**The first half was played on 2026-12-26: [what came out](result.md).** What follows was written before, and stands as it was.
+
 Written on 2026-12-26, after the boards were found and before anybody has played or read one of them for the test. Whoever wrote this knows the mistakes. That is why so much here is about who may know what.
 
 ## The question

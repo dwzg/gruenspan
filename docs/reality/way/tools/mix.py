@@ -7,8 +7,8 @@ for h in sorted(src.iterdir()):
     if not re.fullmatch(r'r\d|d',h.name) or not f.exists(): continue
     bl=re.split(r'(?m)^#+ *(\d+)\b.*$',f.read_text())
     for n,t in zip(bl[1::2],bl[2::2]):
-        p=re.split(r'(?mi)^[-* ]*\**(parts|what|when|why)\**\s*:\**\s*',t); d={a.lower():' '.join(b.split()) for a,b in zip(p[1::2],p[2::2])}
-        if set(d)!=set(K): print('FORM',h.name,n,list(d))
+        p=re.split(r'(?mi)^[-* ]*(parts|what|when|why)(?:\**\s*:\**|\*+)\s*',t); d={a.lower():' '.join(b.split()) for a,b in zip(p[1::2],p[2::2])}
+        if set(d)!=set(K) or not all(d.values()): sys.exit(f'FORM {h.name} {n} {list(d)}')
         items.append((h.name+'#'+n,'\n'.join(f'{k}: {d.get(k,"")}' for k in K)))
 b=src/'d'/'before.md'
 if b.exists():

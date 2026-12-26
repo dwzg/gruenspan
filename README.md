@@ -1,5 +1,8 @@
 # gruenspan
 
+> **This experiment is finished** (2026-12-26). We held gruenspan against eight real open-hardware boards with nine known mistakes. It found none that an AI had not found by reading alone.
+> By rules that we had written before, that closes it: [what came out](docs/reality/result.md). The code works as described below, and is not developed further.
+
 Electronics as code, in Rust. Parts and circuits are types. A type says once what is known about the thing: its pins, what
 it stands, how it behaves, and what must be true of the board around it.
 
@@ -83,7 +86,7 @@ From all that a device writes its own papers, with a guide for whoever has to re
 
 ## Where it stands
 
-Early. The interfaces will change.
+Finished as an experiment, and left as it is.
 
 - **Works:** describing circuits, the numbers, the simulation, the design file. [`examples/probe-wink`](examples/probe-wink) is a
   real board described this way.
@@ -107,7 +110,7 @@ Early. The interfaces will change.
 - **Works, for capacitors, resistors and coils:** age. Their makers say how far a value goes in a test, so a board can be played ten years older. can-node's second input capacitor could stand in for the first on a new board, and not on an old one. For what guards a board nobody gives such numbers.
 - **Works, for two boards and one block:** a car and a truck to live in, and versions that are measured. We have not read the standards behind them, only what others say of them.
 
-What comes next, and why it is built this way: [docs/concept.md](docs/concept.md).
+Why it is built this way, and what each idea came to: [docs/concept.md](docs/concept.md).
 
 ## Try it
 

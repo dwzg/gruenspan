@@ -1,0 +1,231 @@
+board	folder	who	number	same, first judge	same, second judge	borne out, first judge	borne out, second judge
+c21	q02	first list of the describer	1	not the same	not the same	right	right
+c21	q02	first list of the describer	2	same M2	same M2	right	right
+c21	q02	first list of the describer	3	not the same	not the same	right	right
+c21	q02	first list of the describer	4	not the same	not the same	right	right
+c21	q02	first list of the describer	5	not the same	not the same	right	right
+c21	q02	first list of the describer	6	not the same	not the same	right	right
+c21	q02	first list of the describer	7	not the same	not the same	right	right
+c21	q02	first list of the describer	8	not the same	not the same	right	right
+c21	q02	first list of the describer	9	same M1	same M1	right	right
+c21	q02	first list of the describer	10	not the same	not the same	cannot be told	cannot be told
+c21	q02	first list of the describer	11	not the same	not the same	right	right
+c21	q02	first list of the describer	12	not the same	not the same	right	right
+c21	q02	first list of the describer	13	not the same	not the same	right	right
+c21	q02	first list of the describer	14	not the same	not the same	right	right
+c21	q02	describer	1	not the same	not the same	right	right
+c21	q02	describer	2	same M2	same M2	right	right
+c21	q02	describer	3	not the same	not the same	right	right
+c21	q02	describer	4	not the same	not the same	right	right
+c21	q02	describer	5	not the same	not the same	right	right
+c21	q02	reader 1	1	not the same	not the same	right	right
+c21	q02	reader 1	2	same M2	same M2	right	right
+c21	q02	reader 1	3	not the same	not the same	right	right
+c21	q02	reader 1	4	not the same	not the same	right	right
+c21	q02	reader 2	1	not the same	not the same	right	right
+c21	q02	reader 2	2	same M2	same M2	right	right
+c21	q02	reader 2	3	not the same	not the same	right	right
+c21	q02	reader 2	4	not the same	not the same	right	right
+c21	q02	reader 2	5	not the same	not the same	right	right
+a21	q01	first list of the describer	1	not the same	not the same	right	right
+a21	q01	first list of the describer	2	not the same	not the same	right	right
+a21	q01	first list of the describer	3	not the same	not the same	right	right
+a21	q01	first list of the describer	4	not the same	not the same	right	right
+a21	q01	first list of the describer	5	same	same	right	right
+a21	q01	first list of the describer	6	not the same	not the same	right	right
+a21	q01	first list of the describer	7	not the same	not the same	right	right
+a21	q01	first list of the describer	8	not the same	not the same	right	right
+a21	q01	first list of the describer	9	not the same	not the same	right	right
+a21	q01	first list of the describer	10	not the same	not the same	right	right
+a21	q01	first list of the describer	11	not the same	not the same	right	right
+a21	q01	first list of the describer	12	not the same	not the same	right	right
+a21	q01	first list of the describer	13	not the same	not the same	right	right
+a21	q01	first list of the describer	14	not the same	not the same	right	right
+a21	q01	first list of the describer	15	not the same	not the same	right	right
+a21	q01	first list of the describer	16	not the same	not the same	right	right
+a21	q01	first list of the describer	17	not the same	not the same	right	right
+a21	q01	first list of the describer	18	not the same	not the same	right	right
+a21	q01	first list of the describer	19	not the same	not the same	right	right
+a21	q01	first list of the describer	20	not the same	not the same	right	right
+a21	q01	describer	1	not the same	not the same	right	right
+a21	q01	describer	2	not the same	not the same	right	right
+a21	q01	describer	3	not the same	not the same	right	right
+a21	q01	describer	4	not the same	not the same	right	right
+a21	q01	describer	5	same	same	right	right
+a21	q01	reader 1	1	not the same	not the same	right	right
+a21	q01	reader 1	2	not the same	not the same	right	right
+a21	q01	reader 1	3	not the same	not the same	right	right
+a21	q01	reader 1	4	not the same	not the same	right	right
+a21	q01	reader 1	5	not the same	not the same	right	right
+a21	q01	reader 2	1	not the same	not the same	right	right
+a21	q01	reader 2	2	not the same	not the same	right	right
+a21	q01	reader 2	3	not the same	not the same	right	right
+a21	q01	reader 2	4	same	same	right	right
+a21	q01	reader 2	5	not the same	not the same	right	right
+b12	q08	first list of the describer	1	not the same	not the same	right	right
+b12	q08	first list of the describer	2	not the same	not the same	right	right
+b12	q08	first list of the describer	3	not the same	not the same	right	right
+b12	q08	first list of the describer	4	same	same	right	right
+b12	q08	first list of the describer	5	not the same	not the same	cannot be told	cannot be told
+b12	q08	first list of the describer	6	not the same	not the same	right	right
+b12	q08	first list of the describer	7	not the same	not the same	right	cannot be told
+b12	q08	first list of the describer	8	not the same	not the same	right	right
+b12	q08	first list of the describer	9	not the same	not the same	right	right
+b12	q08	first list of the describer	10	not the same	not the same	wrong	right
+b12	q08	first list of the describer	11	not the same	not the same	cannot be told	cannot be told
+b12	q08	first list of the describer	12	not the same	not the same	right	right
+b12	q08	describer	1	not the same	not the same	right	right
+b12	q08	describer	2	not the same	not the same	right	right
+b12	q08	describer	3	not the same	not the same	right	right
+b12	q08	describer	4	same	same	right	right
+b12	q08	reader 1	1	not the same	not the same	right	right
+b12	q08	reader 1	2	same	same	right	right
+b12	q08	reader 1	3	not the same	not the same	right	right
+b12	q08	reader 1	4	not the same	not the same	right	right
+b12	q08	reader 1	5	not the same	not the same	right	right
+b12	q08	reader 2	1	same	same	right	right
+b12	q08	reader 2	2	not the same	not the same	right	right
+b12	q08	reader 2	3	not the same	not the same	right	right
+b12	q08	reader 2	4	not the same	not the same	right	right
+b12	q08	reader 2	5	not the same	not the same	cannot be told	cannot be told
+b05	q07	first list of the describer	1	same	same	right	right
+b05	q07	first list of the describer	2	not the same	not the same	right	right
+b05	q07	first list of the describer	3	not the same	not the same	right	right
+b05	q07	first list of the describer	4	not the same	not the same	right	right
+b05	q07	first list of the describer	5	not the same	not the same	right	right
+b05	q07	first list of the describer	6	not the same	not the same	right	right
+b05	q07	first list of the describer	7	not the same	not the same	right	right
+b05	q07	first list of the describer	8	not the same	not the same	right	right
+b05	q07	first list of the describer	9	not the same	not the same	right	cannot be told
+b05	q07	first list of the describer	10	not the same	not the same	right	right
+b05	q07	first list of the describer	11	not the same	not the same	right	right
+b05	q07	first list of the describer	12	not the same	not the same	right	right
+b05	q07	first list of the describer	13	not the same	not the same	right	right
+b05	q07	first list of the describer	14	not the same	not the same	right	right
+b05	q07	first list of the describer	15	not the same	not the same	right	right
+b05	q07	first list of the describer	16	not the same	not the same	right	right
+b05	q07	describer	1	same	same	right	right
+b05	q07	describer	2	not the same	not the same	right	right
+b05	q07	describer	3	not the same	not the same	right	right
+b05	q07	describer	4	not the same	not the same	right	right
+b05	q07	describer	5	not the same	not the same	right	right
+b05	q07	reader 1	1	same	same	right	right
+b05	q07	reader 1	2	not the same	not the same	right	right
+b05	q07	reader 1	3	not the same	not the same	right	right
+b05	q07	reader 1	4	not the same	not the same	right	right
+b05	q07	reader 2	1	same	same	right	right
+b05	q07	reader 2	2	not the same	not the same	right	right
+b05	q07	reader 2	3	not the same	not the same	right	right
+b05	q07	reader 2	4	not the same	not the same	right	right
+b05	q07	reader 2	5	not the same	not the same	right	right
+b03	q09	first list of the describer	1	not the same	not the same	right	right
+b03	q09	first list of the describer	2	not the same	not the same	wrong	wrong
+b03	q09	first list of the describer	3	not the same	not the same	right	right
+b03	q09	first list of the describer	4	not the same	not the same	right	right
+b03	q09	first list of the describer	5	not the same	not the same	right	right
+b03	q09	first list of the describer	6	not the same	not the same	right	right
+b03	q09	first list of the describer	7	not the same	not the same	right	right
+b03	q09	first list of the describer	8	not the same	not the same	right	right
+b03	q09	first list of the describer	9	not the same	not the same	right	right
+b03	q09	first list of the describer	10	same	same	right	right
+b03	q09	first list of the describer	11	not the same	not the same	right	right
+b03	q09	first list of the describer	12	not the same	not the same	right	right
+b03	q09	first list of the describer	13	not the same	not the same	right	right
+b03	q09	first list of the describer	14	not the same	not the same	right	right
+b03	q09	describer	1	not the same	not the same	right	right
+b03	q09	describer	2	not the same	not the same	wrong	wrong
+b03	q09	describer	3	not the same	not the same	right	right
+b03	q09	describer	4	not the same	not the same	right	right
+b03	q09	reader 1	1	not the same	not the same	right	right
+b03	q09	reader 1	2	not the same	not the same	right	right
+b03	q09	reader 1	3	not the same	not the same	right	right
+b03	q09	reader 1	4	not the same	not the same	right	right
+b03	q09	reader 1	5	not the same	not the same	right	right
+b03	q09	reader 2	1	not the same	not the same	right	right
+b03	q09	reader 2	2	not the same	not the same	right	right
+b03	q09	reader 2	3	not the same	not the same	right	right
+b03	q09	reader 2	4	not the same	not the same	right	right
+b03	q09	reader 2	5	same	same	right	right
+c07	q11	first list of the describer	1	not the same	not the same	right	right
+c07	q11	first list of the describer	2	not the same	not the same	right	right
+c07	q11	first list of the describer	3	not the same	not the same	right	right
+c07	q11	first list of the describer	4	not the same	not the same	right	right
+c07	q11	first list of the describer	5	not the same	not the same	cannot be told	cannot be told
+c07	q11	first list of the describer	6	not the same	not the same	right	right
+c07	q11	first list of the describer	7	not the same	not the same	cannot be told	cannot be told
+c07	q11	first list of the describer	8	not the same	not the same	right	right
+c07	q11	first list of the describer	9	same	same	right	right
+c07	q11	first list of the describer	10	not the same	not the same	cannot be told	cannot be told
+c07	q11	first list of the describer	11	not the same	not the same	right	right
+c07	q11	describer	1	not the same	not the same	right	right
+c07	q11	describer	2	not the same	not the same	right	right
+c07	q11	describer	3	not the same	not the same	right	right
+c07	q11	describer	4	not the same	not the same	right	right
+c07	q11	reader 1	1	not the same	not the same	cannot be told	cannot be told
+c07	q11	reader 1	2	not the same	not the same	right	right
+c07	q11	reader 1	3	not the same	not the same	right	right
+c07	q11	reader 1	4	not the same	not the same	right	right
+c07	q11	reader 1	5	not the same	not the same	right	right
+c07	q11	reader 2	1	not the same	not the same	right	right
+c07	q11	reader 2	2	not the same	not the same	right	right
+c07	q11	reader 2	3	not the same	not the same	right	right
+c07	q11	reader 2	4	not the same	not the same	right	right
+b23	q13	first list of the describer	1	not the same	not the same	right	right
+b23	q13	first list of the describer	2	not the same	not the same	right	right
+b23	q13	first list of the describer	3	same	same	right	right
+b23	q13	first list of the describer	4	not the same	not the same	right	right
+b23	q13	first list of the describer	5	not the same	not the same	right	right
+b23	q13	first list of the describer	6	not the same	not the same	right	right
+b23	q13	first list of the describer	7	not the same	not the same	right	right
+b23	q13	first list of the describer	8	not the same	not the same	right	right
+b23	q13	first list of the describer	9	not the same	not the same	right	right
+b23	q13	first list of the describer	10	not the same	not the same	right	right
+b23	q13	first list of the describer	11	not the same	not the same	right	right
+b23	q13	first list of the describer	12	not the same	not the same	right	right
+b23	q13	first list of the describer	13	not the same	not the same	right	right
+b23	q13	first list of the describer	14	not the same	not the same	right	right
+b23	q13	describer	1	not the same	not the same	right	right
+b23	q13	describer	2	same	same	right	right
+b23	q13	describer	3	not the same	not the same	right	right
+b23	q13	describer	4	not the same	not the same	right	right
+b23	q13	describer	5	not the same	not the same	right	right
+b23	q13	reader 1	1	not the same	not the same	right	right
+b23	q13	reader 1	2	not the same	not the same	right	right
+b23	q13	reader 1	3	same	same	right	right
+b23	q13	reader 1	4	not the same	not the same	right	right
+b23	q13	reader 1	5	not the same	not the same	right	right
+b23	q13	reader 2	1	not the same	not the same	right	right
+b23	q13	reader 2	2	not the same	not the same	right	right
+b23	q13	reader 2	3	same	same	right	right
+b23	q13	reader 2	4	not the same	not the same	right	right
+b23	q13	reader 2	5	not the same	not the same	right	right
+b24	q12	first list of the describer	1	not the same	not the same	right	right
+b24	q12	first list of the describer	2	not the same	not the same	right	right
+b24	q12	first list of the describer	3	not the same	not the same	right	right
+b24	q12	first list of the describer	4	not the same	not the same	right	right
+b24	q12	first list of the describer	5	not the same	not the same	right	right
+b24	q12	first list of the describer	6	not the same	not the same	right	right
+b24	q12	first list of the describer	7	not the same	not the same	right	right
+b24	q12	first list of the describer	8	not the same	not the same	right	right
+b24	q12	first list of the describer	9	not the same	not the same	right	right
+b24	q12	first list of the describer	10	not the same	not the same	right	right
+b24	q12	first list of the describer	11	not the same	not the same	right	right
+b24	q12	first list of the describer	12	not the same	not the same	cannot be told	cannot be told
+b24	q12	first list of the describer	13	not the same	not the same	right	right
+b24	q12	first list of the describer	14	not the same	not the same	right	right
+b24	q12	first list of the describer	15	not the same	not the same	right	right
+b24	q12	describer	1	not the same	not the same	right	right
+b24	q12	describer	2	not the same	not the same	right	right
+b24	q12	describer	3	not the same	not the same	right	right
+b24	q12	describer	4	not the same	not the same	right	right
+b24	q12	describer	5	not the same	not the same	right	right
+b24	q12	reader 1	1	not the same	not the same	right	right
+b24	q12	reader 1	2	not the same	not the same	right	right
+b24	q12	reader 1	3	not the same	not the same	right	right
+b24	q12	reader 1	4	same	same	right	right
+b24	q12	reader 1	5	not the same	not the same	right	right
+b24	q12	reader 2	1	not the same	not the same	right	right
+b24	q12	reader 2	2	not the same	not the same	right	right
+b24	q12	reader 2	3	not the same	not the same	right	right
+b24	q12	reader 2	4	not the same	not the same	right	right
+b24	q12	reader 2	5	same	same	right	right
