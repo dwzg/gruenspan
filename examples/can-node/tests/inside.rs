@@ -125,11 +125,11 @@ fn world<'a>(c: &'a Circuit, p: &Ports, key: Wave, broken: &str) -> impl Fn(Sim<
     }
 }
 
-/// What it finds with this broken, by itself and before it says a word.
+/// What it finds with this broken, by itself and before it says a word. (It looks for 22 ms, and twice if something is strange.)
 fn finds(broken: &str, key: Wave) -> Found {
     let (c, p) = circuit(&CanNode::default());
     let found = RefCell::new(None);
-    let run = bench(&c, &p, 0.18).run(world(&c, &p, key, broken), |mcu| {
+    let run = bench(&c, &p, 0.21).run(world(&c, &p, key, broken), |mcu| {
         *found.borrow_mut() = None;
         *found.borrow_mut() = Some(know(&mut Pins::new(mcu, &p), &mut mcu.delay()));
     });
@@ -224,7 +224,7 @@ fn a_key_that_turns_is_no_fault() {
 #[test]
 fn a_whole_board_says_nothing_of_it_and_disturbs_nobody() {
     let (c, p) = circuit(&CanNode::default());
-    let heard = &trip(&c, &p, 0.13, "").heard[0];
+    let heard = &trip(&c, &p, 0.14, "").heard[0];
     assert!(heard.errors.is_empty(), "{:?}", heard.errors);
     assert!(!heard.frames.is_empty() && heard.frames.iter().all(|f| f.1.id() == id(STATUS + 1)), "{:?}", heard.frames);
 }

@@ -61,7 +61,7 @@ fn one_node_can_silence_the_others() {
 }
 
 /// The same car as for probe-wink, without a changed line. As long as a transistor told of the ignition, an empty battery made it look off: it may need 2.5 V at
-/// its gate, and got 2.4. In a truck the node dies, and it says of what.
+/// its gate, and got 2.4. In a truck the node dies, and it says of what: 32 V are too much for its surge stoppers already, which stand off 30.
 #[test]
 fn it_lives_in_a_car_and_not_in_a_truck() {
     let (c, p) = node();
@@ -79,7 +79,13 @@ fn it_lives_in_a_car_and_not_in_a_truck() {
     assert_eq!(
         wrong,
         // (-28 V are 0.02 V too much for the diodes at the dividers)
-        ["the alternator's regulator is broken", dump, "the battery is the wrong way round", chafed],
+        [
+            "the battery is full",
+            "the alternator's regulator is broken",
+            dump,
+            "the battery is the wrong way round",
+            chafed
+        ],
         "{named:?}",
         named = { named.iter().filter_map(|(e, w)| Some(format!("{}: {}", e.name, w.as_ref()?))).collect::<Vec<_>>() }
     );

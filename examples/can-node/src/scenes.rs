@@ -242,6 +242,10 @@ pub fn broken(c: &Circuit, p: &Ports) -> Result<Sabotage, String> {
         ("converter.cout open", mean),
         ("converter.cout2 open", mean),
         ("converter.enable open", could_go),
+        (
+            "converter.ic.gnd open",
+            "not known: no datasheet says what the chip does without its ground, and its model goes on as if it had it",
+        ),
         ("converter.ic.shutdown open", could_go),
         ("converter.enable shorted", guard),
         ("converter.ic.shutdown to vin", guard),

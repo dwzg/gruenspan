@@ -85,5 +85,5 @@ fn every_part_outlives_it_at_the_ends_of_all_tolerances() {
     let report = stands(&runs, (17e-3, 22e-3));
     assert!(report.ok(), "{report}");
     let open: Vec<_> = report.claims.iter().filter(|c| c.state() == State::NotChecked).map(|c| &c.path).collect();
-    assert_eq!(open, ["swap.relay"], "nobody has said yet what the relay stands");
+    assert!(open.is_empty(), "{open:?}");
 }

@@ -232,7 +232,7 @@ fn a_pin_that_only_listens_leaks_either_way() {
     c.ground(ic.gnd);
     c.join((ic.io4, r.a));
     c.join((r.b, half));
-    let seen: Vec<f64> = settled(&c, &[(ic.v33.into(), 3.3), (half.into(), 1.65)], ic.io4.into(), half.into());
+    let seen: Vec<f64> = settled(&c, &[(ic.v33.into(), 3.3), (half, 1.65)], ic.io4.into(), half);
     // 1 M and at most 50 nA; with half the supply across the leak it is half of that
     all_within(&seen, -26e-3, 26e-3, "volts across 1 M");
     assert!(seen.iter().any(|v| *v > 5e-3) && seen.iter().any(|v| *v < -5e-3), "only one way: {seen:?}");

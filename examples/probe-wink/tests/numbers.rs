@@ -53,5 +53,6 @@ fn without_the_flyback_diode_nobody_can_say_what_the_transistor_sees() {
     let report = report(ProbeWink { flyback: false, ..ProbeWink::default() });
     let open: Vec<_> =
         report.claims.iter().filter(|c| c.state() == State::NotChecked).map(|c| c.path.as_str()).collect();
-    assert_eq!(open, ["swap.switch"]); // the simulation says it: see behaviour.rs
+    // the simulation says it: see behaviour.rs. What the coil sees for good is not known by the numbers either
+    assert_eq!(open, ["swap.switch", "swap.relay"]);
 }

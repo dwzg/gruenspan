@@ -157,6 +157,7 @@ In the scenes works, starts, parked, surge, harness, reversed, gap: 165 faults: 
 - input.bulk open: there are two of it, so that one may be broken (examples/twice.rs). Nobody will know that it is
 - input.surge2 open: there are two of it, so that one may be broken (examples/twice.rs). Nobody will know that it is
 - input.bulk2 open: there are two of it, so that one may be broken (examples/twice.rs). Nobody will know that it is
+- converter.ic.gnd open: not known: no datasheet says what the chip does without its ground, and its model goes on as if it had it
 - converter.ic.shutdown open: the converter pulls the pin up by itself: the resistor could go
 - converter.ic.shutdown to vin: it runs, but TI recommends 100 k between the pin and VIN to protect it
 - converter.enable shorted: it runs, but TI recommends 100 k between the pin and VIN to protect it
@@ -200,7 +201,6 @@ In the scenes works, starts, parked, surge, harness, reversed, gap: 165 faults: 
 - twin.divider.low shorted: a witness: its reading has to agree with that of the other divider (examples/witness.rs), and that tells of either
 - twin.filter shorted: a witness: its reading has to agree with that of the other divider (examples/witness.rs), and that tells of either
 - twin.below shorted: a witness: its reading has to agree with that of the other divider (examples/witness.rs), and that tells of either
-- converter.ic.gnd open: **nobody knows why**
 
 Nobody can tell of: mcu.ic.io18 open, mcu.ic.io19 open, mcu.ic.io18 to io19, mcu.ic.io19 to io3, bus.end shorted, bus.ends open, plug.gnd open, plug.shield open, en.pad open, boot.pad open, dm.pad open, dp.pad open, t3v3.pad open, tgnd.pad open.
 
